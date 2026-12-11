@@ -72,6 +72,13 @@ export type CustomerStats = {
   newCustomers30Days: number;
 };
 
+export async function getCustomerApiAccessRepository(id: string) {
+  return prisma.user.findUnique({
+    where: { id },
+    select: { id: true, role: true, banned: true },
+  });
+}
+
 export async function getCustomersRepository(
   params: CustomerQueryParams
 ): Promise<PaginatedCustomers> {

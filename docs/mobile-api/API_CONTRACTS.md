@@ -1,0 +1,40 @@
+# API Contracts
+
+Base path: `/api/v1`
+
+## Response envelope
+
+Success:
+
+```json
+{
+  "success": true,
+  "data": {},
+  "meta": {},
+  "requestId": "generated-uuid"
+}
+```
+
+`meta` is omitted when an endpoint has no metadata. Every response includes `requestId`, the `X-Request-Id` header, and `Cache-Control: no-store`.
+
+Error:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Please check your submitted information.",
+    "details": [{ "path": "limit", "message": "Must be a whole number" }]
+  },
+  "requestId": "generated-uuid"
+}
+```
+
+Validation errors return `400`; missing products return `404`; unexpected errors return a generic `500` message. Internal exception text is not returned.
+
+## Currency and availability
+
+All prices are decimal strings with exactly two fractional digits and `currency` is `PKR` where included. `price` is the product's regular catalog price; each variant carries its own `price`, `salePrice`, and `effectivePrice`. Variant `available` values reflect active status and positive variant stock. Product availability for a variant product reflects whether at least one active variant has stock. Simple product availability is `untracked` because the current schema has no simple-product stock field.
+
+Catalog endpoints are public and have no customer authentication requirement. Protected customer endpoints must use the shared auth utilities and enforce resource ownership; they are not yet exposed in this phase.

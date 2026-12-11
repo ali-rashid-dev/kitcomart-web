@@ -1,0 +1,84 @@
+import type { AdBannerRecord } from "@/repositories/ad-banner.repository";
+import type { CustomerCategoryRecord } from "@/repositories/category.repository";
+import type { ProductWithBrandAndCategory } from "@/repositories/product.repository";
+
+function formatPrice(value: { toFixed(decimalPlaces: number): string }): string {
+  return value.toFixed(2);
+}
+
+function getEffectivePrice(
+  price: ProductWithBrandAndCategory["price"],
+  salePrice: ProductWithBrandAndCategory["salePrice"]
+) {
+  return salePrice && salePrice.gt(0) && salePrice.lt(price) ? salePrice : price;
+}
+
+function toAttributes(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+  );
+}
+
+export function toCatalogCategory(category: CustomerCategoryRecord) {
+  return {
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    emoji: category.emoji,
+    imageUrl: category.imageUrl,
+  };
+}
+
+export function toCatalogProduct(product: ProductWithBrandAndCategory) {
+  const variants = product.variants.map((variant) => {
+    const effectivePrice = getEffectivePrice(variant.price, variant.salePrice);
+    return {
+      id: variant.id,
+      sku: variant.sku,
+      attributes: toAttributes(variant.attributes),
+      price: formatPrice(variant.price),
+      salePrice: variant.salePrice ? formatPrice(variant.salePrice) : null,
+      effectivePrice: formatPrice(effectivePrice),
+      imageUrl: variant.imageUrl,
+      available: variant.isActive && variant.stockQuantity > 0,
+    };
+  });
+  const hasAvailableVariant = product.variants.some(
+    (variant) => variant.isActive && variant.stockQuantity > 0
+  );
+
+  return {
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    description: product.description,
+    price: formatPrice(product.price),
+    salePrice: product.salePrice ? formatPrice(product.salePrice) : null,
+    effectivePrice: formatPrice(getEffectivePrice(product.price, product.salePrice)),
+    currency: "PKR",
+    imageUrl: product.imageUrl,
+    variantsEnabled: product.variantsEnabled,
+    availability: product.variantsEnabled
+      ? hasAvailableVariant ? "available" : "unavailable"
+      : "untracked",
+    category: product.category
+      ? { id: product.category.id, name: product.category.name, slug: product.category.slug }
+      : null,
+    brand: product.brand
+      ? { id: product.brand.id, name: product.brand.name }
+      : null,
+    variants,
+    createdAt: product.createdAt.toISOString(),
+    updatedAt: product.updatedAt.toISOString(),
+  };
+}
+
+export function toCatalogBanner(banner: AdBannerRecord) {
+  return {
+    id: banner.id,
+    imageUrl: banner.imageUrl,
+    altText: banner.altText,
+    linkUrl: banner.linkUrl,
+  };
+}

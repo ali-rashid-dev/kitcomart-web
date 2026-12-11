@@ -50,6 +50,11 @@ function hasSessionCookie(request: NextRequest): boolean {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  // API routes return JSON auth errors and enforce authorization themselves.
+  if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) {
+    return NextResponse.next();
+  }
+
   // Always pass through public paths
   if (isPublicPath(pathname)) {
     return NextResponse.next();

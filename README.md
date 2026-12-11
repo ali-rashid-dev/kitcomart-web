@@ -2,6 +2,10 @@
 
 A full-stack grocery e-commerce platform with a customer storefront and a full admin panel, built with Next.js 16, Prisma 7, and Neon PostgreSQL.
 
+For the quick-commerce conversion assessment, roadmap, data model, and implementation phases, see [QUICK_COMMERCE_CONVERSION.md](./QUICK_COMMERCE_CONVERSION.md).
+For a focused assessment and roadmap for improving products and product variants, see [PRODUCTS_AND_VARIANTS_IMPROVEMENT.md](./PRODUCTS_AND_VARIANTS_IMPROVEMENT.md).
+For the customer-facing iOS and Android app architecture, API requirements, rollout phases, and release criteria, see [REACT_NATIVE_MOBILE_APP_PLAN.md](./REACT_NATIVE_MOBILE_APP_PLAN.md).
+
 ---
 
 ## Tech Stack

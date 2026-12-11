@@ -31,14 +31,19 @@ export const customerProductVisibilityWhere: Prisma.ProductWhereInput = {
   ],
 };
 
-export async function listCustomerProducts(params?: {
+export type CustomerProductQuery = {
   categoryId?: string;
   brandId?: string;
   search?: string;
+  minPrice?: string;
+  maxPrice?: string;
   take?: number;
   skip?: number;
-}): Promise<ProductWithBrandAndCategory[]> {
-  const searchValue = params?.search?.trim();
+  sort?: "newest" | "name_asc" | "price_asc" | "price_desc";
+};
+
+function buildCustomerProductWhere(params: CustomerProductQuery = {}): Prisma.ProductWhereInput {
+  const searchValue = params.search?.trim();
   const searchPredicate: Prisma.ProductWhereInput = searchValue
     ? {
         OR: [
@@ -47,22 +52,51 @@ export async function listCustomerProducts(params?: {
         ],
       }
     : {};
+  const priceRange = params.minPrice !== undefined || params.maxPrice !== undefined
+    ? {
+        ...(params.minPrice !== undefined ? { gte: params.minPrice } : {}),
+        ...(params.maxPrice !== undefined ? { lte: params.maxPrice } : {}),
+      }
+    : null;
 
-  const where: Prisma.ProductWhereInput = {
+  return {
     AND: [
       customerProductVisibilityWhere,
-      ...(params?.categoryId ? [{ categoryId: params.categoryId }] : []),
-      ...(params?.brandId ? [{ brandId: params.brandId }] : []),
+      ...(params.categoryId ? [{ categoryId: params.categoryId }] : []),
+      ...(params.brandId ? [{ brandId: params.brandId }] : []),
       ...(searchValue ? [searchPredicate] : []),
+      ...(priceRange
+        ? [{
+            OR: [
+              { variantsEnabled: false, price: priceRange },
+              { variantsEnabled: true, variants: { some: { isActive: true, price: priceRange } } },
+            ],
+          }]
+        : []),
     ],
   };
+}
 
+function customerProductOrderBy(sort: CustomerProductQuery["sort"]): Prisma.ProductOrderByWithRelationInput[] {
+  switch (sort) {
+    case "name_asc":
+      return [{ name: "asc" }, { id: "asc" }];
+    case "price_asc":
+      return [{ price: "asc" }, { id: "asc" }];
+    case "price_desc":
+      return [{ price: "desc" }, { id: "asc" }];
+    default:
+      return [{ createdAt: "desc" }, { id: "desc" }];
+  }
+}
+
+export async function listCustomerProducts(params: CustomerProductQuery = {}): Promise<ProductWithBrandAndCategory[]> {
   return prisma.product.findMany({
-    where,
+    where: buildCustomerProductWhere(params),
     include: { ...productRelations, variants: { where: { isActive: true }, orderBy: { createdAt: "asc" } } },
-    orderBy: { createdAt: "desc" },
-    ...(params?.take ? { take: params.take } : {}),
-    ...(params?.skip ? { skip: params.skip } : {}),
+    orderBy: customerProductOrderBy(params.sort),
+    ...(params.take !== undefined ? { take: params.take } : {}),
+    ...(params.skip !== undefined ? { skip: params.skip } : {}),
   });
 }
 
@@ -86,13 +120,9 @@ export async function findCustomerProductBySlug(slug: string): Promise<ProductWi
   });
 }
 
-export async function countCustomerProducts(params?: { categoryId?: string; brandId?: string }): Promise<number> {
+export async function countCustomerProducts(params: CustomerProductQuery = {}): Promise<number> {
   return prisma.product.count({
-    where: {
-      ...customerProductVisibilityWhere,
-      ...(params?.categoryId ? { categoryId: params.categoryId } : {}),
-      ...(params?.brandId ? { brandId: params.brandId } : {}),
-    },
+    where: buildCustomerProductWhere(params),
   });
 }
 

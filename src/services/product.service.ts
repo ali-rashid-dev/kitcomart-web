@@ -14,6 +14,7 @@ import {
   toggleProductStatus as dbToggleProduct,
   getAdminProductStats as dbGetAdminProductStats,
   type ProductWithBrandAndCategory,
+  type CustomerProductQuery,
 } from "@/repositories/product.repository";
 import {
   slugify,
@@ -61,13 +62,7 @@ export type PaginatedProducts = {
 // ──────────────────────────────────────────────────────────
 //  Customer Queries
 // ──────────────────────────────────────────────────────────
-export async function getCustomerProducts(params?: {
-  categoryId?: string;
-  brandId?: string;
-  search?: string;
-  take?: number;
-  skip?: number;
-}): Promise<ProductWithBrandAndCategory[]> {
+export async function getCustomerProducts(params?: CustomerProductQuery): Promise<ProductWithBrandAndCategory[]> {
   return listCustomerProducts(params);
 }
 
@@ -79,10 +74,7 @@ export async function getCustomerProductBySlug(slug: string): Promise<ProductWit
   return findCustomerProductBySlug(slug);
 }
 
-export async function getCustomerProductsCount(params?: {
-  categoryId?: string;
-  brandId?: string;
-}): Promise<number> {
+export async function getCustomerProductsCount(params?: CustomerProductQuery): Promise<number> {
   return countCustomerProducts(params);
 }
 

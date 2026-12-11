@@ -1,0 +1,33 @@
+# Kitcomart Customer API
+
+This documentation describes the implemented `/api/v1` foundation and catalog endpoints. Other customer API modules are not implemented yet; do not treat the migration plan as evidence that authentication, carts, checkout, orders, profile, addresses, or notifications are available over REST.
+
+## Audited architecture
+
+- Next.js `16.2.12` App Router, React `19.2.4`, TypeScript `5.9.3`, Prisma `7.9.1`, Better Auth `1.6.25`, and Zod `4.4.3` are installed. Dependencies and the existing stack were not changed.
+- The customer storefront uses server-rendered repository reads and server-action mutations. The admin plane remains separate.
+- Existing API routes are `/api/auth/[...all]`, `/api/contact`, `/api/db-health`, and `/api/uploadthing`.
+- Product visibility, category visibility, and banner scheduling are enforced by existing customer repositories. The new catalog handlers call those repositories/services and map results into explicit DTOs.
+- The existing proxy redirects browser page requests without a session cookie. `/api/v1` now passes through so handlers can return JSON and apply explicit authorization.
+- Better Auth `1.6.25` has an official Expo integration using `@better-auth/expo`, secure storage, and cookie forwarding. It is not configured in this phase; no custom JWT contract is implemented.
+
+## Implemented endpoints
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/v1/health` | Public liveness response only; it does not probe dependencies. |
+| GET | `/api/v1/home` | Public active banners, customer categories, and homepage product sections. |
+| GET | `/api/v1/categories` | Public active categories; optional `search`. |
+| GET | `/api/v1/products` | Public product search/filter/sort/page. |
+| GET | `/api/v1/products/{slug}` | Public active product detail by slug. |
+
+## Notable limitations
+
+- Catalog prices are serialized as two-decimal strings with `currency: "PKR"`; clients must not calculate authoritative totals.
+- Product list `minPrice`/`maxPrice` filters and price sorting use regular catalog prices. For variant products, filtering matches an active variant's regular price; sale prices are returned separately.
+- Variant stock counts are not exposed. Variant availability is a boolean. Simple products have no stock field, so availability is returned as `untracked` rather than invented.
+- Categories are a small ordered taxonomy and currently return all matching active categories; category pagination is not implemented.
+- No shared rate-limit store is configured. Add deployment-backed rate limiting before production traffic rather than relying on per-process memory.
+- The existing `/api/db-health` route returns raw database error messages; it is not part of this versioned API and should not be exposed publicly without a separate hardening change.
+
+See [AUDIT.md](./AUDIT.md) for the Phase Zero findings and implementation sequence. See [API_CONTRACTS.md](./API_CONTRACTS.md), [CATALOG.md](./CATALOG.md), and [ERROR_CODES.md](./ERROR_CODES.md) for implemented wire contracts.
