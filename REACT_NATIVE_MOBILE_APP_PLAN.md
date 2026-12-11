@@ -58,14 +58,14 @@ Repository review date: 2026-12-11. This describes the current implementation, n
 
 ### Current backend boundary and gaps
 
-The current API routes are Better Auth (`/api/auth/[...all]`), contact, UploadThing, and database health. Catalog, cart, checkout, profile, order, and notification operations are not exposed as a versioned customer HTTP API. Some storefront page data is loaded directly from server-side repositories, while client mutations call Next.js server actions. A native app must not call those actions or access Prisma directly; add HTTP route handlers that authenticate, validate DTOs, call existing services, and enforce ownership.
+The current API routes include Better Auth (`/api/auth/[...all]`), contact, UploadThing, and database health, plus a public versioned catalog API: `GET /api/v1/home`, `/api/v1/categories`, `/api/v1/products`, and `/api/v1/products/{slug}`. These routes provide home, category, product-list, and product-detail data. Cart, checkout, profile, order, and notification operations are not yet exposed as customer HTTP APIs. Some storefront page data is loaded directly from server-side repositories, while client mutations call Next.js server actions. A native app must not call those actions or access Prisma directly; build the remaining customer API handlers to authenticate, validate DTOs, call existing services, and enforce ownership.
 
 | Existing behavior or data | Verified implementation detail | React Native consequence |
 |---|---|---|
 | Authentication | Better Auth client uses the web session flow; server session lookup reads request headers. Email/password and Google are configured. | Verify native token/session renewal, logout, and OAuth deep links against the installed Better Auth version before building account screens. |
 | Guest cart | Browser action creates an opaque UUID in an HTTP-only `blinkmart_cart_id` cookie and stores it as the cart `sessionToken`. | Design a native guest-cart credential and scoped API; do not send the web cookie name or trust a cart ID as authorization. |
 | Cart transfer | `handleGuestCartTransfer` and repository merge logic exist, but no current call site wires them into login/signup. | Add and test the API merge operation; define behavior for duplicate lines and stock changes. |
-| Catalog | Product and variant data are available through customer repositories/services, not customer REST endpoints. | Add stable, paginated catalog DTOs for home, categories, search, filters, and product detail. |
+| Catalog | Public versioned `GET /api/v1/home`, `/api/v1/categories`, `/api/v1/products`, and `/api/v1/products/{slug}` routes provide home, category, product-list, and product-detail data. | Reuse these catalog endpoints; build the remaining customer APIs for cart, checkout, profile, orders, and notifications. |
 | Inventory | `ProductVariant` has `stockQuantity`; `Product` has no simple-product stock field. The order service's explicit stock check is for variants. | Resolve simple-product availability/stock policy before presenting authoritative stock or promising mobile availability. |
 | Checkout and payments | The place-order input contains delivery/address fields; the `Order` model has no payment method, payment status, or provider reference. | Preserve only confirmed checkout/payment behavior. Payment selection or online payment needs explicit product and backend work. |
 | Profile and addresses | `UserProfile` stores one address; orders snapshot the submitted delivery address. | First release can edit/use one address; multiple saved addresses require a data/API change. |
@@ -75,7 +75,7 @@ The current API routes are Better Auth (`/api/auth/[...all]`), contact, UploadTh
 
 | Web surface | Native screen/flow | Server work required |
 |---|---|---|
-| Home, products, product detail | Shop tab, search, category/product lists, product detail and variant picker | Versioned read endpoints and stable customer DTOs; preserve server-side availability and pricing. |
+| Home, products, product detail | Shop tab, search, category/product lists, product detail and variant picker | Reuse the existing versioned catalog endpoints and DTOs; build the remaining customer APIs and preserve server-side availability and pricing. |
 | Cart server actions | Cart tab and guest/account cart | Cart endpoints, guest credential lifecycle, ownership checks, and guest merge on sign-in. |
 | Login/signup/password flows | Native account screens | Native-compatible Better Auth session and OAuth contract, secure credential storage, and recovery deep links. |
 | Checkout action | Address review and place-order flow | Authenticated endpoint, current price/availability revalidation, retry/idempotency behavior, and documented payment scope. |
@@ -172,7 +172,7 @@ Include loading, empty, offline, expired-session, validation, unavailable-produc
 
 ### Reliability and security
 
-- Enforce authentication/authorization and ownership in the API on every request.
+- Require authentication and resource ownership for protected operations. Keep public catalog reads unauthenticated and limited to public data; allow guest-cart operations only with an opaque, scoped guest-cart credential and authorize each operation against that credential.
 - Validate inputs server-side and apply request-size limits and rate limits to auth, search, cart, and order endpoints.
 - Make order placement safe against duplicate taps/retries, using an idempotency strategy appropriate to the existing order service.
 - Recheck prices, product/variant state, and stock on the server at cart validation and order placement.
@@ -205,7 +205,7 @@ Treat push as a separate capability from the existing in-app notification list. 
 
 ### Phase 1: API foundation
 
-- Add versioned catalog, cart, profile, checkout, order, and notification endpoints.
+- Build the remaining customer endpoints for cart, profile, checkout, orders, and notifications; reuse the existing versioned catalog endpoints.
 - Reuse existing service and validation layers where possible; add service behavior only where mobile requirements expose a real gap.
 - Add explicit API tests for auth, validation, ownership, guest-cart isolation/merge, stock conflicts, and error shapes.
 - Keep server actions for the web storefront; do not make mobile depend on them.

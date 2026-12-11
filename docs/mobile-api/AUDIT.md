@@ -4,7 +4,7 @@ Audit date: 2026-12-11. Findings are based on the current repository and install
 
 ## Architecture summary
 
-The app is a Next.js 16 App Router TypeScript application using React 19, Prisma 7/PostgreSQL, Better Auth 1.6, and Zod 4. Customer reads are served by server components and repository/service functions. Customer mutations use Next.js server actions. Admin pages/actions are in a separate route group and use their own authorization checks. Prisma access is generally isolated in `src/repositories/`; business rules are in `src/services/` and `src/lib/orders/`.
+The app is a Next.js 16 App Router TypeScript application using React 19, Prisma 7/PostgreSQL, Better Auth 1.7.30, and Zod 4. Customer reads are served by server components and repository/service functions. Customer mutations use Next.js server actions. Admin pages/actions are in a separate route group and use their own authorization checks. Prisma access is generally isolated in `src/repositories/`; business rules are in `src/services/` and `src/lib/orders/`.
 
 ## Relevant existing files and reusable functions
 
@@ -26,8 +26,10 @@ The app is a Next.js 16 App Router TypeScript application using React 19, Prisma
 - `/api/contact`: contact submission.
 - `/api/db-health`: repeated database probes; current error payload can include raw database messages.
 - `/api/uploadthing`: UploadThing handler.
+- `/api/v1/home`, `/api/v1/categories`, `/api/v1/products`, and `/api/v1/products/{slug}`: public versioned catalog endpoints.
+- `/api/v1/health`: public API liveness endpoint.
 
-There was no versioned customer REST API before this change. The new `/api/v1` routes are listed in the [API README](./README.md).
+The versioned API currently covers public health and catalog reads; other customer operations remain unimplemented. See the [API README](./README.md) for the current endpoint inventory.
 
 ## Existing behavior and missing API functionality
 
@@ -42,7 +44,7 @@ There was no versioned customer REST API before this change. The new `/api/v1` r
 
 ## Better Auth native compatibility
 
-Installed Better Auth is `1.6.25`. The official Expo integration guide documents `@better-auth/expo`, Expo SecureStore-backed cookie persistence, cookie forwarding on protected API requests, and deep-link OAuth callbacks. This is a supported direction, not currently configured here. Phase 3 must verify the integration against the installed package, install/configure the plugin only then, add the app scheme to trusted origins, and test the actual callback/session lifecycle. The web session remains cookie-based; this audit does not define a custom JWT.
+`package.json` selects Better Auth `1.7.30` and `@better-auth/expo` `1.7.30`. `src/lib/auth.ts` registers `expo()` and trusts the app's `kitcomartapp://` origins, plus Expo development origins in development. This is the server-side foundation only: native-client integration, secure storage/cookie forwarding, and callback/session lifecycle tests remain pending. The native authentication phase must verify those flows against the configured server integration; it must not treat the plugin or trusted origins as proof of a working mobile client. The web session remains cookie-based; this audit does not define a custom JWT.
 
 ## Schema and deployment changes
 
@@ -65,7 +67,7 @@ Installed Better Auth is `1.6.25`. The official Expo integration guide documents
 ## Recommended sequence and current status
 
 1. **Foundation and catalog:** shared envelopes/errors/request IDs, validation, auth helpers, pagination, home/categories/products endpoints, catalog DTO docs. Implemented in this change; no schema migration.
-2. **Native authentication:** configure the documented Expo integration, secure storage/trusted origins, auth lifecycle contract, and device OAuth/session tests.
+2. **Native authentication:** integrate the mobile client with the configured Expo server plugin, define secure storage/session behavior, and test callback/session lifecycle and device OAuth flows.
 3. **Cart:** native guest credentials, cart endpoints, merge transaction/validation/revocation, and browser regression coverage.
 4. **Profile and addresses:** expose current single-address profile first; add multiple-address schema only after compatibility design.
 5. **Checkout and orders:** validation, transactional price/stock rules, idempotency, history/detail/cancel/reorder endpoints.

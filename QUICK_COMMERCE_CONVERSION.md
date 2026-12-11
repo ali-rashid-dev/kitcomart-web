@@ -521,18 +521,18 @@ Exit criteria:
 
 ## 15. Files most relevant to conversion
 
-- [prisma/schema.prisma](/home/ali-rashid/project/kitcomart/prisma/schema.prisma)
-- [src/app/(app)/checkout/page.tsx](/home/ali-rashid/project/kitcomart/src/app/(app)/checkout/page.tsx)
-- [src/app/(app)/checkout/actions.ts](/home/ali-rashid/project/kitcomart/src/app/(app)/checkout/actions.ts)
-- [src/repositories/order.repository.ts](/home/ali-rashid/project/kitcomart/src/repositories/order.repository.ts)
-- [src/services/order.service.ts](/home/ali-rashid/project/kitcomart/src/services/order.service.ts)
-- [src/lib/orders/types.ts](/home/ali-rashid/project/kitcomart/src/lib/orders/types.ts)
-- [src/lib/orders/eligibility.ts](/home/ali-rashid/project/kitcomart/src/lib/orders/eligibility.ts)
-- [src/lib/cart/store.ts](/home/ali-rashid/project/kitcomart/src/lib/cart/store.ts)
-- [src/app/(app)/cart/actions.ts](/home/ali-rashid/project/kitcomart/src/app/(app)/cart/actions.ts)
-- [src/app/(admin-plane)/admin/orders/actions.ts](/home/ali-rashid/project/kitcomart/src/app/(admin-plane)/admin/orders/actions.ts)
-- [src/app/(admin-plane)/admin/dashboard/page.tsx](/home/ali-rashid/project/kitcomart/src/app/(admin-plane)/admin/dashboard/page.tsx)
-- [src/proxy.ts](/home/ali-rashid/project/kitcomart/src/proxy.ts)
+- [prisma/schema.prisma](<prisma/schema.prisma>)
+- [src/app/(app)/checkout/page.tsx](<src/app/(app)/checkout/page.tsx>)
+- [src/app/(app)/checkout/actions.ts](<src/app/(app)/checkout/actions.ts>)
+- [src/repositories/order.repository.ts](<src/repositories/order.repository.ts>)
+- [src/services/order.service.ts](<src/services/order.service.ts>)
+- [src/lib/orders/types.ts](<src/lib/orders/types.ts>)
+- [src/lib/orders/eligibility.ts](<src/lib/orders/eligibility.ts>)
+- [src/lib/cart/store.ts](<src/lib/cart/store.ts>)
+- [src/app/(app)/cart/actions.ts](<src/app/(app)/cart/actions.ts>)
+- [src/app/(admin-plane)/admin/orders/actions.ts](<src/app/(admin-plane)/admin/orders/actions.ts>)
+- [src/app/(admin-plane)/admin/dashboard/page.tsx](<src/app/(admin-plane)/admin/dashboard/page.tsx>)
+- [src/proxy.ts](<src/proxy.ts>)
 
 ## 16. Suggested target architecture
 

@@ -1,4 +1,4 @@
-import { ZodError } from "zod";
+import { z } from "zod";
 
 export type ApiErrorDetail = {
   path: string;
@@ -15,6 +15,22 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+}
+
+export function parseApiQuery<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      "Please check your submitted information.",
+      result.error.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message,
+      }))
+    );
+  }
+  return result.data;
 }
 
 export type ApiRequestContext = {
@@ -60,24 +76,6 @@ export async function runApiRequest<T>(
           requestId,
         },
         { status: error.status, headers }
-      );
-    }
-
-    if (error instanceof ZodError) {
-      return Response.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Please check your submitted information.",
-            details: error.issues.map((issue) => ({
-              path: issue.path.join("."),
-              message: issue.message,
-            })),
-          },
-          requestId,
-        },
-        { status: 400, headers }
       );
     }
 

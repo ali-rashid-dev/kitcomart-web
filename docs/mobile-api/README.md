@@ -4,12 +4,12 @@ This documentation describes the implemented `/api/v1` foundation and catalog en
 
 ## Audited architecture
 
-- Next.js `16.2.12` App Router, React `19.2.4`, TypeScript `5.9.3`, Prisma `7.9.1`, Better Auth `1.6.25`, and Zod `4.4.3` are installed. Dependencies and the existing stack were not changed.
+- Next.js `16.2.12` App Router, React `19.2.4`, TypeScript `5.9.3`, Prisma `7.9.1`, Better Auth `1.7.30`, `@better-auth/expo` `1.7.30`, and Zod `4.4.3` are selected by the package manifest and lockfile.
 - The customer storefront uses server-rendered repository reads and server-action mutations. The admin plane remains separate.
-- Existing API routes are `/api/auth/[...all]`, `/api/contact`, `/api/db-health`, and `/api/uploadthing`.
+- Existing API routes include `/api/auth/[...all]`, `/api/contact`, `/api/db-health`, and `/api/uploadthing`, plus the versioned `/api/v1/health`, `/api/v1/home`, `/api/v1/categories`, `/api/v1/products`, and `/api/v1/products/{slug}` routes.
 - Product visibility, category visibility, and banner scheduling are enforced by existing customer repositories. The new catalog handlers call those repositories/services and map results into explicit DTOs.
 - The existing proxy redirects browser page requests without a session cookie. `/api/v1` now passes through so handlers can return JSON and apply explicit authorization.
-- Better Auth `1.6.25` has an official Expo integration using `@better-auth/expo`, secure storage, and cookie forwarding. It is not configured in this phase; no custom JWT contract is implemented.
+- `src/lib/auth.ts` registers the Better Auth Expo plugin with `expo()` and configures the app's trusted origins. Native-client integration, secure storage/cookie forwarding, and callback/session lifecycle tests remain pending; no custom JWT contract is implemented.
 
 ## Implemented endpoints
 

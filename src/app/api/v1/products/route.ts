@@ -1,12 +1,13 @@
 import { toCatalogProduct } from "@/lib/api/catalog";
-import { runApiRequest } from "@/lib/api/http";
+import { parseApiQuery, runApiRequest } from "@/lib/api/http";
 import { createPaginationMeta } from "@/lib/api/pagination";
 import { getCustomerProducts, getCustomerProductsCount } from "@/services/product.service";
 import { productListQuerySchema } from "@/validations/api/catalog";
 
 export function GET(request: Request) {
   return runApiRequest(async () => {
-    const query = productListQuerySchema.parse(
+    const query = parseApiQuery(
+      productListQuerySchema,
       Object.fromEntries(new URL(request.url).searchParams.entries())
     );
     const filters = {
