@@ -9,20 +9,12 @@ const resend = new Resend(process.env.RESEND_API_KEY as string);
 
 const mobileOrigins = ["kitcomart://", "kitcomart://*", "kitcomartapp://", "kitcomartapp://*"];
 
-function isAuthRedirectRequest(request?: Request): boolean {
-    if (!request) return false;
-    const pathname = new URL(request.url).pathname;
-    return pathname.includes("/callback")
-        || pathname.endsWith("/magic-link/verify")
-        || pathname.endsWith("/verify-email");
-}
-
 export const auth = betterAuth({
     database: prismaAdapter(prisma, {
         provider: "postgresql",
     }),
-    trustedOrigins: (request) => [
-        ...(!isAuthRedirectRequest(request) ? mobileOrigins : []),
+    trustedOrigins: () => [
+        ...mobileOrigins,
         ...(process.env.NODE_ENV === "development"
             ? ["exp://", "exp://**", "exp://192.168.*.*:*/**"]
             : []),
