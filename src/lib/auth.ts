@@ -7,7 +7,7 @@ import ForgotPasswordEmail from "@/components/emails/reset-password";
 
 const resend = new Resend(process.env.RESEND_API_KEY as string);
 
-const mobileOrigins = ["kitcomart://", "kitcomartapp://", "kitcomartapp://*"];
+const mobileOrigins = ["kitcomart://", "kitcomart://*", "kitcomartapp://", "kitcomartapp://*"];
 
 function isAuthRedirectRequest(request?: Request): boolean {
     if (!request) return false;
@@ -30,17 +30,30 @@ export const auth = betterAuth({
     plugins: [expo()],
     emailAndPassword: {
         enabled: true,
-        sendResetPassword: async ({ user, url, token }, request) => {
-            await resend.emails.send({
-                from: "onboarding@resend.dev",
-                to: user.email,
-                subject: 'Reset your password',
-                react: ForgotPasswordEmail({
-                    username: user.name,
-                    resetUrl: url,
-                    userEmail: user.email,
-                })
-            });
+        sendResetPassword: async ({ user, url }) => {
+            try {
+                const { error } = await resend.emails.send({
+                    from: "onboarding@resend.dev",
+                    to: user.email,
+                    subject: 'Reset your password',
+                    react: ForgotPasswordEmail({
+                        username: user.name,
+                        resetUrl: url,
+                        userEmail: user.email,
+                    })
+                });
+
+                if (error) {
+                    console.error("Password reset email delivery failed", {
+                        code: error.name,
+                        statusCode: error.statusCode,
+                    });
+                }
+            } catch (error) {
+                console.error("Password reset email delivery failed", {
+                    message: error instanceof Error ? error.message : "Unknown email delivery error",
+                });
+            }
         }
 
     },
