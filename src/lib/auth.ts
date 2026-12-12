@@ -7,14 +7,22 @@ import ForgotPasswordEmail from "@/components/emails/reset-password";
 
 const resend = new Resend(process.env.RESEND_API_KEY as string);
 
+const mobileOrigins = ["kitcomart://", "kitcomartapp://", "kitcomartapp://*"];
+
+function isAuthRedirectRequest(request?: Request): boolean {
+    if (!request) return false;
+    const pathname = new URL(request.url).pathname;
+    return pathname.includes("/callback")
+        || pathname.endsWith("/magic-link/verify")
+        || pathname.endsWith("/verify-email");
+}
+
 export const auth = betterAuth({
     database: prismaAdapter(prisma, {
         provider: "postgresql",
     }),
-    trustedOrigins: [
-        "kitcomart://",
-        "kitcomartapp://",
-        "kitcomartapp://*",
+    trustedOrigins: (request) => [
+        ...(!isAuthRedirectRequest(request) ? mobileOrigins : []),
         ...(process.env.NODE_ENV === "development"
             ? ["exp://", "exp://**", "exp://192.168.*.*:*/**"]
             : []),
