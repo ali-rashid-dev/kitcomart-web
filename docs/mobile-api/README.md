@@ -30,4 +30,4 @@ This documentation describes the implemented `/api/v1` foundation and catalog en
 - No shared rate-limit store is configured. Add deployment-backed rate limiting before production traffic rather than relying on per-process memory.
 - The existing `/api/db-health` route returns raw database error messages; it is not part of this versioned API and should not be exposed publicly without a separate hardening change.
 
-See [AUDIT.md](./AUDIT.md) for the Phase Zero findings and implementation sequence. See [API_CONTRACTS.md](./API_CONTRACTS.md), [CATALOG.md](./CATALOG.md), and [ERROR_CODES.md](./ERROR_CODES.md) for implemented wire contracts.
+See [openapi.yaml](./openapi.yaml) for the machine-readable OpenAPI 3.1 specification. See [AUDIT.md](./AUDIT.md) for the Phase Zero findings and implementation sequence. See [API_CONTRACTS.md](./API_CONTRACTS.md), [CATALOG.md](./CATALOG.md), and [ERROR_CODES.md](./ERROR_CODES.md) for the human-readable wire contracts.

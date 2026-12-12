@@ -1,0 +1,468 @@
+openapi: 3.1.0
+info:
+  title: Kitcomart Customer API
+  version: 1.0.0
+  description: Public health and catalog endpoints currently implemented by Kitcomart.
+servers:
+  - url: /api/v1
+    description: Versioned customer API
+security: []
+tags:
+  - name: Health
+  - name: Catalog
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Health]
+      summary: Check API process liveness
+      description: This endpoint does not test PostgreSQL or other dependencies.
+      responses:
+        "200":
+          description: API process is responding.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /home:
+    get:
+      operationId: getHome
+      tags: [Catalog]
+      summary: Get homepage catalog sections
+      description: Returns active categories, scheduled banners, and up to 20 newest products split into two sections.
+      responses:
+        "200":
+          description: Homepage content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [Catalog]
+      summary: List active categories
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Case-insensitive substring match against category name.
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: Matching categories.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /products:
+    get:
+      operationId: listProducts
+      tags: [Catalog]
+      summary: Search and list customer-visible products
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Case-insensitive product name or description substring.
+          schema:
+            type: string
+            maxLength: 100
+        - name: category
+          in: query
+          required: false
+          description: Category ID.
+          schema:
+            type: string
+            maxLength: 100
+        - name: brand
+          in: query
+          required: false
+          description: Brand ID.
+          schema:
+            type: string
+            maxLength: 100
+        - name: minPrice
+          in: query
+          required: false
+          description: Inclusive minimum regular price, with up to two decimal places.
+          schema:
+            $ref: "#/components/schemas/PriceQuery"
+        - name: maxPrice
+          in: query
+          required: false
+          description: Inclusive maximum regular price, with up to two decimal places. Must be greater than or equal to minPrice.
+          schema:
+            $ref: "#/components/schemas/PriceQuery"
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [newest, name_asc, price_asc, price_desc]
+            default: newest
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: A page of matching products.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /products/{slug}:
+    get:
+      operationId: getProduct
+      tags: [Catalog]
+      summary: Get a customer-visible product by slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "404":
+          description: No customer-visible product exists for this slug.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  schemas:
+    RequestId:
+      type: string
+      format: uuid
+    SuccessBase:
+      type: object
+      required: [success, requestId]
+      properties:
+        success:
+          type: boolean
+          const: true
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+    HealthResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [status, apiVersion]
+              properties:
+                status:
+                  type: string
+                  const: ok
+                apiVersion:
+                  type: string
+                  const: v1
+    HomeResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [promotionalBanners, categories, recentProducts, moreToExplore]
+              properties:
+                promotionalBanners:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PromotionalBanner"
+                categories:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Category"
+                recentProducts:
+                  type: array
+                  maxItems: 10
+                  items:
+                    $ref: "#/components/schemas/Product"
+                moreToExplore:
+                  type: array
+                  maxItems: 10
+                  items:
+                    $ref: "#/components/schemas/Product"
+    CategoryListResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessBase"
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/Category"
+            meta:
+              type: object
+              required: [totalItems]
+              properties:
+                totalItems:
+                  type: integer
+                  minimum: 0
+    ProductListResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessBase"
+        - type: object
+          required: [data, meta]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/Product"
+            meta:
+              type: object
+              required: [pagination]
+              properties:
+                pagination:
+                  $ref: "#/components/schemas/Pagination"
+    ProductResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/Product"
+    Category:
+      type: object
+      required: [id, name, slug, emoji, imageUrl]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        emoji:
+          type: [string, "null"]
+        imageUrl:
+          type: [string, "null"]
+          format: uri
+    PromotionalBanner:
+      type: object
+      required: [id, imageUrl, altText, linkUrl]
+      properties:
+        id:
+          type: string
+        imageUrl:
+          type: string
+          format: uri
+        altText:
+          type: string
+        linkUrl:
+          type: [string, "null"]
+          format: uri
+    Product:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - price
+        - salePrice
+        - effectivePrice
+        - currency
+        - imageUrl
+        - variantsEnabled
+        - availability
+        - category
+        - brand
+        - variants
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, "null"]
+        price:
+          $ref: "#/components/schemas/Price"
+        salePrice:
+          oneOf:
+            - $ref: "#/components/schemas/Price"
+            - type: "null"
+        effectivePrice:
+          $ref: "#/components/schemas/Price"
+        currency:
+          type: string
+          const: PKR
+        imageUrl:
+          type: [string, "null"]
+          format: uri
+        variantsEnabled:
+          type: boolean
+        availability:
+          type: string
+          enum: [available, unavailable, untracked]
+        category:
+          oneOf:
+            - $ref: "#/components/schemas/CategorySummary"
+            - type: "null"
+        brand:
+          oneOf:
+            - $ref: "#/components/schemas/BrandSummary"
+            - type: "null"
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariant"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CategorySummary:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+    BrandSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    ProductVariant:
+      type: object
+      required: [id, sku, attributes, price, salePrice, effectivePrice, imageUrl, available]
+      properties:
+        id:
+          type: string
+        sku:
+          type: string
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+        price:
+          $ref: "#/components/schemas/Price"
+        salePrice:
+          oneOf:
+            - $ref: "#/components/schemas/Price"
+            - type: "null"
+        effectivePrice:
+          $ref: "#/components/schemas/Price"
+        imageUrl:
+          type: [string, "null"]
+          format: uri
+        available:
+          type: boolean
+    Price:
+      type: string
+      pattern: "^\\d+\\.\\d{2}$"
+      example: "12.50"
+    PriceQuery:
+      type: string
+      pattern: "^(?:0|[1-9]\\d{0,7})(?:\\.\\d{1,2})?$"
+      maxLength: 11
+      example: "100.00"
+    Pagination:
+      type: object
+      required: [page, limit, totalItems, totalPages, hasNextPage, hasPreviousPage]
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalItems:
+          type: integer
+        totalPages:
+          type: integer
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    ErrorResponse:
+      type: object
+      required: [success, error, requestId]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, PRODUCT_NOT_FOUND, INTERNAL_ERROR]
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                required: [path, message]
+                properties:
+                  path:
+                    type: string
+                  message:
+                    type: string
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+  responses:
+    ValidationError:
+      description: Query parameters failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

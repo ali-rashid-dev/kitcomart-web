@@ -12,6 +12,7 @@ export const auth = betterAuth({
         provider: "postgresql",
     }),
     trustedOrigins: [
+        "kitcomart://",
         "kitcomartapp://",
         "kitcomartapp://*",
         ...(process.env.NODE_ENV === "development"
