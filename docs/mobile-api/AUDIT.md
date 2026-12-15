@@ -29,11 +29,12 @@ The app is a Next.js 16 App Router TypeScript application using React 19, Prisma
 - `/api/v1/home`, `/api/v1/categories`, `/api/v1/products`, and `/api/v1/products/{slug}`: public versioned catalog endpoints.
 - `/api/v1/health`: public API liveness endpoint.
 
-The versioned API currently covers public health and catalog reads; other customer operations remain unimplemented. See the [API README](./README.md) for the current endpoint inventory.
+The versioned API currently covers public health and catalog reads plus authenticated cart operations. Checkout, order, profile, and notification API operations remain unimplemented. See the [API README](./README.md) for the current endpoint inventory.
 
 ## Existing behavior and missing API functionality
 
 - Email/password signup, login, reset, and Google OAuth are configured for the web through Better Auth. There were no v1 auth/session/logout endpoints or native client integration.
+- Mobile cart endpoints require an authenticated customer session and use the existing cart service. Guest-cart credentials are intentionally not exposed until a scoped, expiring, revocable native credential design is implemented.
 - Web guest carts use an HTTP-only `blinkmart_cart_id` cookie containing a UUID, stored raw in `Cart.sessionToken`. The cookie has a 30-day lifetime; the database cart itself has no expiration field. A token is not accepted as a cart ID alone by design, but there is no separate scoped native credential, hash-at-rest strategy, or revocation mechanism.
 - `handleGuestCartTransfer` looks up the guest cart by token and merges through `mergeCarts`. The merge loops item-by-item, does not revalidate stock/quantity, is not transactional, and deletes the guest cart after processing. It has no call site in current signup/login.
 - Checkout requires an authenticated user. Server totals are calculated in order creation. Variant stock is rechecked and decremented transactionally; simple products have no stock field. Order placement has no idempotency key/record, so client retries can create duplicate orders.
@@ -67,8 +68,8 @@ The versioned API currently covers public health and catalog reads; other custom
 ## Recommended sequence and current status
 
 1. **Foundation and catalog:** shared envelopes/errors/request IDs, validation, auth helpers, pagination, home/categories/products endpoints, catalog DTO docs. Implemented in this change; no schema migration.
-2. **Native authentication:** integrate the mobile client with the configured Expo server plugin, define secure storage/session behavior, and test callback/session lifecycle and device OAuth flows.
-3. **Cart:** native guest credentials, cart endpoints, merge transaction/validation/revocation, and browser regression coverage.
+2. **Native authentication:** integrate the mobile client with the configured Expo server plugin, define secure storage/session behavior, and test callback/session lifecycle and device OAuth flows. Cart endpoints depend on this session integration.
+3. **Cart:** authenticated mobile cart endpoints are implemented. Remaining work includes native-session integration tests, guest credentials and safe merge/revocation semantics, and browser regression coverage.
 4. **Profile and addresses:** expose current single-address profile first; add multiple-address schema only after compatibility design.
 5. **Checkout and orders:** validation, transactional price/stock rules, idempotency, history/detail/cancel/reorder endpoints.
 6. **Notifications/release readiness:** in-app API first, then push as a separate provider-backed feature; add shared rate limiting, monitoring, contract tests, and security review.

@@ -1,6 +1,6 @@
 # Kitcomart Customer API
 
-This documentation describes the implemented `/api/v1` foundation and catalog endpoints. Other customer API modules are not implemented yet; do not treat the migration plan as evidence that authentication, carts, checkout, orders, profile, addresses, or notifications are available over REST.
+This documentation describes the implemented `/api/v1` foundation, catalog, and cart endpoints. Checkout, orders, profile, addresses, and notifications are not yet available over REST.
 
 ## Audited architecture
 
@@ -20,6 +20,12 @@ This documentation describes the implemented `/api/v1` foundation and catalog en
 | GET | `/api/v1/categories` | Public active categories; optional `search`. |
 | GET | `/api/v1/products` | Public product search/filter/sort/page. |
 | GET | `/api/v1/products/{slug}` | Public active product detail by slug. |
+| GET | `/api/v1/cart` | Get the authenticated customer's cart. |
+| POST | `/api/v1/cart/items` | Add a product or selected variant to the cart. |
+| PATCH | `/api/v1/cart/items` | Set a cart item's quantity. |
+| DELETE | `/api/v1/cart/items` | Remove a cart item. |
+
+Cart endpoints require an authenticated customer session. The mobile app forwards its Better Auth session cookie; cart ownership is resolved from that session. Cart prices and totals are calculated by the server.
 
 ## Notable limitations
 

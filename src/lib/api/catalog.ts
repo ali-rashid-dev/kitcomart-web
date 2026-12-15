@@ -31,6 +31,22 @@ export function toCatalogCategory(category: CustomerCategoryRecord) {
 }
 
 export function toCatalogProduct(product: ProductWithBrandAndCategory) {
+  const availableVariants = product.variants.filter(
+    (variant) => variant.isActive && variant.stockQuantity > 0
+  );
+  const fromVariant = product.variantsEnabled
+    ? availableVariants.reduce<typeof availableVariants[number] | undefined>((lowest, variant) => {
+        if (
+          !lowest ||
+          getEffectivePrice(variant.price, variant.salePrice).lt(
+            getEffectivePrice(lowest.price, lowest.salePrice)
+          )
+        ) {
+          return variant;
+        }
+        return lowest;
+      }, undefined)
+    : undefined;
   const variants = product.variants.map((variant) => {
     const effectivePrice = getEffectivePrice(variant.price, variant.salePrice);
     return {
@@ -44,18 +60,19 @@ export function toCatalogProduct(product: ProductWithBrandAndCategory) {
       available: variant.isActive && variant.stockQuantity > 0,
     };
   });
-  const hasAvailableVariant = product.variants.some(
-    (variant) => variant.isActive && variant.stockQuantity > 0
-  );
+  const hasAvailableVariant = availableVariants.length > 0;
+  const price = fromVariant?.price ?? product.price;
+  const salePrice = fromVariant?.salePrice ?? product.salePrice;
+  const effectivePrice = getEffectivePrice(price, salePrice);
 
   return {
     id: product.id,
     slug: product.slug,
     name: product.name,
     description: product.description,
-    price: formatPrice(product.price),
-    salePrice: product.salePrice ? formatPrice(product.salePrice) : null,
-    effectivePrice: formatPrice(getEffectivePrice(product.price, product.salePrice)),
+    price: formatPrice(price),
+    salePrice: salePrice ? formatPrice(salePrice) : null,
+    effectivePrice: formatPrice(effectivePrice),
     currency: "PKR",
     imageUrl: product.imageUrl,
     variantsEnabled: product.variantsEnabled,

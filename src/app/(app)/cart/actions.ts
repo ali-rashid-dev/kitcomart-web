@@ -148,6 +148,9 @@ export async function updateCartQuantityAction(input: {
     const cart = await updateItemQuantity(identifier, parsed.data);
     return { success: true, data: cart };
   } catch (error) {
+    if (error instanceof ProductNotFoundError) {
+      return buildError("PRODUCT_NOT_FOUND", "Cart item was not found.");
+    }
     if (error instanceof VariantUnavailableError) {
       return buildError("VARIANT_UNAVAILABLE", error.message);
     }

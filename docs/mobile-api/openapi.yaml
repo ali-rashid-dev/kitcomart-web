@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Kitcomart Customer API
   version: 1.0.0
-  description: Public health and catalog endpoints currently implemented by Kitcomart.
+  description: Customer catalog and cart endpoints currently implemented by Kitcomart.
 servers:
   - url: /api/v1
     description: Versioned customer API
@@ -10,6 +10,7 @@ security: []
 tags:
   - name: Health
   - name: Catalog
+  - name: Cart
 paths:
   /health:
     get:
@@ -164,6 +165,119 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "500":
           $ref: "#/components/responses/InternalError"
+  /cart:
+    get:
+      operationId: getCart
+      tags: [Cart]
+      summary: Get the current customer's cart
+      description: Requires an authenticated customer session; cart ownership comes from the session.
+      responses:
+        "200":
+          description: The current cart and server-calculated totals.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /cart/items:
+    post:
+      operationId: addCartItem
+      tags: [Cart]
+      summary: Add a product or variant to the cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItem"
+      responses:
+        "200":
+          description: Updated cart.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Product was not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Product or option is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      operationId: updateCartItemQuantity
+      tags: [Cart]
+      summary: Set a cart item's quantity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartItem"
+      responses:
+        "200":
+          description: Updated cart.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The cart item was not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Product option is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: removeCartItem
+      tags: [Cart]
+      summary: Remove an item from the cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemoveCartItem"
+      responses:
+        "200":
+          description: Updated cart.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   schemas:
     RequestId:
@@ -263,6 +377,121 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/Product"
+    CartResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [id, lines, totals]
+              properties:
+                id:
+                  type: string
+                lines:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/CartLine"
+                totals:
+                  $ref: "#/components/schemas/CartTotals"
+    AddCartItem:
+      type: object
+      required: [productId]
+      properties:
+        productId:
+          type: string
+        variantId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+          default: 1
+    UpdateCartItem:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+        variantId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 0
+          maximum: 99
+    RemoveCartItem:
+      type: object
+      required: [productId]
+      properties:
+        productId:
+          type: string
+        variantId:
+          type: string
+    CartLine:
+      type: object
+      required: [id, productId, variantId, sku, attributes, name, slug, price, salePrice, effectivePrice, discountPercent, originalTotal, quantity, unit, image, maxQuantity, total, enabled]
+      properties:
+        id:
+          type: string
+        productId:
+          type: string
+        variantId:
+          type: [string, "null"]
+        sku:
+          type: [string, "null"]
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+        name:
+          type: string
+        slug:
+          type: string
+        price:
+          type: number
+        salePrice:
+          type: [number, "null"]
+        effectivePrice:
+          type: number
+        discountPercent:
+          type: number
+        originalTotal:
+          type: number
+        quantity:
+          type: integer
+        unit:
+          type: string
+        image:
+          type: string
+        maxQuantity:
+          type: integer
+        total:
+          type: number
+        enabled:
+          type: boolean
+    CartTotals:
+      type: object
+      required: [subtotal, originalSubtotal, discountAmount, discountPercent, deliveryFee, platformFee, tax, total, itemCount]
+      properties:
+        subtotal:
+          type: number
+        originalSubtotal:
+          type: number
+        discountAmount:
+          type: number
+        discountPercent:
+          type: number
+        deliveryFee:
+          type: number
+        platformFee:
+          type: number
+        tax:
+          type: number
+        total:
+          type: number
+        itemCount:
+          type: integer
     Category:
       type: object
       required: [id, name, slug, emoji, imageUrl]
@@ -436,7 +665,7 @@ components:
           properties:
             code:
               type: string
-              enum: [VALIDATION_ERROR, PRODUCT_NOT_FOUND, INTERNAL_ERROR]
+              enum: [VALIDATION_ERROR, UNAUTHORIZED, PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, VARIANT_UNAVAILABLE, INTERNAL_ERROR]
             message:
               type: string
             details:
@@ -454,6 +683,12 @@ components:
   responses:
     ValidationError:
       description: Query parameters failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: A customer session is required.
       content:
         application/json:
           schema:

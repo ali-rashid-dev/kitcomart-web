@@ -31,10 +31,10 @@ Error:
 }
 ```
 
-Validation errors return `400`; missing products return `404`; unexpected errors return a generic `500` message. Internal exception text is not returned.
+Validation errors return `400`; unauthenticated cart requests return `401`; missing products/cart items return `404`; unavailable products or options return `409`; unexpected errors return a generic `500` message. Internal exception text is not returned.
 
 ## Currency and availability
 
 All prices are decimal strings with exactly two fractional digits and `currency` is `PKR` where included. `price` is the product's regular catalog price; each variant carries its own `price`, `salePrice`, and `effectivePrice`. Variant `available` values reflect active status and positive variant stock. Product availability for a variant product reflects whether at least one active variant has stock. Simple product availability is `untracked` because the current schema has no simple-product stock field.
 
-Catalog endpoints are public and have no customer authentication requirement. Protected customer endpoints must use the shared auth utilities and enforce resource ownership; they are not yet exposed in this phase.
+Catalog endpoints are public and have no customer authentication requirement. Cart endpoints require a Better Auth customer session and resolve ownership from the authenticated user; guest-cart tokens are not accepted by the mobile API.

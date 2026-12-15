@@ -105,6 +105,18 @@ test("Cart Service Unit & Integration Tests", async (t) => {
     assert.equal(details.totals.subtotal, 14.97);
   });
 
+  await t.test("4a. Cannot create a cart line by updating a product not in the cart", async () => {
+    await assert.rejects(
+      async () => {
+        await updateItemQuantity(
+          { sessionToken: testSessionToken },
+          { productId: "not-in-this-cart", quantity: 1 }
+        );
+      },
+      (err: unknown) => err instanceof ProductNotFoundError
+    );
+  });
+
   await t.test("5. Update quantity to 0 removes item from cart", async () => {
     assert.ok(testProductId);
 
