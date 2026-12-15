@@ -217,6 +217,15 @@ test("Cart Service Unit & Integration Tests", async (t) => {
     const [small, large] = variantProduct.variants;
     assert.ok(small && large);
 
+    await assert.rejects(
+      () => updateItemQuantity({ sessionToken: testSessionToken }, {
+        productId: variantProduct.id,
+        variantId: "variant-not-in-cart",
+        quantity: 1,
+      }),
+      (error: unknown) => error instanceof ProductNotFoundError
+    );
+
     await addItemToCart({ sessionToken: testSessionToken }, {
       productId: variantProduct.id,
       variantId: small.id,

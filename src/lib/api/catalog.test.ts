@@ -111,3 +111,24 @@ test("catalog DTO uses the cheapest available variant price and its comparison p
   assert.equal(product.salePrice, "10.00");
   assert.equal(product.effectivePrice, "10.00");
 });
+
+test("catalog DTO preserves a selected variant's null sale price", () => {
+  const product = toCatalogProduct(makeProduct({
+    salePrice: new TestDecimal(5),
+    variantsEnabled: true,
+    variants: [{
+      id: "variant-regular",
+      sku: "SKU-REGULAR",
+      attributes: { size: "1 kg" },
+      price: new TestDecimal(25),
+      salePrice: null,
+      imageUrl: null,
+      isActive: true,
+      stockQuantity: 4,
+    }],
+  }));
+
+  assert.equal(product.price, "25.00");
+  assert.equal(product.salePrice, null);
+  assert.equal(product.effectivePrice, "25.00");
+});

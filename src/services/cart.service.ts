@@ -252,11 +252,11 @@ export async function updateItemQuantity(
 
   const cart = await getOrCreateCart(identifier);
   const item = cart.items.find((line) => line.productId === parsed.productId && line.variantId === (parsed.variantId ?? null));
-  if (parsed.variantId && !item?.variant) {
-    throw new VariantUnavailableError("This product option is no longer available.");
-  }
   if (!item && parsed.quantity > 0) {
     throw new ProductNotFoundError(parsed.productId);
+  }
+  if (parsed.variantId && !item?.variant) {
+    throw new VariantUnavailableError("This product option is no longer available.");
   }
   if (item?.variant) {
     if (!item.variant.isActive || parsed.quantity > item.variant.stockQuantity) {

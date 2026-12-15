@@ -62,7 +62,7 @@ export function toCatalogProduct(product: ProductWithBrandAndCategory) {
   });
   const hasAvailableVariant = availableVariants.length > 0;
   const price = fromVariant?.price ?? product.price;
-  const salePrice = fromVariant?.salePrice ?? product.salePrice;
+  const salePrice = fromVariant ? fromVariant.salePrice : product.salePrice;
   const effectivePrice = getEffectivePrice(price, salePrice);
 
   return {
