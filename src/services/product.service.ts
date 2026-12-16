@@ -1,4 +1,4 @@
-import { deleteUploadThingFile } from "@/lib/uploadthing-server";
+import { deleteUploadThingFiles } from "@/lib/uploadthing-server";
 import {
   listCustomerProducts,
   findCustomerProductById,
@@ -236,13 +236,23 @@ export async function updateProductService(
     throw err;
   }
 
-  // If imageUrl was explicitly modified and old image was an UploadThing file, delete old file from UploadThing
-  if (
-    input.imageUrl !== undefined &&
-    existing.imageUrl &&
-    input.imageUrl !== existing.imageUrl
-  ) {
-    await deleteUploadThingFile(existing.imageUrl);
+  const obsoleteImageUrls: (string | null | undefined)[] = [];
+  if (input.imageUrl !== undefined && input.imageUrl !== existing.imageUrl) {
+    obsoleteImageUrls.push(existing.imageUrl);
+  }
+  if (input.variants !== undefined) {
+    for (const oldVariant of existing.variants) {
+      const nextVariant = input.variants.find((variant) => variant.id === oldVariant.id);
+      if (
+        !nextVariant ||
+        (nextVariant.imageUrl ?? null) !== oldVariant.imageUrl
+      ) {
+        obsoleteImageUrls.push(oldVariant.imageUrl);
+      }
+    }
+  }
+  if (obsoleteImageUrls.length) {
+    await deleteUploadThingFiles(obsoleteImageUrls);
   }
 
   return updatedProduct;
@@ -256,9 +266,10 @@ export async function deleteProductService(id: string): Promise<ProductWithBrand
 
   const deletedProduct = await dbDeleteProduct(id);
 
-  if (existing.imageUrl) {
-    await deleteUploadThingFile(existing.imageUrl);
-  }
+  await deleteUploadThingFiles([
+    existing.imageUrl,
+    ...existing.variants.map((variant) => variant.imageUrl),
+  ]);
 
   return deletedProduct;
 }

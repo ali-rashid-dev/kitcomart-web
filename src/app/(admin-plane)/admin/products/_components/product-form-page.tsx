@@ -311,11 +311,11 @@ export function ProductFormPage({ productId }: { productId?: string }) {
             <Label htmlFor="product-image">Image URL</Label>
             <Input id="product-image" type="url" {...register("imageUrl")} placeholder="https://..." />
             <UploadButton
-              endpoint="imageUploader"
+              endpoint="productImageUploader"
               onClientUploadComplete={(result) => {
-                const url = result?.[0]?.ufsUrl || result?.[0]?.url;
-                if (url) {
-                  setValue("imageUrl", url, { shouldDirty: true, shouldValidate: true });
+                const file = result?.[0];
+                if (file?.serverData.imageUrl) {
+                  setValue("imageUrl", file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
                   toast.success("Product image uploaded.");
                 }
               }}
@@ -410,15 +410,15 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     <Input id={`variant-image-${index}`} type="url" {...register(`variants.${index}.imageUrl`)} placeholder="Optional" />
                     <UploadButton
                       key={`variant-image-upload-${index}`}
-                      endpoint="imageUploader"
+                      endpoint="productImageUploader"
                       disabled={isSubmitting}
                       onChange={(files) => markVariantUploadSelected(field.id, files)}
                       onClientUploadComplete={(result) => {
                         markVariantUploadFinished(field.id);
                         const currentIndex = fieldsRef.current.findIndex((currentField) => currentField.id === field.id);
-                        const url = result?.[0]?.ufsUrl || result?.[0]?.url;
-                        if (url && currentIndex !== -1) {
-                          setValue(`variants.${currentIndex}.imageUrl`, url, { shouldDirty: true, shouldValidate: true });
+                        const file = result?.[0];
+                        if (file?.serverData.imageUrl && currentIndex !== -1) {
+                          setValue(`variants.${currentIndex}.imageUrl`, file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
                           toast.success(`Variant ${currentIndex + 1} image uploaded.`);
                         }
                       }}

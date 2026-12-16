@@ -2,6 +2,8 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
+import { uploadProductImage } from "@/lib/product-image";
+import { deleteUploadThingFile } from "@/lib/uploadthing-server";
 
 const f = createUploadthing();
 
@@ -60,6 +62,28 @@ export const ourFileRouter = {
 
       // !!! Whatever is returned here is sent to the clientside `onClientUploadComplete` callback
       return { uploadedBy: metadata.userId };
+    }),
+
+  productImageUploader: f({
+    image: {
+      maxFileSize: "2MB",
+      maxFileCount: 1,
+    },
+  })
+    .middleware(async ({ req }) => {
+      const user = await auth(req);
+      if (!user) throw new UploadThingError("Unauthorized");
+      return { userId: user.id };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      try {
+        const imageUrl = await uploadProductImage(file.ufsUrl);
+        return { uploadedBy: metadata.userId, imageUrl };
+      } catch (error) {
+        console.error("[ProductImages] Failed to optimize product image.", error);
+        await deleteUploadThingFile(file.key);
+        throw new UploadThingError("Image optimization failed. Please try uploading the image again.");
+      }
     }),
 
   /** Admin-only uploader for advertising banners. */
