@@ -84,8 +84,8 @@
   --alert-text: #B2352A;
   --on-brand: #FFFFFF;
   --overlay: #000000;
-  --banner-background: #2D4A3E;
-  --hero-background: color-mix(in srgb, var(--secondary) 76%, var(--background));
+  --banner-background: var(--secondary);
+  --hero-background: var(--secondary);
   --foreground: var(--text-primary);
   --card: var(--surface);
   --card-foreground: var(--text-primary);
@@ -139,8 +139,8 @@
   --alert-text: var(--alert);
   --on-brand: #FFFFFF;
   --overlay: #000000;
-  --banner-background: #2D4A3E;
-  --hero-background: color-mix(in srgb, var(--secondary) 28%, var(--background));
+  --banner-background: var(--secondary);
+  --hero-background: var(--secondary);
   --foreground: var(--text-primary);
   --card: var(--surface-raised);
   --card-foreground: var(--text-primary);
@@ -186,8 +186,8 @@
     --alert-text: var(--alert);
     --on-brand: #FFFFFF;
     --overlay: #000000;
-    --banner-background: #2D4A3E;
-    --hero-background: color-mix(in srgb, var(--secondary) 28%, var(--background));
+    --banner-background: var(--secondary);
+    --hero-background: var(--secondary);
     --foreground: var(--text-primary);
     --card: var(--surface-raised);
     --card-foreground: var(--text-primary);
