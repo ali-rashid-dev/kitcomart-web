@@ -12,9 +12,9 @@ export function HomeBanner() {
         className="relative isolate min-h-[390px] overflow-hidden rounded-[2rem] sm:min-h-[420px]"
         style={{
           background:
-            "linear-gradient(120deg, var(--hero-background) 0%, color-mix(in srgb, var(--hero-background) 82%, var(--secondary)) 56%, color-mix(in srgb, var(--hero-background) 78%, var(--background)) 100%)",
-          border: "1px solid color-mix(in srgb, var(--secondary) 45%, transparent)",
-          boxShadow: "0 24px 60px -34px color-mix(in srgb, var(--secondary) 65%, transparent)",
+            "linear-gradient(120deg, #2D4A3E 0%, #3F6B55 56%, #6FA383 100%)",
+          border: "1px solid rgba(111, 163, 131, 0.45)",
+          boxShadow: "0 24px 60px -34px rgba(45, 74, 62, 0.65)",
         }}
       >
         <div
@@ -25,7 +25,7 @@ export function HomeBanner() {
             className="font-display text-[clamp(5rem,15vw,13rem)] font-black leading-none tracking-[-0.06em] whitespace-nowrap"
             style={{
               color: "transparent",
-              WebkitTextStroke: "1.5px color-mix(in srgb, var(--on-brand) 14%, transparent)",
+              WebkitTextStroke: "1.5px rgba(255, 255, 255, 0.14)",
             }}
           >
             kitcomart
@@ -66,7 +66,7 @@ export function HomeBanner() {
             >
               Ghar Ka Har
               <br />
-              <span style={{ color: "color-mix(in srgb, var(--on-brand) 76%, var(--secondary))" }}>Zaroori Saaman.</span>
+              <span style={{ color: "#A8D5B8" }}>Zaroori</span> Saaman.
             </h1>
 
             <p className="max-w-[360px] text-sm leading-relaxed text-on-brand/80 sm:text-base">
@@ -79,8 +79,9 @@ export function HomeBanner() {
                 id="hero-cta-primary"
                 className="group inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-primary-foreground transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand focus-visible:ring-offset-2 focus-visible:ring-offset-secondary"
                 style={{
-                  background: "var(--primary)",
-                  boxShadow: "0 8px 22px -8px color-mix(in srgb, var(--primary) 75%, transparent)",
+                  background: "#D96C3F",
+                  color: "#FFFFFF",
+                  boxShadow: "0 8px 22px -8px rgba(217, 108, 63, 0.75)",
                 }}
               >
                 Shop Now

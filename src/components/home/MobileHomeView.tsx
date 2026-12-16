@@ -48,8 +48,8 @@ export function MobileHomeView({
         className="relative overflow-hidden rounded-2xl"
         style={{
           background:
-            "linear-gradient(160deg, var(--hero-background) 0%, color-mix(in srgb, var(--hero-background) 82%, var(--secondary)) 58%, color-mix(in srgb, var(--hero-background) 78%, var(--background)) 100%)",
-          border: "1.5px solid color-mix(in srgb, var(--secondary) 45%, transparent)",
+            "linear-gradient(160deg, #2D4A3E 0%, #3F6B55 58%, #6FA383 100%)",
+          border: "1.5px solid rgba(111, 163, 131, 0.45)",
           minHeight: "200px",
         }}
       >
@@ -63,7 +63,7 @@ export function MobileHomeView({
             style={{
               fontSize: "clamp(4.5rem, 28vw, 8rem)",
               color: "transparent",
-              WebkitTextStroke: "1.5px color-mix(in srgb, var(--on-brand) 15%, transparent)",
+              WebkitTextStroke: "1.5px rgba(255, 255, 255, 0.14)",
               letterSpacing: "-0.04em",
             }}
           >
@@ -94,8 +94,8 @@ export function MobileHomeView({
             >
               Ghar Ka Har
               <br />
-              <span style={{ color: "color-mix(in srgb, var(--on-brand) 76%, var(--secondary))" }}>Zaroori</span>{" "}
-              <span style={{ color: "var(--on-brand)" }}>Saaman.</span>
+              <span style={{ color: "#A8D5B8" }}>Zaroori</span>{" "}
+              <span style={{ color: "#FFFFFF" }}>Saaman.</span>
             </h2>
 
             <Link
@@ -103,8 +103,9 @@ export function MobileHomeView({
               id="mobile-hero-cta-primary"
               className="inline-flex w-fit items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-primary-foreground transition-all duration-300 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand"
               style={{
-                background: "var(--primary)",
-                boxShadow: "0 4px 14px -4px color-mix(in srgb, var(--primary) 50%, transparent)",
+                background: "#D96C3F",
+                color: "#FFFFFF",
+                boxShadow: "0 4px 14px -4px rgba(217, 108, 63, 0.75)",
               }}
             >
               Shop Now
