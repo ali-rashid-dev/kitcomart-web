@@ -91,24 +91,25 @@ export function CompleteProfileBanner() {
       aria-label="Complete your profile"
       className={cn(
         "relative z-40 w-full overflow-hidden",
-        "bg-gradient-to-r from-primary via-primary/90 to-secondary/80",
+        "bg-banner text-on-brand",
         "animate-in slide-in-from-top-2 duration-500 ease-out",
       )}
     >
       {/* Subtle shimmer overlay */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(105deg,transparent_40%,rgba(255,255,255,0.08)_50%,transparent_60%)] animate-[shimmer_3s_infinite]"
+        className="pointer-events-none absolute inset-0 animate-[shimmer_3s_infinite]"
+        style={{ background: "linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--on-brand) 8%, transparent) 50%, transparent 60%)" }}
       />
 
       <div className="relative mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
         {/* Icon */}
-        <span className="flex shrink-0 items-center justify-center rounded-full bg-white/15 p-1.5 backdrop-blur-sm">
-          <Sparkles className="size-3.5 text-white" aria-hidden="true" />
+        <span className="flex shrink-0 items-center justify-center rounded-full bg-on-brand/15 p-1.5 backdrop-blur-sm">
+          <Sparkles className="size-3.5 text-on-brand" aria-hidden="true" />
         </span>
 
         {/* Message */}
-        <p className="min-w-0 flex-1 text-sm text-white">
+        <p className="min-w-0 flex-1 text-sm text-on-brand">
           <span className="font-semibold">Complete your profile ({percent}%):</span>{" "}
           <span className="opacity-90">
             {remaining.length > 0
@@ -119,13 +120,13 @@ export function CompleteProfileBanner() {
 
         {/* Progress pill */}
         <span className="hidden shrink-0 items-center gap-2 sm:flex">
-          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/20">
+          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-on-brand/20">
             <span
-              className="block h-full rounded-full bg-white transition-[width] duration-700"
+              className="block h-full rounded-full bg-on-brand transition-[width] duration-700"
               style={{ width: `${percent}%` }}
             />
           </span>
-          <span className="text-xs font-bold tabular-nums text-white/90">{percent}%</span>
+          <span className="text-xs font-bold tabular-nums text-on-brand/90">{percent}%</span>
         </span>
 
         {/* CTA */}
@@ -134,8 +135,8 @@ export function CompleteProfileBanner() {
           id="complete-profile-banner-cta"
           className={cn(
             "ml-1 flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold",
-            "bg-white text-primary shadow-sm transition-all duration-200",
-            "hover:bg-white/90 hover:shadow-md active:scale-95",
+            "bg-surface text-text-primary shadow-sm transition-all duration-200",
+            "hover:bg-surface/90 hover:shadow-md active:scale-95",
           )}
           aria-label="Complete your profile"
         >
@@ -151,7 +152,7 @@ export function CompleteProfileBanner() {
           onClick={dismiss}
           aria-label="Dismiss profile completion banner"
           id="complete-profile-banner-dismiss"
-          className="ml-1 flex shrink-0 items-center justify-center rounded-full p-1 text-white/70 transition-colors hover:bg-white/15 hover:text-white"
+          className="ml-1 flex shrink-0 items-center justify-center rounded-full p-1 text-on-brand/70 transition-colors hover:bg-on-brand/15 hover:text-on-brand"
         >
           <X className="size-4" aria-hidden="true" />
         </button>

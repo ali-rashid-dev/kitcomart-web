@@ -311,7 +311,7 @@ function UploadBannerForm({
               </div>
             )}
             {uploadedUrl && (
-              <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+              <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-success-foreground">
                 <CheckCircle2 className="size-3" aria-hidden="true" /> Uploaded
               </div>
             )}
@@ -443,7 +443,7 @@ function UploadBannerForm({
           }`}
         >
           <span
-            className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+            className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface shadow-md ring-0 transition duration-200 ease-in-out ${
               form.isEnabled ? "translate-x-7" : "translate-x-0"
             }`}
           />

@@ -202,7 +202,7 @@ export default async function AdminHomepageControlPage() {
                 aria-checked={settings.showDealOfTheDay}
               >
                 <span
-                  className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface shadow-md ring-0 transition duration-200 ease-in-out ${
                     settings.showDealOfTheDay ? "translate-x-7" : "translate-x-0"
                   }`}
                 />

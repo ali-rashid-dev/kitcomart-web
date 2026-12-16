@@ -62,7 +62,7 @@ export function SummaryCard({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-5 top-5 text-primary/25"
+        className="pointer-events-none absolute right-5 top-5 text-primary-text/25"
       >
         <Sparkles className="size-5" />
       </div>

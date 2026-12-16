@@ -1,6 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist_Mono, Manrope } from "next/font/google";
+import Script from "next/script";
+import { cookies } from "next/headers";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider, type ThemeMode } from "@/components/theme/theme-provider";
 import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin";
 import { extractRouterConfig } from "uploadthing/server";
 import { ourFileRouter } from "@/app/api/uploadthing/core";
@@ -34,20 +37,67 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+const themeBootstrap = `(() => {
+  const valid = ["light", "dark", "system"];
+  const cookie = document.cookie.split("; ").find((item) => item.startsWith("kitcomart-theme="));
+  const stored = cookie?.split("=")[1];
+  const mode = valid.includes(stored) ? stored : document.documentElement.dataset.themeMode || "system";
+  const dark = mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.classList.toggle("light", !dark);
+  document.documentElement.dataset.themeMode = mode;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const color = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  meta.content = color;
+})();`;
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const cookieMode = cookieStore.get("kitcomart-theme")?.value;
+  const initialMode: ThemeMode =
+    cookieMode === "light" || cookieMode === "dark" ? cookieMode : "system";
+
   return (
     <html
       lang="en"
-      className={cn("h-full", "antialiased", fraunces.variable, manrope.variable, geistMono.variable, "font-sans")}
+      suppressHydrationWarning
+      data-theme-mode={initialMode}
+      className={cn(
+        "h-full",
+        "antialiased",
+        fraunces.variable,
+        manrope.variable,
+        geistMono.variable,
+        "font-sans",
+        initialMode === "dark" && "dark",
+        initialMode === "light" && "light",
+      )}
     >
-      <body suppressHydrationWarning className="min-h-full flex flex-col bg-background text-foreground">
-        <NextSSRPlugin routerConfig={extractRouterConfig(ourFileRouter)} />
-        <TooltipProvider delayDuration={100}>{children}</TooltipProvider>
+      <Script id="theme-bootstrap" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      <body className="min-h-full flex flex-col bg-background text-foreground">
+        <ThemeProvider initialMode={initialMode}>
+          <NextSSRPlugin routerConfig={extractRouterConfig(ourFileRouter)} />
+          <TooltipProvider delayDuration={100}>{children}</TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  const cookieStore = await cookies();
+  const mode = cookieStore.get("kitcomart-theme")?.value;
+  return {
+    themeColor: mode === "dark" ? "#1A1512" : "#FAF6F0",
+  };
 }

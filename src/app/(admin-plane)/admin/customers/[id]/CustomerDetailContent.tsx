@@ -377,7 +377,7 @@ function UnbanCustomerDialog({
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
-            className="bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-600 dark:hover:bg-emerald-700"
+            className="bg-success text-success-foreground hover:bg-success/90"
             onClick={handleUnban}
             disabled={isPending}
           >
@@ -500,7 +500,7 @@ export function CustomerDetailContent({ customerId }: { customerId: string }) {
                   {details.banned ? (
                     <Button
                       size="sm"
-                      className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="gap-2 bg-success text-success-foreground hover:bg-success/90"
                       onClick={() => setIsUnbanOpen(true)}
                     >
                       <ShieldCheck className="h-4 w-4" />

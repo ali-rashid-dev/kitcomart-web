@@ -8,6 +8,7 @@ import { notificationsStore } from "@/lib/notifications/store";
 import { CartBadge } from "@/components/cart/CartBadge";
 import { NotificationBadge } from "@/components/notification/NotificationBadge";
 import { Logo } from "@/components/ui/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 import { CATEGORIES, QUICK_LINKS } from "./constants";
 import { SearchBar } from "./search-bar";
@@ -92,6 +93,7 @@ export function Navbar() {
 
               {/* Cart */}
               <CartBadge />
+              <ThemeToggle />
 
               {/* Account — desktop only */}
               <div className="hidden lg:block ml-1">

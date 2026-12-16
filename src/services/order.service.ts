@@ -198,6 +198,10 @@ export async function cancelUserOrder(
   input: CancelOrderInput
 ): Promise<Order> {
   const parsed = cancelOrderSchema.parse(input);
+  const existing = await findOrderByIdOrCode(userId, parsed.orderId);
+  if (!existing) {
+    throw new OrderNotFoundError(parsed.orderId);
+  }
   const dbOrder = await cancelOrderInDb(userId, parsed.orderId, parsed.reason);
   const domainOrder = mapPrismaOrderToDomainOrder(dbOrder);
   try {

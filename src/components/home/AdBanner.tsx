@@ -11,7 +11,7 @@ export function AdBanner({ banner }: { banner: AdBannerRecord }) {
         className="object-cover"
         sizes="(max-width: 640px) 100vw, (max-width: 1280px) 90vw, 1280px"
       />
-      <span className="absolute bottom-2 right-3 rounded-full bg-black/40 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur-sm select-none md:bottom-3 md:right-4 md:text-[10px]">
+      <span className="absolute bottom-2 right-3 rounded-full bg-overlay/70 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-on-brand backdrop-blur-sm select-none md:bottom-3 md:right-4 md:text-[10px]">
         Sponsored
       </span>
     </div>

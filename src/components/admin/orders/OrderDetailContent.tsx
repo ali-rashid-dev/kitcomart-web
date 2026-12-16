@@ -388,7 +388,7 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
 
       {/* Printable Slip Dialog */}
       <Dialog open={showPrintSlip} onOpenChange={setShowPrintSlip}>
-        <DialogContent className="max-w-2xl bg-white text-black p-8 printable-slip">
+        <DialogContent className="max-w-2xl bg-surface text-text-primary p-8 printable-slip">
           <div className="space-y-6">
             <div className="flex justify-between items-start border-b border-gray-300 pb-4">
               <div>

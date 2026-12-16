@@ -52,7 +52,7 @@ export function CategoryStrip({ categories = [] }: CategoryStripProps) {
                     className="object-cover transition-transform duration-500 group-hover:scale-105 rounded-lg"
                   />
                 ) : (
-                  <div className="flex flex-col items-center justify-center text-primary/70 group-hover:scale-110 transition-transform">
+                  <div className="flex flex-col items-center justify-center text-primary-text group-hover:scale-110 transition-transform">
                     <ShoppingBag className="size-8" />
                   </div>
                 )}

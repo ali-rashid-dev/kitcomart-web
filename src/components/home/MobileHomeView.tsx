@@ -48,8 +48,8 @@ export function MobileHomeView({
         className="relative overflow-hidden rounded-2xl"
         style={{
           background:
-            "linear-gradient(160deg, #2D4A3E 0%, #3a6352 35%, #4d8066 60%, #6fa882 80%, #a8d4b8 100%)",
-          border: "1.5px solid rgba(45,74,62,0.45)",
+            "linear-gradient(160deg, var(--hero-background) 0%, color-mix(in srgb, var(--hero-background) 82%, var(--secondary)) 58%, color-mix(in srgb, var(--hero-background) 78%, var(--background)) 100%)",
+          border: "1.5px solid color-mix(in srgb, var(--secondary) 45%, transparent)",
           minHeight: "200px",
         }}
       >
@@ -63,7 +63,7 @@ export function MobileHomeView({
             style={{
               fontSize: "clamp(4.5rem, 28vw, 8rem)",
               color: "transparent",
-              WebkitTextStroke: "1.5px rgba(255,255,255,0.15)",
+              WebkitTextStroke: "1.5px color-mix(in srgb, var(--on-brand) 15%, transparent)",
               letterSpacing: "-0.04em",
             }}
           >
@@ -77,7 +77,7 @@ export function MobileHomeView({
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 60% 100% at 5% 50%, rgba(45,74,62,0.75) 0%, rgba(45,74,62,0.15) 65%, transparent 100%)",
+              "radial-gradient(ellipse 60% 100% at 5% 50%, color-mix(in srgb, var(--hero-background) 75%, transparent) 0%, color-mix(in srgb, var(--hero-background) 15%, transparent) 65%, transparent 100%)",
           }}
         />
 
@@ -89,22 +89,22 @@ export function MobileHomeView({
             style={{ maxWidth: "55%" }}
           >
             <h2
-              className="font-display font-black leading-[1.05] tracking-[-0.03em] text-white"
+              className="font-display font-black leading-[1.05] tracking-[-0.03em] text-on-brand"
               style={{ fontSize: "clamp(1.6rem, 7vw, 2.2rem)" }}
             >
               Ghar Ka Har
               <br />
-              <span style={{ color: "#a8d4b8" }}>Zaroori</span>{" "}
-              <span style={{ color: "#FAF6F0" }}>Saaman.</span>
+              <span style={{ color: "color-mix(in srgb, var(--on-brand) 76%, var(--secondary))" }}>Zaroori</span>{" "}
+              <span style={{ color: "var(--on-brand)" }}>Saaman.</span>
             </h2>
 
             <Link
               href="/products"
               id="mobile-hero-cta-primary"
-              className="inline-flex w-fit items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-all duration-300 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="inline-flex w-fit items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-primary-foreground transition-all duration-300 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand"
               style={{
-                background: "#D96C3F",
-                boxShadow: "0 4px 14px -4px rgba(217,108,63,0.5)",
+                background: "var(--primary)",
+                boxShadow: "0 4px 14px -4px color-mix(in srgb, var(--primary) 50%, transparent)",
               }}
             >
               Shop Now
@@ -124,7 +124,7 @@ export function MobileHomeView({
               height={640}
               className="h-auto w-full object-contain object-bottom"
               style={{
-                mixBlendMode: "multiply",
+                mixBlendMode: "normal",
                 maxHeight: "210px",
                 display: "block",
               }}
@@ -173,7 +173,7 @@ export function MobileHomeView({
                     className="object-cover rounded-xl"
                   />
                 ) : (
-                  <ShoppingBag className="size-7 text-primary/70" />
+                  <ShoppingBag className="size-7 text-primary-text/70" />
                 )}
               </div>
               <span className="text-[11px] font-semibold text-center text-foreground line-clamp-1">

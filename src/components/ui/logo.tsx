@@ -72,7 +72,7 @@ export function Logo({
         height={config.fullHeight * 2}
         priority={priority}
         className={cn(
-          "w-auto object-contain transition-opacity hover:opacity-95 dark:brightness-125 dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]",
+          "theme-logo w-auto object-contain transition-opacity hover:opacity-95",
           config.className
         )}
       />
