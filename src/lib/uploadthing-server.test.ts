@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   extractUploadThingFileKey,
+  getUnreferencedUploadThingFiles,
   deleteUploadThingFile,
   deleteUploadThingFiles,
 } from "./uploadthing-server";
@@ -66,6 +67,21 @@ test("UploadThing Server Helpers", async (t) => {
     assert.equal(extractUploadThingFileKey(""), null);
     assert.equal(extractUploadThingFileKey(null), null);
     assert.equal(extractUploadThingFileKey(undefined), null);
+  });
+
+  await t.test("getUnreferencedUploadThingFiles retains shared UploadThing files", () => {
+    assert.deepEqual(
+      getUnreferencedUploadThingFiles(
+        [
+          "https://utfs.io/f/shared.webp",
+          "https://utfs.io/f/obsolete.webp",
+          "https://example.com/not-uploadthing.webp",
+          null,
+        ],
+        ["https://cdn.ufs.sh/f/shared.webp?width=1200"],
+      ),
+      ["https://utfs.io/f/obsolete.webp"],
+    );
   });
 
   await t.test("deleteUploadThingFile handles non-UploadThing URLs gracefully without error", async () => {

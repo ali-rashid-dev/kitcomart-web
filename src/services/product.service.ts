@@ -1,4 +1,7 @@
-import { deleteUploadThingFiles } from "@/lib/uploadthing-server";
+import {
+  deleteUploadThingFiles,
+  getUnreferencedUploadThingFiles,
+} from "@/lib/uploadthing-server";
 import {
   listCustomerProducts,
   findCustomerProductById,
@@ -252,7 +255,12 @@ export async function updateProductService(
     }
   }
   if (obsoleteImageUrls.length) {
-    await deleteUploadThingFiles(obsoleteImageUrls);
+    await deleteUploadThingFiles(
+      getUnreferencedUploadThingFiles(obsoleteImageUrls, [
+        updatedProduct.imageUrl,
+        ...updatedProduct.variants.map((variant) => variant.imageUrl),
+      ]),
+    );
   }
 
   return updatedProduct;

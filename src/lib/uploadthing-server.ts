@@ -43,6 +43,22 @@ export function extractUploadThingFileKey(url: string | null | undefined): strin
   return segments[segments.length - 1] ?? null;
 }
 
+export function getUnreferencedUploadThingFiles(
+  candidates: (string | null | undefined)[],
+  retained: (string | null | undefined)[],
+): string[] {
+  const retainedKeys = new Set(
+    retained
+      .map((url) => extractUploadThingFileKey(url))
+      .filter((key): key is string => key !== null),
+  );
+
+  return candidates.filter((url): url is string => {
+    const key = extractUploadThingFileKey(url);
+    return key !== null && !retainedKeys.has(key);
+  });
+}
+
 /**
  * Deletes a file from UploadThing by its URL or file key.
  * Fails gracefully with a logged error if deletion fails or if the URL is not an UploadThing URL.
