@@ -1,7 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { requireCustomer } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/http";
 import {
   placeOrder,
   EmptyCartError,
@@ -12,6 +13,7 @@ import type { Order } from "@/lib/orders/types";
 
 export type OrderActionErrorCode =
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "EMPTY_CART"
   | "INSUFFICIENT_STOCK"
   | "VALIDATION_ERROR"
@@ -48,11 +50,7 @@ export async function placeOrderAction(
 ): Promise<OrderActionResult<Order>> {
   try {
     const reqHeaders = await headers();
-    const session = await auth.api.getSession({ headers: reqHeaders });
-
-    if (!session?.user?.id) {
-      return buildError("UNAUTHORIZED", "Please sign in to place an order.");
-    }
+    const { userId } = await requireCustomer(reqHeaders);
 
     const parsed = placeOrderSchema.safeParse(input);
     if (!parsed.success) {
@@ -66,9 +64,12 @@ export async function placeOrderAction(
       return buildError("VALIDATION_ERROR", "Please fill in all required fields correctly.", fieldErrors);
     }
 
-    const order = await placeOrder(session.user.id, parsed.data);
+    const order = await placeOrder(userId, parsed.data);
     return { success: true, data: order };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError(error.status === 401 ? "UNAUTHORIZED" : "FORBIDDEN", error.message);
+    }
     if (error instanceof EmptyCartError) {
       return buildError("EMPTY_CART", error.message);
     }

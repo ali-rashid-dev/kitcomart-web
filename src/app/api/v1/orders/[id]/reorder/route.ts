@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { requireCustomer } from "@/lib/api/auth";
 import { ApiError, runApiRequest } from "@/lib/api/http";
 import { OrderNotFoundError, reorderUserOrder } from "@/services/order.service";
 
@@ -7,13 +7,10 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return runApiRequest(async () => {
-    const session = await auth.api.getSession({ headers: request.headers });
-    if (!session?.user?.id) {
-      throw new ApiError(401, "UNAUTHORIZED", "Authentication is required.");
-    }
+    const { userId } = await requireCustomer(request.headers);
     const { id } = await params;
     try {
-      return { data: await reorderUserOrder(session.user.id, id) };
+      return { data: await reorderUserOrder(userId, id) };
     } catch (error) {
       if (error instanceof OrderNotFoundError) {
         throw new ApiError(404, "ORDER_NOT_FOUND", error.message);

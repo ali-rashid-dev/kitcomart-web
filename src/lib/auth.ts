@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { expo } from "@better-auth/expo";
 import prisma from "@/lib/prisma";
@@ -20,6 +21,24 @@ export const auth = betterAuth({
             : []),
     ],
     plugins: [expo()],
+    databaseHooks: {
+        session: {
+            create: {
+                before: async (session) => {
+                    const user = await prisma.user.findUnique({
+                        where: { id: session.userId },
+                        select: { banned: true },
+                    });
+
+                    if (!user || user.banned) {
+                        throw new APIError("FORBIDDEN", {
+                            message: "This account cannot sign in.",
+                        });
+                    }
+                },
+            },
+        },
+    },
     emailAndPassword: {
         enabled: true,
         sendResetPassword: async ({ user, url }) => {

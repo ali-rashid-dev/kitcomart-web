@@ -1,7 +1,8 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { getOptionalCustomer } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/http";
 import {
   getCartDetails,
   addItemToCart,
@@ -25,6 +26,7 @@ const GUEST_CART_COOKIE = "blinkmart_cart_id";
 
 export type CartActionErrorCode =
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "VALIDATION_ERROR"
   | "PRODUCT_NOT_FOUND"
   | "PRODUCT_DISABLED"
@@ -59,10 +61,10 @@ function buildError(
 
 async function getCartIdentifier(): Promise<{ userId?: string; sessionToken?: string }> {
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders });
+  const customer = await getOptionalCustomer(requestHeaders);
 
-  if (session?.user?.id) {
-    return { userId: session.user.id };
+  if (customer) {
+    return { userId: customer.userId };
   }
 
   const cookieStore = await cookies();
@@ -88,6 +90,9 @@ export async function getCartAction(): Promise<CartActionResult<CartDetails>> {
     const cart = await getCartDetails(identifier);
     return { success: true, data: cart };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     console.error("Failed to load cart:", error);
     return buildError("DATABASE_ERROR", "Unable to load your cart.");
   }
@@ -112,6 +117,9 @@ export async function addToCartAction(input: {
     const cart = await addItemToCart(identifier, parsed.data);
     return { success: true, data: cart };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     if (error instanceof ProductNotFoundError) {
       return buildError("PRODUCT_NOT_FOUND", error.message);
     }
@@ -148,6 +156,9 @@ export async function updateCartQuantityAction(input: {
     const cart = await updateItemQuantity(identifier, parsed.data);
     return { success: true, data: cart };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     if (error instanceof ProductNotFoundError) {
       return buildError("PRODUCT_NOT_FOUND", "Cart item was not found.");
     }
@@ -176,6 +187,9 @@ export async function removeFromCartAction(
     const cart = await removeItemFromCart(identifier, parsed.data.productId, parsed.data.variantId);
     return { success: true, data: cart };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     console.error("Failed to remove item from cart:", error);
     return buildError("DATABASE_ERROR", "Unable to remove item from cart.");
   }
@@ -187,6 +201,9 @@ export async function clearCartAction(): Promise<CartActionResult<CartDetails>> 
     const cart = await clearUserCart(identifier);
     return { success: true, data: cart };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     console.error("Failed to clear cart:", error);
     return buildError("DATABASE_ERROR", "Unable to clear cart.");
   }

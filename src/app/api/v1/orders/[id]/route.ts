@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { requireCustomer } from "@/lib/api/auth";
 import { ApiError, runApiRequest } from "@/lib/api/http";
 import {
   cancelUserOrder,
@@ -9,11 +9,7 @@ import {
 import { cancelOrderSchema } from "@/validations/order";
 
 async function requireUserId(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session?.user?.id) {
-    throw new ApiError(401, "UNAUTHORIZED", "Authentication is required.");
-  }
-  return session.user.id;
+  return (await requireCustomer(request.headers)).userId;
 }
 
 export async function GET(

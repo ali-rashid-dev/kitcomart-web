@@ -1,7 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { getOptionalCustomer } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/http";
 import {
   getUserOrders,
   getUserOrderDetail,
@@ -15,6 +16,7 @@ import type { Order } from "@/lib/orders/types";
 
 export type OrderActionErrorCode =
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "NOT_FOUND"
   | "VALIDATION_ERROR"
   | "CANNOT_CANCEL"
@@ -39,8 +41,8 @@ function buildError(code: OrderActionErrorCode, message: string): OrderActionRes
 
 async function getAuthUserId(): Promise<string | null> {
   const reqHeaders = await headers();
-  const session = await auth.api.getSession({ headers: reqHeaders });
-  return session?.user?.id ?? null;
+  const customer = await getOptionalCustomer(reqHeaders);
+  return customer?.userId ?? null;
 }
 
 export async function getOrdersAction(): Promise<OrderActionResult<Order[]>> {
@@ -53,6 +55,9 @@ export async function getOrdersAction(): Promise<OrderActionResult<Order[]>> {
     const orders = await getUserOrders(userId);
     return { success: true, data: orders };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     console.error("Failed to fetch user orders:", error);
     return buildError("DATABASE_ERROR", "Unable to retrieve orders at this time.");
   }
@@ -72,6 +77,9 @@ export async function getOrderByIdAction(idOrCode: string): Promise<OrderActionR
 
     return { success: true, data: order };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     console.error("Failed to fetch order detail:", error);
     return buildError("DATABASE_ERROR", "Unable to load order details.");
   }
@@ -95,6 +103,9 @@ export async function cancelOrderAction(
     const updatedOrder = await cancelUserOrder(userId, parsed.data);
     return { success: true, data: updatedOrder };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     if (error instanceof OrderCannotCancelError) {
       return buildError("CANNOT_CANCEL", error.message);
     }
@@ -118,6 +129,9 @@ export async function reorderAction(
     const res = await reorderUserOrder(userId, orderId);
     return { success: true, data: res };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     if (error instanceof OrderNotFoundError) {
       return buildError("NOT_FOUND", error.message);
     }

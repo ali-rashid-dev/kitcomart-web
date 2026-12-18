@@ -1,17 +1,10 @@
-import { auth } from "@/lib/auth";
+import { requireCustomer } from "@/lib/api/auth";
 import { ApiError, runApiRequest } from "@/lib/api/http";
 import { getProfileForUser, updateProfileForUser } from "@/services/profile.service";
 import { updateProfileSchema } from "@/validations/profile";
 
 async function requireUserId(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
-  const userId = session?.user?.id;
-
-  if (!userId) {
-    throw new ApiError(401, "UNAUTHORIZED", "Authentication is required.");
-  }
-
-  return userId;
+  return (await requireCustomer(request.headers)).userId;
 }
 
 export function GET(request: Request) {

@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { requireCustomer } from "@/lib/api/auth";
 import { ApiError, runApiRequest } from "@/lib/api/http";
 import {
   EmptyCartError,
@@ -9,10 +9,7 @@ import { placeOrderSchema } from "@/validations/order";
 
 export async function POST(request: Request) {
   return runApiRequest(async () => {
-    const session = await auth.api.getSession({ headers: request.headers });
-    if (!session?.user?.id) {
-      throw new ApiError(401, "UNAUTHORIZED", "Sign in to place an order.");
-    }
+    const { userId } = await requireCustomer(request.headers);
 
     let input: unknown;
     try {
@@ -35,7 +32,7 @@ export async function POST(request: Request) {
     }
 
     try {
-      return { data: await placeOrder(session.user.id, parsed.data), status: 201 };
+      return { data: await placeOrder(userId, parsed.data), status: 201 };
     } catch (error) {
       if (error instanceof EmptyCartError) {
         throw new ApiError(409, "EMPTY_CART", error.message);

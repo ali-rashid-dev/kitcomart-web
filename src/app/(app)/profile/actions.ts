@@ -2,11 +2,12 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getOptionalCustomer } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/http";
 import { getProfileForUser, updateProfileForUser, type ProfileData } from "@/services/profile.service";
 import { getFieldErrors, updateProfileSchema, type ProfileUpdateInput } from "@/validations/profile";
 
-export type ProfileActionErrorCode = "UNAUTHORIZED" | "VALIDATION_ERROR" | "DATABASE_ERROR" | "UNKNOWN_ERROR";
+export type ProfileActionErrorCode = "UNAUTHORIZED" | "FORBIDDEN" | "VALIDATION_ERROR" | "DATABASE_ERROR" | "UNKNOWN_ERROR";
 
 export type ProfileActionError = {
   code: ProfileActionErrorCode;
@@ -20,9 +21,8 @@ export type ProfileActionResult<T> =
 
 async function getSessionUserId() {
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders });
-
-  return session?.user?.id ?? null;
+  const customer = await getOptionalCustomer(requestHeaders);
+  return customer?.userId ?? null;
 }
 
 function buildError(code: ProfileActionErrorCode, message: string, details?: Record<string, string>): ProfileActionResult<never> {
@@ -51,6 +51,9 @@ export async function getProfile(): Promise<ProfileActionResult<ProfileData>> {
       data: profile,
     };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     console.error("Failed to load profile", error);
 
     return buildError("DATABASE_ERROR", "Unable to load your profile right now.");
@@ -97,6 +100,9 @@ export async function updateProfile(input: ProfileUpdateInput & {
       data: profile,
     };
   } catch (error) {
+    if (error instanceof ApiError) {
+      return buildError("FORBIDDEN", error.message);
+    }
     console.error("Failed to update profile", error);
 
     return buildError("DATABASE_ERROR", "Unable to update your profile right now.");
