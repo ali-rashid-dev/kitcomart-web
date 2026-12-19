@@ -5,12 +5,9 @@ import Image from "next/image";
 import {
   ArrowRight,
   ChevronRight,
-  Moon,
-  Search,
   ShoppingBag,
 } from "lucide-react";
 
-import { DeliverySlotBanner } from "./DeliverySlotBanner";
 import { ActiveOrderTracker } from "./ActiveOrderTracker";
 import { RepeatOrderCard } from "./RepeatOrderCard";
 import { ProductCard } from "@/components/products/ProductCard";
