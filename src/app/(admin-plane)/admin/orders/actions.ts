@@ -93,45 +93,45 @@ export async function getAdminOrderDetailAction(orderId: string): Promise<AdminO
     if (!order) {
       return buildError("NOT_FOUND", `Order "${orderId}" not found.`);
     }
-
-    export async function getAssignableRidersAction(): Promise<
-      AdminOrderActionResult<Array<{ id: string; name: string; email: string }>>
-    > {
-      const authCheck = await requireAdmin<AdminOrderActionErrorCode, AdminOrderActionResult<never>>(buildError);
-      if (isAuthError(authCheck)) return authCheck;
-      try {
-        return { success: true, data: await listActiveRiders() };
-      } catch (error) {
-        console.error("Failed to fetch riders:", error);
-        return buildError("DATABASE_ERROR", "Failed to retrieve available riders.");
-      }
-    }
-
-    export async function assignOrderRiderAction(input: unknown): Promise<AdminOrderActionResult<null>> {
-      const authCheck = await requireAdmin<AdminOrderActionErrorCode, AdminOrderActionResult<never>>(buildError);
-      if (isAuthError(authCheck)) return authCheck;
-      const parsed = z.object({
-        orderId: z.string().trim().min(1).max(100),
-        riderId: z.string().trim().min(1).max(100),
-      }).safeParse(input);
-      if (!parsed.success) {
-        return buildError("VALIDATION_ERROR", "Select a valid rider and order.");
-      }
-      try {
-        const assigned = await assignOrderToRider(parsed.data.orderId, parsed.data.riderId, authCheck.userId);
-        if (!assigned) return buildError("VALIDATION_ERROR", "Only packed orders can be assigned to an active rider.");
-        revalidatePath("/admin/orders");
-        revalidatePath(`/admin/orders/${parsed.data.orderId}`);
-        revalidatePath("/rider");
-        return { success: true, data: null };
-      } catch (error) {
-        console.error("Failed to assign order rider:", error);
-        return buildError("DATABASE_ERROR", "Failed to assign this order to the rider.");
-      }
-    }
     return { success: true, data: order };
   } catch (error) {
     console.error("Failed to fetch order detail:", error);
     return buildError("DATABASE_ERROR", "Failed to retrieve order details.");
+  }
+}
+
+export async function getAssignableRidersAction(): Promise<
+  AdminOrderActionResult<Array<{ id: string; name: string; email: string }>>
+> {
+  const authCheck = await requireAdmin<AdminOrderActionErrorCode, AdminOrderActionResult<never>>(buildError);
+  if (isAuthError(authCheck)) return authCheck;
+  try {
+    return { success: true, data: await listActiveRiders() };
+  } catch (error) {
+    console.error("Failed to fetch riders:", error);
+    return buildError("DATABASE_ERROR", "Failed to retrieve available riders.");
+  }
+}
+
+export async function assignOrderRiderAction(input: unknown): Promise<AdminOrderActionResult<null>> {
+  const authCheck = await requireAdmin<AdminOrderActionErrorCode, AdminOrderActionResult<never>>(buildError);
+  if (isAuthError(authCheck)) return authCheck;
+  const parsed = z.object({
+    orderId: z.string().trim().min(1).max(100),
+    riderId: z.string().trim().min(1).max(100),
+  }).safeParse(input);
+  if (!parsed.success) {
+    return buildError("VALIDATION_ERROR", "Select a valid rider and order.");
+  }
+  try {
+    const assigned = await assignOrderToRider(parsed.data.orderId, parsed.data.riderId, authCheck.userId);
+    if (!assigned) return buildError("VALIDATION_ERROR", "Only packed orders can be assigned to an active rider.");
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${parsed.data.orderId}`);
+    revalidatePath("/rider");
+    return { success: true, data: null };
+  } catch (error) {
+    console.error("Failed to assign order rider:", error);
+    return buildError("DATABASE_ERROR", "Failed to assign this order to the rider.");
   }
 }

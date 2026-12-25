@@ -221,12 +221,12 @@ export async function deleteSellerSubmissionAction(submissionId: string) {
   }
 }
 
-export async function advanceSellerOrderPackingAction(orderId: string) {
+export async function advanceSellerOrderPackingAction(orderId: string, expectedStatus: "PLACED" | "PACKING") {
   const authResult = await sellerSession();
   if (isAuthError(authResult)) return authResult;
-  if (!idSchema.safeParse(orderId).success) return buildError("VALIDATION_ERROR", "Invalid order ID.");
+  if (!idSchema.safeParse(orderId).success || !["PLACED", "PACKING"].includes(expectedStatus)) return buildError("VALIDATION_ERROR", "Invalid order ID.");
   try {
-    await advanceSellerPacking(orderId, authResult.userId);
+    await advanceSellerPacking(orderId, authResult.userId, expectedStatus);
     revalidatePath("/seller");
     revalidatePath("/rider");
     revalidatePath("/admin/orders");
@@ -234,34 +234,34 @@ export async function advanceSellerOrderPackingAction(orderId: string) {
   } catch (error) {
     return handleError(error);
   }
+}
 
-  export async function confirmSellerReturnedOrderAction(orderId: string) {
-    const authResult = await sellerSession();
-    if (isAuthError(authResult)) return authResult;
-    if (!idSchema.safeParse(orderId).success) return buildError("VALIDATION_ERROR", "Invalid order ID.");
-    try {
-      await confirmSellerReturnedOrder(orderId, authResult.userId);
-      revalidatePath("/seller");
-      revalidatePath("/rider");
-      revalidatePath("/admin/orders");
-      return { success: true as const, data: null };
-    } catch (error) {
-      return handleError(error);
-    }
+export async function confirmSellerReturnedOrderAction(orderId: string) {
+  const authResult = await sellerSession();
+  if (isAuthError(authResult)) return authResult;
+  if (!idSchema.safeParse(orderId).success) return buildError("VALIDATION_ERROR", "Invalid order ID.");
+  try {
+    await confirmSellerReturnedOrder(orderId, authResult.userId);
+    revalidatePath("/seller");
+    revalidatePath("/rider");
+    revalidatePath("/admin/orders");
+    return { success: true as const, data: null };
+  } catch (error) {
+    return handleError(error);
   }
+}
 
-  export async function confirmSellerSettlementAction(orderId: string) {
-    const authResult = await sellerSession();
-    if (isAuthError(authResult)) return authResult;
-    if (!idSchema.safeParse(orderId).success) return buildError("VALIDATION_ERROR", "Invalid settlement order ID.");
-    try {
-      await confirmSellerSettlement(orderId, authResult.userId);
-      revalidatePath("/seller");
-      revalidatePath("/admin/settlements");
-      revalidatePath("/rider");
-      return { success: true as const, data: null };
-    } catch (error) {
-      return handleError(error);
-    }
+export async function confirmSellerSettlementAction(orderId: string) {
+  const authResult = await sellerSession();
+  if (isAuthError(authResult)) return authResult;
+  if (!idSchema.safeParse(orderId).success) return buildError("VALIDATION_ERROR", "Invalid settlement order ID.");
+  try {
+    await confirmSellerSettlement(orderId, authResult.userId);
+    revalidatePath("/seller");
+    revalidatePath("/admin/settlements");
+    revalidatePath("/rider");
+    return { success: true as const, data: null };
+  } catch (error) {
+    return handleError(error);
   }
 }

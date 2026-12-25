@@ -11,7 +11,15 @@ type Submission = {
   submittedAt: string;
   seller: { id: string; name: string; email: string };
   productName: string | null;
-  payload: { name: string; description: string | null; purchasePrice: number; salePrice: number; mrp: number; variants: number } | null;
+  payload: {
+    name: string;
+    description: string | null;
+    purchasePrice: number;
+    salePrice: number;
+    mrp: number;
+    variantsEnabled: boolean;
+    variants: Array<{ sku: string; attributes: Record<string, string>; purchasePrice: number; salePrice: number; mrp: number; imageUrl: string | null }>;
+  } | null;
 };
 
 export function ProductSubmissionQueue() {
@@ -71,7 +79,17 @@ export function ProductSubmissionQueue() {
             <div className="space-y-1 text-sm">
               <p>{submission.payload.description || "No description"}</p>
               <p>Purchase {submission.payload.purchasePrice.toFixed(2)} · Sale {submission.payload.salePrice.toFixed(2)} · MRP {submission.payload.mrp.toFixed(2)} Rs</p>
-              {submission.payload.variants > 0 && <p>{submission.payload.variants} variants</p>}
+              {submission.payload.variantsEnabled && submission.payload.variants.length > 0 && (
+                <div className="mt-2 space-y-2">
+                  {submission.payload.variants.map((variant) => (
+                    <div key={variant.sku} className="rounded-md border p-2">
+                      <p className="font-medium">{variant.sku}</p>
+                      <p>{Object.entries(variant.attributes).map(([key, value]) => `${key}: ${value}`).join(" · ")}</p>
+                      <p>Purchase {variant.purchasePrice.toFixed(2)} · Sale {variant.salePrice.toFixed(2)} · MRP {variant.mrp.toFixed(2)} Rs</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : <p className="text-sm text-destructive">This saved submission does not match the current product format and cannot be approved.</p>}
           <div className="flex flex-col gap-2 sm:flex-row">

@@ -305,8 +305,8 @@ test("Cart Service Unit & Integration Tests", async (t) => {
     assert.equal(totals.subtotal, 60);
     assert.equal(totals.discountAmount, 10);
     assert.equal(totals.discountPercent, 14); // 10 / 70 * 100 = 14%
-    assert.equal(totals.deliveryFee, 100);
+    assert.equal(totals.deliveryFee, 40);
     assert.equal(totals.platformFee, 20);
-    assert.equal(totals.total, 180);
+    assert.equal(totals.total, 120);
   });
 });

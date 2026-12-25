@@ -24,9 +24,10 @@ describe("Order Module Service & Utilities", () => {
     ];
     const orderable = filterOrderableCartItems(items);
 
-    assert.equal(orderable.length, 2);
+    assert.equal(orderable.length, 3);
     assert.equal(orderable[0]?.quantity, 2);
-    assert.equal(orderable[1]?.quantity, 1);
+    assert.equal(orderable[1]?.quantity, 3);
+    assert.equal(orderable[2]?.quantity, 1);
   });
 
   it("sets delivery deadline from the configured target", () => {

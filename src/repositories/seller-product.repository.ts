@@ -30,10 +30,10 @@ export async function listSellerPackingOrders(storeId: string) {
   });
 }
 
-export async function advanceSellerOrderPacking(orderId: string, storeId: string, sellerId: string) {
+export async function advanceSellerOrderPacking(orderId: string, storeId: string, sellerId: string, expectedStatus: "PLACED" | "PACKING") {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
-      where: { id: orderId, storeId, status: { in: ["PLACED", "PACKING"] } },
+      where: { id: orderId, storeId, status: expectedStatus },
       select: { id: true, status: true },
     });
     if (!order) return false;
@@ -288,6 +288,12 @@ export async function approveProductSubmission(data: {
     });
     if (!seller) return null;
 
+    const claimed = await tx.productSubmission.updateMany({
+      where: { id: submission.id, status: "PENDING", deletedAt: null },
+      data: { status: "APPROVED" },
+    });
+    if (claimed.count !== 1) return null;
+
     const productData = {
       name: data.payload.name,
       slug: data.slug,
@@ -335,36 +341,54 @@ export async function approveProductSubmission(data: {
         });
 
     if (data.payload.variantsEnabled) {
-      await tx.productVariant.deleteMany({ where: { productId: publishedProduct.id } });
-      await tx.productVariant.createMany({
-        data: data.payload.variants.map((variant) => ({
-          productId: publishedProduct.id,
+      const submittedIds = data.payload.variants.flatMap((variant) => variant.id ? [variant.id] : []);
+      const existingVariants = await tx.productVariant.findMany({
+        where: { productId: publishedProduct.id },
+        select: { id: true },
+      });
+      if (submittedIds.some((id) => !existingVariants.some((variant) => variant.id === id))) return null;
+      await tx.productVariant.deleteMany({
+        where: { productId: publishedProduct.id, id: { notIn: submittedIds } },
+      });
+      for (const variant of existingVariants.filter((candidate) => submittedIds.includes(candidate.id))) {
+        await tx.productVariant.update({
+          where: { id: variant.id },
+          data: { sku: `__approval_${variant.id}_${Date.now()}`, attributesKey: `__approval_${variant.id}_${Date.now()}` },
+        });
+      }
+      for (const variant of data.payload.variants) {
+        const data = {
           sku: variant.sku,
           attributes: variant.attributes,
           attributesKey: getVariantAttributesKey(variant.attributes),
           price: variant.mrp,
-          salePrice: variant.salePrice < variant.mrp
-            ? variant.salePrice
-            : null,
+          salePrice: variant.salePrice < variant.mrp ? variant.salePrice : null,
           purchasePrice: variant.purchasePrice,
           imageUrl: variant.imageUrl,
           isActive: variant.isActive,
-        })),
-      });
-    } else if (product) {
+        };
+        if (variant.id) {
+          await tx.productVariant.update({ where: { id: variant.id }, data });
+        } else {
+          await tx.productVariant.create({ data: { productId: publishedProduct.id, ...data } });
+        }
+      }
+    } else {
       await tx.productVariant.deleteMany({ where: { productId: publishedProduct.id } });
     }
 
-    await tx.productSubmission.update({
-      where: { id: submission.id },
+    const approved = await tx.productSubmission.updateMany({
+      where: { id: submission.id, status: "APPROVED", deletedAt: null },
       data: {
         productId: publishedProduct.id,
-        status: "APPROVED",
         rejectionReason: null,
         reviewedAt: new Date(),
         reviewedById: data.adminId,
       },
     });
+    if (approved.count !== 1) {
+      throw new Error("PRODUCT_SUBMISSION_NO_LONGER_ELIGIBLE");
+    }
 
     return { productId: publishedProduct.id };
   });

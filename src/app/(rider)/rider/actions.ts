@@ -13,7 +13,7 @@ import {
 } from "@/repositories/order-workflow.repository";
 
 type RiderErrorCode = "VALIDATION_ERROR" | "ORDER_NOT_AVAILABLE" | "DATABASE_ERROR";
-type RiderResult = AuthActionResult<null, RiderErrorCode>;
+type RiderResult = AuthActionResult<never, RiderErrorCode>;
 
 function buildError<T = never>(
   code: RiderErrorCode | "UNAUTHORIZED" | "FORBIDDEN" | "DATABASE_ERROR",
@@ -33,7 +33,7 @@ const orderLineSchema = z.object({
   quantity: z.number().int().min(0),
   reason: z.string().trim().max(500).optional(),
 });
-const orderLinesSchema = z.array(orderLineSchema).min(1).max(100);
+const orderLinesSchema = z.array(orderLineSchema).min(1).max(1000);
 
 async function handleRiderAction(
   orderId: string,

@@ -1,8 +1,13 @@
 import { Prisma } from "@/generated/prisma/client";
 import {
+  confirmSellerSettlementReceipt,
+  listSellerReturnedOrders,
+  listSellerSettlementOrders,
+  sellerReceiveReturnedOrder,
+} from "@/repositories/order-workflow.repository";
+import {
   approveProductSubmission,
   advanceSellerOrderPacking,
-  confirmSellerSettlementReceipt,
   createNewProductSubmission,
   createProductEditSubmission,
   findPendingSubmissionBySlug,
@@ -13,11 +18,8 @@ import {
   listSellerSubmissions,
   listSellerProducts,
   listSellerPackingOrders,
-  listSellerReturnedOrders,
-  listSellerSettlementOrders,
   rejectProductSubmission,
   setSellerProductStock,
-  sellerReceiveReturnedOrder,
   softDeleteNewSubmission,
   softDeleteSellerProduct,
 } from "@/repositories/seller-product.repository";
@@ -99,9 +101,9 @@ export async function getSellerDashboard(sellerId: string) {
   return { products, submissions, orders: packingOrders, returnOrders, settlements };
 }
 
-export async function advanceSellerPacking(orderId: string, sellerId: string) {
+export async function advanceSellerPacking(orderId: string, sellerId: string, expectedStatus: "PLACED" | "PACKING") {
   const storeId = await getSellerStore(sellerId);
-  if (!(await advanceSellerOrderPacking(orderId, storeId, sellerId))) {
+  if (!(await advanceSellerOrderPacking(orderId, storeId, sellerId, expectedStatus))) {
     throw new SellerProductServiceError("ORDER_NOT_FOUND", "Order is not available for packing.");
   }
 }

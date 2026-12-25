@@ -35,13 +35,25 @@ export async function assignOrderToRider(orderId: string, riderId: string, admin
     if (!rider?.storeId) return false;
 
     const order = await tx.order.findFirst({
-      where: { id: orderId, status: "PACKED" },
+      where: {
+        id: orderId,
+        OR: [
+          { status: "PACKED" },
+          { status: { in: ["CONFIRMED", "OUT_FOR_DELIVERY"] }, riderId: null },
+        ],
+      },
       select: { id: true, status: true, riderId: true, storeId: true },
     });
     if (!order || rider.storeId !== order.storeId) return false;
 
     const updated = await tx.order.updateMany({
-      where: { id: orderId, status: "PACKED", riderId: order.riderId },
+      where: {
+        id: orderId,
+        OR: [
+          { status: "PACKED" },
+          { status: { in: ["CONFIRMED", "OUT_FOR_DELIVERY"] }, riderId: null },
+        ],
+      },
       data: { riderId },
     });
     if (updated.count !== 1) return false;
@@ -306,6 +318,32 @@ export async function returnRiderOrder(
         data: { keptQuantity: requested.get(item.id)!.quantity },
       });
     }
+    let sellerDueCents = 0;
+    let profitCents = 0;
+    let cashCollectedCents = 0;
+    for (const item of order.items) {
+      const kept = requested.get(item.id)!.quantity;
+      if (kept > 0 && item.purchasePrice === null) {
+        throw new Error(`Missing purchase price for returned order item ${item.id}.`);
+      }
+      const saleCents = Math.round(Number(item.price) * 100);
+      const purchaseCents = Math.round(Number(item.purchasePrice ?? 0) * 100);
+      cashCollectedCents += saleCents * kept;
+      sellerDueCents += purchaseCents * kept;
+      profitCents += (saleCents - purchaseCents) * kept;
+    }
+    const sellerProfitCents = Math.floor(profitCents / 2);
+    await tx.riderSettlement.create({
+      data: {
+        orderId,
+        riderId,
+        storeId: order.storeId,
+        cashCollected: cashCollectedCents / 100,
+        deliveryFeeKept: 0,
+        sellerDue: (sellerDueCents + sellerProfitCents) / 100,
+        adminDue: (profitCents - sellerProfitCents) / 100,
+      },
+    });
     await tx.orderEvent.create({
       data: {
         orderId,

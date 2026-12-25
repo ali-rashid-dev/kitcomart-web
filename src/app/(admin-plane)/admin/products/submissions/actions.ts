@@ -52,7 +52,15 @@ export async function getPendingProductSubmissionsAction() {
                 purchasePrice: parsed.data.purchasePrice,
                 salePrice: parsed.data.salePrice,
                 mrp: parsed.data.mrp,
-                variants: parsed.data.variants.length,
+                variantsEnabled: parsed.data.variantsEnabled,
+                variants: parsed.data.variants.map((variant) => ({
+                  sku: variant.sku,
+                  attributes: variant.attributes,
+                  purchasePrice: variant.purchasePrice,
+                  salePrice: variant.salePrice,
+                  mrp: variant.mrp,
+                  imageUrl: variant.imageUrl,
+                })),
               }
             : null,
         };

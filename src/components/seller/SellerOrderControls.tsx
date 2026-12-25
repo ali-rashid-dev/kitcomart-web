@@ -18,7 +18,7 @@ export function SellerOrderControls({ orderId, status }: { orderId: string; stat
         onClick={() => {
           setError(null);
           startTransition(async () => {
-            const result = await advanceSellerOrderPackingAction(orderId);
+            const result = await advanceSellerOrderPackingAction(orderId, status);
             if (!result.success) {
               setError(result.error.message);
               return;

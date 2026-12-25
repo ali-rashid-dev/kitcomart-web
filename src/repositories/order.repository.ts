@@ -88,13 +88,18 @@ export async function createOrderInDb(params: {
         const platformFee = subtotal > 0 ? Number(settings.serviceCharge) : 0;
         const total = Math.round((subtotal + deliveryFee + platformFee) * 100) / 100;
         const itemIds = validItems.map((item) => item.id);
+        const storeIds = new Set(validItems.map((item) => item.product.storeId));
+        if (storeIds.size !== 1) {
+          throw new Error("Cart items must belong to a single store.");
+        }
+        const orderStoreId = storeIds.values().next().value;
         const placedAt = new Date();
         const deliveryDate = new Date(placedAt.getTime() + settings.deliveryTargetMinutes * 60_000);
         const order = await tx.order.create({
           data: {
             code,
             userId,
-            storeId: "store_default",
+            storeId: orderStoreId,
             status: "PLACED",
             subtotal,
             deliveryFee,
