@@ -153,6 +153,21 @@ export function RiderOrderControls({
   }
 
   if (status === "CONFIRMED") {
+    if (!called) {
+      return (
+        <div className="mt-5 flex flex-wrap gap-3 border-t pt-4">
+          <a href={`tel:${customerPhone}`} className={secondaryButtonClass}>Call {customerPhone}</a>
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={isPending}
+            onClick={() => run(() => recordCustomerCallAction(orderId))}
+          >
+            Record customer call
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="mt-5 flex flex-wrap gap-3 border-t pt-4">
         <button
@@ -184,6 +199,21 @@ export function RiderOrderControls({
   }
 
   if (status === "OUT_FOR_DELIVERY") {
+    if (!called) {
+      return (
+        <div className="mt-5 flex flex-wrap gap-3 border-t pt-4">
+          <a href={`tel:${customerPhone}`} className={secondaryButtonClass}>Call {customerPhone}</a>
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={isPending}
+            onClick={() => run(() => recordCustomerCallAction(orderId))}
+          >
+            Record customer call
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="mt-5 space-y-4 border-t pt-4">
         <button

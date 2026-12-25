@@ -35,25 +35,13 @@ export async function assignOrderToRider(orderId: string, riderId: string, admin
     if (!rider?.storeId) return false;
 
     const order = await tx.order.findFirst({
-      where: {
-        id: orderId,
-        OR: [
-          { status: "PACKED" },
-          { status: { in: ["CONFIRMED", "OUT_FOR_DELIVERY"] }, riderId: null },
-        ],
-      },
+      where: { id: orderId, status: "PACKED" },
       select: { id: true, status: true, riderId: true, storeId: true },
     });
     if (!order || rider.storeId !== order.storeId) return false;
 
     const updated = await tx.order.updateMany({
-      where: {
-        id: orderId,
-        OR: [
-          { status: "PACKED" },
-          { status: { in: ["CONFIRMED", "OUT_FOR_DELIVERY"] }, riderId: null },
-        ],
-      },
+      where: { id: orderId, status: "PACKED", riderId: order.riderId },
       data: { riderId },
     });
     if (updated.count !== 1) return false;
@@ -89,9 +77,15 @@ export async function listRiderOrders(riderId: string) {
 
 export async function recordRiderCustomerCall(orderId: string, riderId: string) {
   return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findFirst({
+      where: { id: orderId, riderId, customerCalledAt: null, status: { in: ["PACKED", "CONFIRMED", "OUT_FOR_DELIVERY"] } },
+      select: { status: true },
+    });
+    if (!order) return false;
+    const toStatus = order.status === "PACKED" ? "VERIFYING" : order.status;
     const updated = await tx.order.updateMany({
-      where: { id: orderId, riderId, status: "PACKED", customerCalledAt: null },
-      data: { status: "VERIFYING", customerCalledAt: new Date() },
+      where: { id: orderId, riderId, status: order.status, customerCalledAt: null },
+      data: { status: toStatus, customerCalledAt: new Date() },
     });
     if (updated.count !== 1) return false;
     await tx.orderEvent.create({
@@ -99,8 +93,8 @@ export async function recordRiderCustomerCall(orderId: string, riderId: string) 
         orderId,
         actorId: riderId,
         eventType: "CUSTOMER_CALLED",
-        fromStatus: "PACKED",
-        toStatus: "VERIFYING",
+        fromStatus: order.status,
+        toStatus,
         reason: "Rider called the customer before verifying the packed order.",
       },
     });
@@ -323,14 +317,12 @@ export async function returnRiderOrder(
     let cashCollectedCents = 0;
     for (const item of order.items) {
       const kept = requested.get(item.id)!.quantity;
-      if (kept > 0 && item.purchasePrice === null) {
-        throw new Error(`Missing purchase price for returned order item ${item.id}.`);
-      }
       const saleCents = Math.round(Number(item.price) * 100);
-      const purchaseCents = Math.round(Number(item.purchasePrice ?? 0) * 100);
+      const purchaseKnown = kept > 0 && item.purchasePrice !== null;
+      const purchaseCents = purchaseKnown ? Math.round(Number(item.purchasePrice) * 100) : 0;
       cashCollectedCents += saleCents * kept;
       sellerDueCents += purchaseCents * kept;
-      profitCents += (saleCents - purchaseCents) * kept;
+      if (purchaseKnown) profitCents += (saleCents - purchaseCents) * kept;
     }
     const sellerProfitCents = Math.floor(profitCents / 2);
     await tx.riderSettlement.create({

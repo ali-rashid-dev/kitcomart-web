@@ -160,7 +160,7 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
         Order workflow updates are limited to the seller and assigned rider.
       </p>
 
-      {(order.status === "packed" || ((!order.riderId) && (order.status === "confirmed" || order.status === "out_for_delivery"))) && (
+      {order.status === "packed" && (
         <section className="rounded-xl border border-border bg-card p-4">
           <h4 className="text-sm font-semibold">Assign a rider</h4>
           <p className="mt-1 text-xs text-muted-foreground">Only active riders assigned to this store can receive eligible orders.</p>

@@ -26,8 +26,14 @@ describe("Order Module Service & Utilities", () => {
 
     assert.equal(orderable.length, 3);
     assert.equal(orderable[0]?.quantity, 2);
+    assert.equal(orderable[0]?.variant?.isActive, true);
+    assert.equal(orderable[0]?.product.variantsEnabled, true);
     assert.equal(orderable[1]?.quantity, 3);
+    assert.equal(orderable[1]?.variant?.isActive, true);
+    assert.equal(orderable[1]?.product.variantsEnabled, true);
     assert.equal(orderable[2]?.quantity, 1);
+    assert.equal(orderable[2]?.variant, null);
+    assert.equal(orderable[2]?.product.variantsEnabled, false);
   });
 
   it("sets delivery deadline from the configured target", () => {

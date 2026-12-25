@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import {
   InvalidQuantityError,
+  MixedStoreCartError,
   ProductDisabledError,
   ProductNotFoundError,
   VariantUnavailableError,
@@ -51,6 +52,9 @@ export function throwCartApiError(error: unknown): never {
   }
   if (error instanceof InvalidQuantityError) {
     throw new ApiError(400, "VALIDATION_ERROR", error.message);
+  }
+  if (error instanceof MixedStoreCartError) {
+    throw new ApiError(409, "MIXED_STORE_CART", error.message);
   }
   throw error;
 }
