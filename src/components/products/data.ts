@@ -1,4 +1,4 @@
-import type { ProductWithBrandAndCategory } from "@/repositories/product.repository";
+import type { CustomerProductWithBrandAndCategory } from "@/repositories/product.repository";
 
 /**
  * CustomerProduct is the shape passed to customer-facing UI components.
@@ -44,7 +44,6 @@ export type CustomerProductVariant = {
   price: number;
   salePrice: number | null;
   effectivePrice: number;
-  stockQuantity: number;
   imageUrl: string | null;
   isActive: boolean;
 };
@@ -57,7 +56,7 @@ export function getVariantEffectivePrice(price: number, salePrice: number | null
 }
 
 /** Convert a DB row to a CustomerProduct DTO */
-export function toCustomerProduct(p: ProductWithBrandAndCategory): CustomerProduct {
+export function toCustomerProduct(p: CustomerProductWithBrandAndCategory): CustomerProduct {
   const variants = p.variants.map((variant) => {
     const attributes = variant.attributes && typeof variant.attributes === "object" && !Array.isArray(variant.attributes)
       ? Object.fromEntries(Object.entries(variant.attributes).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
@@ -71,7 +70,6 @@ export function toCustomerProduct(p: ProductWithBrandAndCategory): CustomerProdu
       price,
       salePrice,
       effectivePrice: getVariantEffectivePrice(price, salePrice),
-      stockQuantity: variant.stockQuantity,
       imageUrl: variant.imageUrl,
       isActive: variant.isActive,
     };
@@ -81,7 +79,7 @@ export function toCustomerProduct(p: ProductWithBrandAndCategory): CustomerProdu
   const parentSalePrice = p.salePrice !== null && p.salePrice !== undefined ? Number(p.salePrice) : null;
   const cheapestVariant = variantsEnabled
     ? variants
-        .filter((variant) => variant.isActive && variant.stockQuantity > 0)
+        .filter((variant) => variant.isActive)
         .reduce<CustomerProductVariant | null>((cheapest, variant) => !cheapest || variant.effectivePrice < cheapest.effectivePrice ? variant : cheapest, null)
     : null;
   const price = cheapestVariant?.price ?? parentPrice;
@@ -100,7 +98,7 @@ export function toCustomerProduct(p: ProductWithBrandAndCategory): CustomerProdu
     effectivePrice,
     discountPercent,
     imageUrl: p.imageUrl ?? null,
-    enabled: p.enabled && (!variantsEnabled || variants.some((variant) => variant.isActive && variant.stockQuantity > 0)),
+    enabled: p.enabled && (!variantsEnabled || variants.some((variant) => variant.isActive)),
     brandId: p.brandId ?? null,
     brandName: p.brand?.name ?? null,
     categoryId: p.categoryId ?? null,

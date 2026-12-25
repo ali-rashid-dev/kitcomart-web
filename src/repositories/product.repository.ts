@@ -9,6 +9,45 @@ export type ProductWithBrandAndCategory = Prisma.ProductGetPayload<{
   };
 }>;
 
+const customerProductSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  description: true,
+  price: true,
+  salePrice: true,
+  imageUrl: true,
+  enabled: true,
+  variantsEnabled: true,
+  brandId: true,
+  brand: true,
+  categoryId: true,
+  category: true,
+  createdAt: true,
+  updatedAt: true,
+  variants: {
+    where: { isActive: true },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      productId: true,
+      sku: true,
+      attributes: true,
+      attributesKey: true,
+      price: true,
+      salePrice: true,
+      imageUrl: true,
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  },
+} satisfies Prisma.ProductSelect;
+
+export type CustomerProductWithBrandAndCategory = Prisma.ProductGetPayload<{
+  select: typeof customerProductSelect;
+}>;
+
 const productRelations = {
   brand: true,
   category: true,
@@ -25,6 +64,8 @@ const productRelations = {
  */
 export const customerProductVisibilityWhere: Prisma.ProductWhereInput = {
   enabled: true,
+  isPublished: true,
+  deletedAt: null,
   OR: [
     { brandId: null },
     { brand: { enabled: true } },
@@ -90,33 +131,33 @@ function customerProductOrderBy(sort: CustomerProductQuery["sort"]): Prisma.Prod
   }
 }
 
-export async function listCustomerProducts(params: CustomerProductQuery = {}): Promise<ProductWithBrandAndCategory[]> {
+export async function listCustomerProducts(params: CustomerProductQuery = {}): Promise<CustomerProductWithBrandAndCategory[]> {
   return prisma.product.findMany({
     where: buildCustomerProductWhere(params),
-    include: { ...productRelations, variants: { where: { isActive: true }, orderBy: { createdAt: "asc" } } },
+    select: customerProductSelect,
     orderBy: customerProductOrderBy(params.sort),
     ...(params.take !== undefined ? { take: params.take } : {}),
     ...(params.skip !== undefined ? { skip: params.skip } : {}),
   });
 }
 
-export async function findCustomerProductById(id: string): Promise<ProductWithBrandAndCategory | null> {
+export async function findCustomerProductById(id: string): Promise<CustomerProductWithBrandAndCategory | null> {
   return prisma.product.findFirst({
     where: {
       id,
       ...customerProductVisibilityWhere,
     },
-    include: { ...productRelations, variants: { where: { isActive: true }, orderBy: { createdAt: "asc" } } },
+    select: customerProductSelect,
   });
 }
 
-export async function findCustomerProductBySlug(slug: string): Promise<ProductWithBrandAndCategory | null> {
+export async function findCustomerProductBySlug(slug: string): Promise<CustomerProductWithBrandAndCategory | null> {
   return prisma.product.findFirst({
     where: {
       slug: { equals: slug, mode: "insensitive" },
       ...customerProductVisibilityWhere,
     },
-    include: { ...productRelations, variants: { where: { isActive: true }, orderBy: { createdAt: "asc" } } },
+    select: customerProductSelect,
   });
 }
 
@@ -237,7 +278,6 @@ export async function createProduct(data: {
     attributes: Record<string, string>;
     price: number;
     salePrice?: number | null;
-    stockQuantity: number;
     imageUrl?: string | null;
     isActive: boolean;
   }>;
@@ -292,7 +332,6 @@ export async function updateProduct(
       attributes: Record<string, string>;
       price: number;
       salePrice?: number | null;
-      stockQuantity: number;
       imageUrl?: string | null;
       isActive: boolean;
     }>;
@@ -336,7 +375,6 @@ export async function updateProduct(
           attributesKey: getVariantAttributesKey(variant.attributes),
           price: variant.price,
           salePrice: variant.salePrice ?? null,
-          stockQuantity: variant.stockQuantity,
           imageUrl: variant.imageUrl ?? null,
           isActive: variant.isActive,
         };

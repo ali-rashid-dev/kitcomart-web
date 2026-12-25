@@ -46,7 +46,6 @@ const productVariantSchema = z.object({
     (value) => value === "" || value === undefined ? null : value,
     z.union([z.coerce.number(), z.null()])
   ).default(null),
-  stockQuantity: z.coerce.number().int().min(0, "Stock cannot be negative").max(2147483647),
   imageUrl: z.string().trim().nullable().optional(),
   isActive: z.boolean().default(true),
 }).refine(

@@ -6,7 +6,6 @@ import { ApiError } from "@/lib/api/http";
 import {
   placeOrder,
   EmptyCartError,
-  InsufficientStockError,
 } from "@/services/order.service";
 import { placeOrderSchema, type PlaceOrderInput } from "@/validations/order";
 import type { Order } from "@/lib/orders/types";
@@ -15,7 +14,6 @@ export type OrderActionErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "EMPTY_CART"
-  | "INSUFFICIENT_STOCK"
   | "VALIDATION_ERROR"
   | "DATABASE_ERROR"
   | "UNKNOWN_ERROR";
@@ -72,9 +70,6 @@ export async function placeOrderAction(
     }
     if (error instanceof EmptyCartError) {
       return buildError("EMPTY_CART", error.message);
-    }
-    if (error instanceof InsufficientStockError) {
-      return buildError("INSUFFICIENT_STOCK", error.message);
     }
     console.error("Failed to place order:", error);
     return buildError("DATABASE_ERROR", "Something went wrong while placing your order. Please try again.");

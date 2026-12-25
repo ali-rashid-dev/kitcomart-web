@@ -1,22 +1,19 @@
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { ChevronRight, Loader2, RotateCcw, ShoppingBag } from "lucide-react";
 import { OrderStatusBadge } from "./OrderStatusBadge";
-import { CancelOrderDialog } from "./CancelOrderDialog";
 import { formatMoney, ordersStore } from "@/lib/orders/store";
 import {
-  DELIVERY_TIMEFRAME,
-  canCancel,
   formatDateTime,
   formatDeliveryDeadline,
   formatDeliveryDate,
+  isRollingDeliverySlot,
   type Order,
 } from "@/lib/orders/types";
 
-export function OrderCard({ order, busy }: { order: Order; busy: boolean }) {
-  const [confirming, setConfirming] = useState(false);
+export function OrderCard({ order }: { order: Order }) {
   const [reordering, setReordering] = useState(false);
   const router = useRouter();
   const deliveredAt = order.timeline.find((event) => event.status === "delivered")?.at;
@@ -24,7 +21,7 @@ export function OrderCard({ order, busy }: { order: Order; busy: boolean }) {
     ? "Delivery cancelled"
     : order.status === "delivered" && deliveredAt
       ? `Delivered ${formatDateTime(deliveredAt)}`
-      : order.deliverySlot === DELIVERY_TIMEFRAME.label
+      : isRollingDeliverySlot(order.deliverySlot)
         ? `Due by ${formatDeliveryDeadline(order.deliveryDate)}`
         : `${formatDeliveryDate(order.deliveryDate)}, ${order.deliverySlot}`;
 
@@ -54,6 +51,9 @@ export function OrderCard({ order, busy }: { order: Order; busy: boolean }) {
           <p className="mt-1 text-xs font-medium text-foreground">
             {deliverySummary}
           </p>
+          {order.status !== "delivered" && order.status !== "cancelled" && (
+            <p className="mt-1 text-xs font-medium text-primary">Our rider will call you.</p>
+          )}
         </div>
         <p className="shrink-0 text-right">
           <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
@@ -120,29 +120,7 @@ export function OrderCard({ order, busy }: { order: Order; busy: boolean }) {
           Reorder
         </button>
 
-        {canCancel(order) && (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            disabled={busy}
-            className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busy && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
-            Cancel order
-          </button>
-        )}
       </div>
-
-      <CancelOrderDialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        orderCode={order.code}
-        busy={busy}
-        onConfirm={(reason) => {
-          setConfirming(false);
-          void ordersStore.cancel(order.id, reason);
-        }}
-      />
     </li>
   );
 }

@@ -1,17 +1,15 @@
 import prisma from "@/lib/prisma";
-import { OrderCannotCancelError, EmptyCartError, InsufficientStockError } from "@/services/order.errors";
+import { EmptyCartError } from "@/services/order.errors";
 import {
   filterOrderableCartItems,
-  calculateDeliveryFee,
-  calculatePlatformFee,
 } from "@/lib/orders/eligibility";
 import type { Prisma, OrderStatus } from "@/generated/prisma/client";
 import type { CartWithItems } from "@/repositories/cart.repository";
 import type { PlaceOrderInput } from "@/validations/order";
-import { DELIVERY_TIMEFRAME, getDeliveryDeadline } from "@/lib/orders/types";
 
 export type OrderWithItems = Prisma.OrderGetPayload<{
   include: {
+    events: true;
     items: {
       include: {
         product: {
@@ -28,20 +26,6 @@ export type OrderWithItems = Prisma.OrderGetPayload<{
 function generateOrderCode(): string {
   const random = Math.floor(100000 + Math.random() * 900000);
   return `ORD-${random}`;
-}
-
-async function restoreVariantStock(
-  tx: Prisma.TransactionClient,
-  items: Array<{ variantId: string | null; quantity: number }>
-): Promise<void> {
-  for (const item of items) {
-    if (item.variantId) {
-      await tx.productVariant.updateMany({
-        where: { id: item.variantId },
-        data: { stockQuantity: { increment: item.quantity } },
-      });
-    }
-  }
 }
 
 export async function createOrderInDb(params: {
@@ -77,10 +61,10 @@ export async function createOrderInDb(params: {
         const txItems = txCart?.items ?? [];
         const invalidVariant = txItems.find((item) =>
           item.product.variantsEnabled &&
-          (!item.variant?.isActive || item.variant.stockQuantity < item.quantity)
+          !item.variant?.isActive
         );
         if (invalidVariant) {
-          throw new InsufficientStockError();
+          throw new Error("One or more selected options are no longer available.");
         }
         const validItems = filterOrderableCartItems(txItems);
 
@@ -88,7 +72,9 @@ export async function createOrderInDb(params: {
           throw new EmptyCartError();
         }
 
-        // Compute subtotal using effective prices then round to cents before using threshold and total calculations
+        const settings = await tx.appSettings.findUnique({ where: { id: "default" } });
+        if (!settings) throw new Error("Default app settings are missing.");
+
         const rawSubtotal = validItems.reduce((sum, item) => {
           const priceNum = Number(item.variant?.price ?? item.product.price);
           const salePriceNum = item.variant?.salePrice !== null && item.variant?.salePrice !== undefined
@@ -98,30 +84,17 @@ export async function createOrderInDb(params: {
           return sum + effectivePrice * item.quantity;
         }, 0);
         const subtotal = Math.round(rawSubtotal * 100) / 100;
-        const deliveryFee = calculateDeliveryFee(subtotal);
-        const platformFee = calculatePlatformFee(subtotal);
+        const deliveryFee = subtotal > 0 ? Number(settings.deliveryFee) : 0;
+        const platformFee = subtotal > 0 ? Number(settings.serviceCharge) : 0;
         const total = Math.round((subtotal + deliveryFee + platformFee) * 100) / 100;
         const itemIds = validItems.map((item) => item.id);
-        for (const item of validItems) {
-          if (!item.variantId) continue;
-          const stockUpdate = await tx.productVariant.updateMany({
-            where: {
-              id: item.variantId,
-              productId: item.productId,
-              isActive: true,
-              stockQuantity: { gte: item.quantity },
-              product: { enabled: true, OR: [{ brandId: null }, { brand: { enabled: true } }] },
-            },
-            data: { stockQuantity: { decrement: item.quantity } },
-          });
-          if (stockUpdate.count !== 1) throw new InsufficientStockError();
-        }
         const placedAt = new Date();
-        const deliveryDate = getDeliveryDeadline(placedAt);
+        const deliveryDate = new Date(placedAt.getTime() + settings.deliveryTargetMinutes * 60_000);
         const order = await tx.order.create({
           data: {
             code,
             userId,
+            storeId: "store_default",
             status: "PLACED",
             subtotal,
             deliveryFee,
@@ -129,7 +102,7 @@ export async function createOrderInDb(params: {
             total,
             createdAt: placedAt,
             deliveryDate,
-            deliverySlot: DELIVERY_TIMEFRAME.label,
+            deliverySlot: `Within ${settings.deliveryTargetMinutes} minutes`,
             fullName: address.fullName,
             phone: address.phone,
             house: address.house,
@@ -138,6 +111,14 @@ export async function createOrderInDb(params: {
             city: address.city,
             postal: address.postal,
             notes: address.notes ?? null,
+            events: {
+              create: {
+                actorId: userId,
+                eventType: "ORDER_PLACED",
+                toStatus: "PLACED",
+                reason: "Customer placed order.",
+              },
+            },
             items: {
               create: validItems.map((item) => {
                 const originalPriceNum = Number(item.variant?.price ?? item.product.price);
@@ -159,7 +140,10 @@ export async function createOrderInDb(params: {
                   variantAttributes: item.variant ? attributes : undefined,
                   price: effectivePrice,
                   originalPrice: originalPriceNum,
+                  purchasePrice: item.variant?.purchasePrice ?? item.product.purchasePrice,
                   quantity: item.quantity,
+                  verifiedQuantity: null,
+                  keptQuantity: 0,
                   unit,
                   imageUrl: item.variant?.imageUrl ?? item.product.imageUrl ?? null,
                 };
@@ -167,6 +151,7 @@ export async function createOrderInDb(params: {
             },
           },
           include: {
+            events: true,
             items: {
               include: {
                 product: {
@@ -205,6 +190,7 @@ export async function findOrdersByUserId(userId: string): Promise<OrderWithItems
     where: { userId },
     orderBy: { createdAt: "desc" },
     include: {
+      events: true,
       items: {
         include: {
           product: {
@@ -229,6 +215,7 @@ export async function findOrderByIdOrCode(
       OR: [{ id: idOrCode }, { code: idOrCode }],
     },
     include: {
+      events: true,
       items: {
         include: {
           product: {
@@ -240,70 +227,6 @@ export async function findOrderByIdOrCode(
         },
       },
     },
-  });
-}
-
-export async function cancelOrderInDb(
-  userId: string,
-  orderId: string,
-  reason: string
-): Promise<OrderWithItems> {
-  const existing = await prisma.order.findFirst({
-    where: { id: orderId, userId },
-    include: { items: { select: { variantId: true, quantity: true } } },
-  });
-
-  if (!existing) {
-    throw new Error("Order not found");
-  }
-
-  if (
-    existing.status === "DELIVERED" ||
-    existing.status === "OUT_FOR_DELIVERY" ||
-    existing.status === "CANCELLED"
-  ) {
-    throw new OrderCannotCancelError(`Order cannot be cancelled in status ${existing.status}`);
-  }
-
-  // Perform conditional update so concurrent state changes cannot overwrite cancellation data
-  const allowedStatuses: OrderStatus[] = ["PLACED", "CONFIRMED", "PACKED"];
-  return prisma.$transaction(async (tx) => {
-    const updateResult = await tx.order.updateMany({
-      where: { id: existing.id, status: { in: allowedStatuses } },
-      data: {
-        status: "CANCELLED",
-        cancelReason: reason,
-        cancelledAt: new Date(),
-      },
-    });
-
-    if (updateResult.count === 0) {
-      const current = await tx.order.findUnique({
-        where: { id: existing.id },
-        select: { status: true },
-      });
-      throw new OrderCannotCancelError(
-        `Order cannot be cancelled in status ${current?.status ?? existing.status}`
-      );
-    }
-
-    await restoreVariantStock(tx, existing.items);
-
-    return tx.order.findUnique({
-      where: { id: existing.id },
-      include: {
-        items: {
-          include: {
-            product: {
-              include: {
-                brand: true,
-                category: true,
-              },
-            },
-          },
-        },
-      },
-    }) as Promise<OrderWithItems>;
   });
 }
 
@@ -367,6 +290,7 @@ export async function findAdminOrdersInDb(params: FindAdminOrdersParams): Promis
     skip,
     take: safeLimit,
     include: {
+      events: true,
       items: {
         include: {
           product: {
@@ -439,76 +363,11 @@ export async function getAdminOrderStatsInDb(): Promise<AdminOrderStats> {
   };
 }
 
-export async function updateAdminOrderStatusInDb(params: {
-  orderId: string;
-  status: OrderStatus;
-  cancelReason?: string;
-  reinstate?: boolean;
-}): Promise<OrderWithItems> {
-  const { orderId, status, cancelReason, reinstate } = params;
-
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.order.findUnique({
-      where: { id: orderId },
-      include: { items: { select: { variantId: true, quantity: true } } },
-    });
-
-    if (!existing) {
-      throw new Error(`Order "${orderId}" not found.`);
-    }
-
-    const data: Prisma.OrderUpdateInput = {
-      status,
-    };
-
-    if (status === "CANCELLED") {
-      // Treat cancelReason as user-visible data; do not persist internal sentinels.
-      data.cancelReason = cancelReason || "Cancelled by store administrator";
-      data.cancelledAt = existing.status === "CANCELLED" ? existing.cancelledAt : new Date();
-    } else if (existing.status === "CANCELLED") {
-      // Any transition away from CANCELLED should clear cancellation metadata
-      data.cancelReason = null;
-      data.cancelledAt = null;
-    } else {
-      data.cancelReason = existing.cancelReason ?? null;
-      data.cancelledAt = existing.cancelledAt ?? null;
-    }
-
-    const updateResult = await tx.order.updateMany({
-      where: { id: orderId, status: existing.status },
-      data,
-    });
-
-    if (updateResult.count === 0) {
-      throw new Error(`Order "${orderId}" was updated by another administrator.`);
-    }
-
-    if (status === "CANCELLED" && existing.status !== "CANCELLED") {
-      await restoreVariantStock(tx, existing.items);
-    }
-
-    return tx.order.findUniqueOrThrow({
-      where: { id: orderId },
-      include: {
-        items: {
-          include: {
-            product: {
-              include: {
-                brand: true,
-                category: true,
-              },
-            },
-          },
-        },
-      },
-    });
-  });
-}
-
 export async function findAdminOrderByIdInDb(orderId: string): Promise<OrderWithItems | null> {
   return prisma.order.findUnique({
     where: { id: orderId },
     include: {
+      events: true,
       items: {
         include: {
           product: {

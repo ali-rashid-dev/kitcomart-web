@@ -191,7 +191,7 @@ function EditCustomerModal({
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"USER" | "ADMIN">("USER");
+  const [role, setRole] = useState<CustomerRecord["role"]>("CUSTOMER");
   const [phone, setPhone] = useState("");
   const [houseNo, setHouseNo] = useState("");
   const [street, setStreet] = useState("");
@@ -204,7 +204,7 @@ function EditCustomerModal({
     if (customer && open) {
       setName(customer.name || "");
       setEmail(customer.email || "");
-      setRole(customer.role || "USER");
+      setRole(customer.role || "CUSTOMER");
       setPhone(customer.profile?.phone || "");
       setHouseNo(customer.profile?.houseNo || "");
       setStreet(customer.profile?.street || "");
@@ -288,13 +288,15 @@ function EditCustomerModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="edit-role">Role</Label>
-              <Select value={role} onValueChange={(val) => { if (val) setRole(val as "USER" | "ADMIN"); }}>
+              <Select value={role} onValueChange={(val) => { if (val) setRole(val as CustomerRecord["role"]); }}>
                 <SelectTrigger id="edit-role">
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="USER">USER (Customer)</SelectItem>
+                  <SelectItem value="CUSTOMER">Customer</SelectItem>
                   <SelectItem value="ADMIN">ADMIN (Administrator)</SelectItem>
+                  <SelectItem value="SELLER">SELLER (Seller)</SelectItem>
+                  <SelectItem value="RIDER">RIDER (Rider)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -574,7 +576,7 @@ export default function AdminCustomersPage() {
   // Filters state
   const [search, setSearch] = useState(""); // debounced value used for queries
   const [searchInput, setSearchInput] = useState(""); // immediate input value
-  const [role, setRole] = useState<"ALL" | "USER" | "ADMIN">("ALL");
+  const [role, setRole] = useState<"ALL" | CustomerRecord["role"]>("ALL");
   const [status, setStatus] = useState<"ALL" | "ACTIVE" | "BANNED">("ALL");
   const [sortBy, setSortBy] = useState<"createdAt" | "name" | "totalSpent" | "ordersCount">("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -735,7 +737,7 @@ export default function AdminCustomersPage() {
                 <Select
                   value={role}
                   onValueChange={(val) => {
-                    if (val) setRole(val as "ALL" | "USER" | "ADMIN");
+                    if (val) setRole(val as "ALL" | CustomerRecord["role"]);
                     setPage(1);
                   }}
                 >
@@ -744,8 +746,10 @@ export default function AdminCustomersPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ALL">All Roles</SelectItem>
-                    <SelectItem value="USER">Customer (USER)</SelectItem>
+                    <SelectItem value="CUSTOMER">Customer</SelectItem>
                     <SelectItem value="ADMIN">Admin (ADMIN)</SelectItem>
+                    <SelectItem value="SELLER">Seller (SELLER)</SelectItem>
+                    <SelectItem value="RIDER">Rider (RIDER)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

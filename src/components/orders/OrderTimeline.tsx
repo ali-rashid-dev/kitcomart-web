@@ -9,20 +9,23 @@ import {
 
 export function OrderTimeline({ order }: { order: Order }) {
   const cancelled = order.status === "cancelled";
+  const returned = order.status === "returned" || order.status === "received_by_seller";
   const reached = new Map(order.timeline.map((e) => [e.status, e.at]));
-  const currentIndex = cancelled ? -1 : LIFECYCLE.indexOf(order.status);
+  const currentIndex = cancelled || returned ? -1 : LIFECYCLE.indexOf(order.status);
 
   const steps = cancelled
     ? [...LIFECYCLE.filter((s) => reached.has(s)), "cancelled" as const]
-    : LIFECYCLE;
+    : returned
+      ? [...LIFECYCLE.filter((s) => reached.has(s)), "returned" as const, ...(order.status === "received_by_seller" ? ["received_by_seller" as const] : [])]
+      : LIFECYCLE;
 
   return (
     <ol aria-label="Order progress" className="relative space-y-5">
       {steps.map((status, i) => {
-        const at = status === "cancelled" ? order.cancelledAt ?? reached.get(status) ?? null : reached.get(status);
-        const done = Boolean(at);
-        const isCurrent = !cancelled && i === currentIndex;
+        const isCurrent = !cancelled && !returned && i === currentIndex;
         const isCancelStep = status === "cancelled";
+        const at = isCancelStep ? order.cancelledAt ?? reached.get(status) ?? null : reached.get(status);
+        const done = Boolean(at);
         return (
           <li key={status} className="relative flex gap-4 pl-1">
             {i < steps.length - 1 && (

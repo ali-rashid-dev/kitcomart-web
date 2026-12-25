@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { formatPrice } from "@/lib/cart/store";
 import { authClient } from "@/lib/auth-client";
 import { useLoginDialog } from "@/components/auth/LoginDialogContext";
 
-import { calculateDeliveryFee, calculatePlatformFee, getNextDeliveryTier } from "@/lib/orders/eligibility";
+import { calculateDeliveryFee, calculatePlatformFee } from "@/lib/orders/eligibility";
 
 export function CartSummary({
   subtotal,
@@ -38,7 +38,6 @@ export function CartSummary({
   const deliveryFee = propDeliveryFee ?? calculateDeliveryFee(subtotal);
   const platformFee = propPlatformFee ?? calculatePlatformFee(subtotal);
   const total = propTotal ?? Math.round((subtotal + deliveryFee + platformFee) * 100) / 100;
-  const tierInfo = getNextDeliveryTier(subtotal);
 
   const handleCheckout = () => {
     if (!session?.user) {
@@ -105,36 +104,17 @@ export function CartSummary({
         <div className="flex items-baseline justify-between gap-3">
           <dt className="text-muted-foreground">Delivery Fee</dt>
           <dd className="font-semibold tabular-nums text-foreground">
-            {deliveryFee === 0 ? (
-              <span className="font-bold text-success-text">FREE</span>
-            ) : (
-              formatPrice(deliveryFee)
-            )}
+            {formatPrice(deliveryFee)}
           </dd>
         </div>
 
         {subtotal > 0 && (
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-muted-foreground">Platform Fee</dt>
+            <dt className="text-muted-foreground">Service Charge</dt>
             <dd className="font-semibold tabular-nums text-foreground">
               {formatPrice(platformFee)}
             </dd>
           </div>
-        )}
-
-        {tierInfo && (
-          <p className="rounded-lg bg-accent/60 p-2 text-xs text-muted-foreground">
-            {tierInfo.isFree ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-success-text">
-                <CheckCircle2 aria-hidden="true" className="size-4" />
-                You qualify for FREE delivery!
-              </span>
-            ) : (
-              <>
-                Add <span className="font-semibold text-foreground">{formatPrice(tierInfo.amountNeeded)}</span> more for {tierInfo.nextFee === 0 ? "FREE" : formatPrice(tierInfo.nextFee)} delivery!
-              </>
-            )}
-          </p>
         )}
 
         <div className="border-t border-border pt-3">

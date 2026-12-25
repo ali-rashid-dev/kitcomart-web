@@ -2,45 +2,33 @@ import {
   createOrderInDb,
   findOrdersByUserId,
   findOrderByIdOrCode,
-  cancelOrderInDb,
   findAdminOrdersInDb,
   getAdminOrderStatsInDb,
-  updateAdminOrderStatusInDb,
   findAdminOrderByIdInDb,
   type OrderWithItems,
   type AdminOrderStats,
 } from "@/repositories/order.repository";
 import {
-  OrderCannotCancelError,
   EmptyCartError,
-  InsufficientStockError,
-  InvalidStatusTransitionError,
 } from "@/services/order.errors";
-export { OrderCannotCancelError, EmptyCartError, InsufficientStockError, InvalidStatusTransitionError };
+export { EmptyCartError };
 import type { OrderStatus as PrismaOrderStatus } from "@/generated/prisma/client";
 import { OrderStatus as PrismaOrderStatusEnum } from "@/generated/prisma/enums";
 import { findCartByIdentifier } from "@/repositories/cart.repository";
 import { addItemToCart, InvalidQuantityError, VariantUnavailableError } from "@/services/cart.service";
 import {
   placeOrderSchema,
-  cancelOrderSchema,
-  updateOrderStatusSchema,
   getAdminOrdersSchema,
   type PlaceOrderInput,
-  type CancelOrderInput,
-  type UpdateOrderStatusInput,
 } from "@/validations/order";
 import {
   type Order,
   type OrderStatus,
   type OrderItem,
   type OrderTimelineEvent,
-  LIFECYCLE,
 } from "@/lib/orders/types";
 import {
   filterOrderableCartItems,
-  FREE_DELIVERY_THRESHOLD,
-  DEFAULT_DELIVERY_FEE,
 } from "@/lib/orders/eligibility";
 import { notifyOrderStatusChange } from "@/services/notification.service";
 
@@ -53,11 +41,15 @@ export class OrderNotFoundError extends Error {
 
 const DB_STATUS_TO_DOMAIN: Record<string, OrderStatus> = {
   PLACED: "placed",
+  PACKING: "packing",
   CONFIRMED: "confirmed",
   PACKED: "packed",
+  VERIFYING: "verifying",
   OUT_FOR_DELIVERY: "out_for_delivery",
   DELIVERED: "delivered",
   CANCELLED: "cancelled",
+  RETURNED: "returned",
+  RECEIVED_BY_SELLER: "received_by_seller",
 };
 
 export function mapPrismaOrderToDomainOrder(dbOrder: OrderWithItems): Order {
@@ -80,7 +72,7 @@ export function mapPrismaOrderToDomainOrder(dbOrder: OrderWithItems): Order {
         : {},
       price,
       originalPrice,
-      quantity: item.quantity,
+      quantity: item.verifiedQuantity ?? item.quantity,
       unit: item.unit,
       image: item.imageUrl || item.product?.imageUrl || "🛒",
     };
@@ -96,15 +88,14 @@ export function mapPrismaOrderToDomainOrder(dbOrder: OrderWithItems): Order {
     ? Math.round((discountAmount / originalSubtotal) * 100)
     : 0;
 
-  // Build realistic timeline step events
-  const timeline: OrderTimelineEvent[] = [{ status: "placed", at: dbOrder.createdAt.toISOString() }];
-
-  // Use persisted timestamps when present. Do not synthesize confirmed/packed/out_for_delivery from createdAt.
-  if (status === "delivered") {
-    timeline.push({ status: "delivered", at: dbOrder.updatedAt.toISOString() });
+  const timeline: OrderTimelineEvent[] = dbOrder.events.flatMap((event) => {
+    const eventStatus = event.toStatus ? DB_STATUS_TO_DOMAIN[event.toStatus] : undefined;
+    return eventStatus ? [{ status: eventStatus, at: event.createdAt.toISOString() }] : [];
+  });
+  if (!timeline.some((event) => event.status === "placed")) {
+    timeline.unshift({ status: "placed", at: dbOrder.createdAt.toISOString() });
   }
-
-  if (status === "cancelled") {
+  if (status === "cancelled" && !timeline.some((event) => event.status === "cancelled")) {
     timeline.push({ status: "cancelled", at: (dbOrder.cancelledAt || dbOrder.updatedAt).toISOString() });
   }
 
@@ -115,6 +106,7 @@ export function mapPrismaOrderToDomainOrder(dbOrder: OrderWithItems): Order {
     placedAt: dbOrder.createdAt.toISOString(),
     deliveryDate: dbOrder.deliveryDate.toISOString(),
     deliverySlot: dbOrder.deliverySlot,
+    riderId: dbOrder.riderId,
     cancelReason: dbOrder.cancelReason ?? null,
     cancelledAt: dbOrder.cancelledAt ? dbOrder.cancelledAt.toISOString() : null,
     subtotal,
@@ -153,9 +145,9 @@ export async function placeOrder(
 
   if (cart.items.some((item) =>
     item.product.variantsEnabled &&
-    (!item.variant?.isActive || item.variant.stockQuantity < item.quantity)
+    !item.variant?.isActive
   )) {
-    throw new InsufficientStockError();
+    throw new Error("One or more selected options are no longer available.");
   }
 
   const validItems = filterOrderableCartItems(cart.items);
@@ -191,25 +183,6 @@ export async function getUserOrderDetail(
   const dbOrder = await findOrderByIdOrCode(userId, idOrCode);
   if (!dbOrder) return null;
   return mapPrismaOrderToDomainOrder(dbOrder);
-}
-
-export async function cancelUserOrder(
-  userId: string,
-  input: CancelOrderInput
-): Promise<Order> {
-  const parsed = cancelOrderSchema.parse(input);
-  const existing = await findOrderByIdOrCode(userId, parsed.orderId);
-  if (!existing) {
-    throw new OrderNotFoundError(parsed.orderId);
-  }
-  const dbOrder = await cancelOrderInDb(userId, parsed.orderId, parsed.reason);
-  const domainOrder = mapPrismaOrderToDomainOrder(dbOrder);
-  try {
-    await notifyOrderStatusChange(userId, domainOrder.id, domainOrder.code, "cancelled");
-  } catch (err) {
-    console.error("[notifyOrderStatusChange] cancelUserOrder error:", err);
-  }
-  return domainOrder;
 }
 
 export async function reorderUserOrder(
@@ -275,46 +248,6 @@ export async function getAdminOrders(params: {
 
 export async function getAdminOrderStats(): Promise<AdminOrderStats> {
   return getAdminOrderStatsInDb();
-}
-
-export async function updateAdminOrderStatus(
-  input: UpdateOrderStatusInput
-): Promise<Order> {
-  const existing = await findAdminOrderByIdInDb(input.orderId);
-
-  if (!existing) {
-    throw new OrderNotFoundError(input.orderId);
-  }
-
-  const currentStatus = DB_STATUS_TO_DOMAIN[existing.status] ?? "placed";
-  const targetStatus = DB_STATUS_TO_DOMAIN[input.status] ?? "placed";
-
-  if (targetStatus !== "cancelled") {
-    const currentIndex = LIFECYCLE.indexOf(currentStatus);
-    const targetIndex = LIFECYCLE.indexOf(targetStatus);
-    if (currentIndex !== -1 && targetIndex !== -1 && targetIndex < currentIndex) {
-      throw new InvalidStatusTransitionError(`Status ${input.status} is not allowed from ${existing.status}.`);
-    }
-  }
-
-  const parsed = updateOrderStatusSchema.parse({ ...input, currentStatus });
-
-  const reinstate = parsed.reinstate ?? false;
-  const cancelReason = parsed.cancelReason ?? undefined;
-
-  const updatedDbOrder = await updateAdminOrderStatusInDb({
-    orderId: parsed.orderId,
-    status: parsed.status,
-    cancelReason,
-    reinstate: reinstate || undefined,
-  });
-  const domainOrder = mapPrismaOrderToDomainOrder(updatedDbOrder);
-  try {
-    await notifyOrderStatusChange(updatedDbOrder.userId, domainOrder.id, domainOrder.code, domainOrder.status);
-  } catch (err) {
-    console.error("[notifyOrderStatusChange] updateAdminOrderStatus error:", err);
-  }
-  return domainOrder;
 }
 
 export async function getAdminOrderDetail(orderId: string): Promise<Order | null> {

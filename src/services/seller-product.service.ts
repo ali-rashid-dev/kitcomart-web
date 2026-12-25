@@ -1,0 +1,248 @@
+import { Prisma } from "@/generated/prisma/client";
+import {
+  approveProductSubmission,
+  advanceSellerOrderPacking,
+  confirmSellerSettlementReceipt,
+  createNewProductSubmission,
+  createProductEditSubmission,
+  findPendingSubmissionBySlug,
+  findProductBySlug,
+  findSellerAccount,
+  findSellerProduct,
+  listPendingProductSubmissions,
+  listSellerSubmissions,
+  listSellerProducts,
+  listSellerPackingOrders,
+  listSellerReturnedOrders,
+  listSellerSettlementOrders,
+  rejectProductSubmission,
+  setSellerProductStock,
+  sellerReceiveReturnedOrder,
+  softDeleteNewSubmission,
+  softDeleteSellerProduct,
+} from "@/repositories/seller-product.repository";
+import { sellerProductPayloadSchema, sellerProductSubmissionSchema, type SellerProductPayload } from "@/validations/seller-product";
+import { slugify } from "@/validations/product";
+
+export class SellerProductServiceError extends Error {
+  constructor(
+    public readonly code: "SELLER_PROFILE_INVALID" | "PRODUCT_NOT_FOUND" | "ORDER_NOT_FOUND" | "SUBMISSION_PENDING" | "SLUG_CONFLICT" | "SUBMISSION_NOT_FOUND" | "PAYLOAD_INVALID",
+    message: string,
+  ) {
+    super(message);
+    this.name = "SellerProductServiceError";
+  }
+}
+
+async function getSellerStore(sellerId: string): Promise<string> {
+  const seller = await findSellerAccount(sellerId);
+  if (!seller || seller.role !== "SELLER" || seller.banned || !seller.storeId) {
+    throw new SellerProductServiceError("SELLER_PROFILE_INVALID", "Your seller account is not assigned to a store.");
+  }
+  return seller.storeId;
+}
+
+function payloadFromInput(input: unknown): { payload: SellerProductPayload; slug: string } {
+  const parsed = sellerProductSubmissionSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new SellerProductServiceError("PAYLOAD_INVALID", "Please correct the product details and try again.");
+  }
+  const product = parsed.data;
+  const slug = product.slug || slugify(product.name);
+  const firstVariant = product.variants[0];
+  const purchasePrice = product.variantsEnabled ? firstVariant?.purchasePrice : product.purchasePrice;
+  const salePrice = product.variantsEnabled ? firstVariant?.salePrice : product.salePrice;
+  const mrp = product.variantsEnabled ? firstVariant?.mrp : product.mrp;
+  if (purchasePrice === undefined || salePrice === undefined || mrp === undefined) {
+    throw new SellerProductServiceError("PAYLOAD_INVALID", "Purchase price, sale price, and MRP are required.");
+  }
+  const optionalText = (value: string | null | undefined) => value?.trim() || null;
+  const payload = sellerProductPayloadSchema.parse({
+    name: product.name,
+    slug,
+    description: optionalText(product.description),
+    imageUrl: optionalText(product.imageUrl),
+    categoryId: optionalText(product.categoryId),
+    brandId: optionalText(product.brandId),
+    enabled: product.enabled,
+    variantsEnabled: product.variantsEnabled,
+    purchasePrice,
+    salePrice,
+    mrp,
+    variants: product.variants.map((variant) => ({
+      ...variant,
+      imageUrl: optionalText(variant.imageUrl),
+    })),
+  });
+  return { payload, slug };
+}
+
+function isUniqueConflict(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+export async function getSellerDashboard(sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  const [products, submissions, orders, returnOrders, settlements] = await Promise.all([
+    listSellerProducts(sellerId, storeId),
+    listSellerSubmissions(sellerId),
+    listSellerPackingOrders(storeId),
+    listSellerReturnedOrders(storeId),
+    listSellerSettlementOrders(storeId),
+  ]);
+  const packingOrders = orders.map((order) => {
+    if (order.status !== "PLACED" && order.status !== "PACKING") {
+      throw new Error(`Unexpected seller packing order status: ${order.status}`);
+    }
+    return { ...order, status: order.status };
+  });
+  return { products, submissions, orders: packingOrders, returnOrders, settlements };
+}
+
+export async function advanceSellerPacking(orderId: string, sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  if (!(await advanceSellerOrderPacking(orderId, storeId, sellerId))) {
+    throw new SellerProductServiceError("ORDER_NOT_FOUND", "Order is not available for packing.");
+  }
+}
+
+export async function confirmSellerReturnedOrder(orderId: string, sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  if (!(await sellerReceiveReturnedOrder(orderId, sellerId, storeId))) {
+    throw new SellerProductServiceError("ORDER_NOT_FOUND", "Returned order is not waiting for seller receipt.");
+  }
+}
+
+export async function confirmSellerSettlement(orderId: string, sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  if (!(await confirmSellerSettlementReceipt(orderId, storeId, sellerId))) {
+    throw new SellerProductServiceError("ORDER_NOT_FOUND", "Seller settlement is not awaiting receipt.");
+  }
+}
+
+export async function getSellerProductForEdit(productId: string, sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  const product = await findSellerProduct(productId, sellerId, storeId);
+  if (!product) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
+  return product;
+}
+
+export async function submitSellerProduct(input: unknown, sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  const { payload, slug } = payloadFromInput(input);
+  if (await findProductBySlug(slug) || await findPendingSubmissionBySlug(slug)) {
+    throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
+  }
+  try {
+    return await createNewProductSubmission({
+      sellerId,
+      storeId,
+      slug,
+      payload,
+    });
+  } catch (error) {
+    if (isUniqueConflict(error)) {
+      throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
+    }
+    throw error;
+  }
+}
+
+export async function submitSellerProductEdit(productId: string, input: unknown, sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  const product = await findSellerProduct(productId, sellerId, storeId);
+  if (!product) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
+  const { payload, slug } = payloadFromInput(input);
+  if (await findProductBySlug(slug, productId) || await findPendingSubmissionBySlug(slug)) {
+    throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
+  }
+  try {
+    const result = await createProductEditSubmission({
+      productId,
+      sellerId,
+      storeId,
+      slug,
+      payload,
+    });
+    if (!result) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
+    return result;
+  } catch (error) {
+    if (error instanceof Error && error.message === "PRODUCT_SUBMISSION_PENDING") {
+      throw new SellerProductServiceError("SUBMISSION_PENDING", "This product already has an edit awaiting review.");
+    }
+    if (isUniqueConflict(error)) {
+      throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
+    }
+    throw error;
+  }
+}
+
+export async function toggleSellerProductStock(
+  productId: string,
+  sellerId: string,
+  enabled: boolean,
+  variantId?: string,
+) {
+  const storeId = await getSellerStore(sellerId);
+  const success = await setSellerProductStock({ productId, sellerId, storeId, enabled, variantId });
+  if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product or variant not found.");
+}
+
+export async function deleteSellerProduct(productId: string, sellerId: string) {
+  const storeId = await getSellerStore(sellerId);
+  const success = await softDeleteSellerProduct({ productId, sellerId, storeId });
+  if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
+}
+
+export async function deleteSellerNewSubmission(submissionId: string, sellerId: string) {
+  await getSellerStore(sellerId);
+  if (!(await softDeleteNewSubmission(submissionId, sellerId))) {
+    throw new SellerProductServiceError("SUBMISSION_NOT_FOUND", "Pending submission not found.");
+  }
+}
+
+export async function getAdminProductSubmissionQueue() {
+  return listPendingProductSubmissions();
+}
+
+export async function reviewProductSubmission(
+  submissionId: string,
+  adminId: string,
+  decision: "approve" | "reject",
+  reason?: string,
+) {
+  if (decision === "reject") {
+    const trimmedReason = reason?.trim() ?? "";
+    if (!trimmedReason) {
+      throw new SellerProductServiceError("PAYLOAD_INVALID", "A rejection reason is required.");
+    }
+    if (!(await rejectProductSubmission({ submissionId, adminId, reason: trimmedReason }))) {
+      throw new SellerProductServiceError("SUBMISSION_NOT_FOUND", "Pending submission not found.");
+    }
+    return { decision };
+  }
+
+  const submissions = await listPendingProductSubmissions();
+  const submission = submissions.find((candidate) => candidate.id === submissionId);
+  if (!submission) throw new SellerProductServiceError("SUBMISSION_NOT_FOUND", "Pending submission not found.");
+  const parsedPayload = sellerProductPayloadSchema.safeParse(submission.payload);
+  if (!parsedPayload.success) {
+    throw new SellerProductServiceError("PAYLOAD_INVALID", "This submission contains invalid product details.");
+  }
+  const payload = parsedPayload.data;
+  try {
+    const result = await approveProductSubmission({
+      submissionId,
+      adminId,
+      payload,
+      slug: payload.slug,
+    });
+    if (!result) throw new SellerProductServiceError("SUBMISSION_NOT_FOUND", "Submission or seller account is no longer eligible.");
+    return result;
+  } catch (error) {
+    if (isUniqueConflict(error)) {
+      throw new SellerProductServiceError("SLUG_CONFLICT", "The product URL is already used by another product.");
+    }
+    throw error;
+  }
+}

@@ -1,14 +1,14 @@
 import type { AdBannerRecord } from "@/repositories/ad-banner.repository";
 import type { CustomerCategoryRecord } from "@/repositories/category.repository";
-import type { ProductWithBrandAndCategory } from "@/repositories/product.repository";
+import type { CustomerProductWithBrandAndCategory } from "@/repositories/product.repository";
 
 function formatPrice(value: { toFixed(decimalPlaces: number): string }): string {
   return value.toFixed(2);
 }
 
 function getEffectivePrice(
-  price: ProductWithBrandAndCategory["price"],
-  salePrice: ProductWithBrandAndCategory["salePrice"]
+  price: CustomerProductWithBrandAndCategory["price"],
+  salePrice: CustomerProductWithBrandAndCategory["salePrice"]
 ) {
   return salePrice && salePrice.gt(0) && salePrice.lt(price) ? salePrice : price;
 }
@@ -30,9 +30,9 @@ export function toCatalogCategory(category: CustomerCategoryRecord) {
   };
 }
 
-export function toCatalogProduct(product: ProductWithBrandAndCategory) {
+export function toCatalogProduct(product: CustomerProductWithBrandAndCategory) {
   const availableVariants = product.variants.filter(
-    (variant) => variant.isActive && variant.stockQuantity > 0
+    (variant) => variant.isActive
   );
   const fromVariant = product.variantsEnabled
     ? availableVariants.reduce<typeof availableVariants[number] | undefined>((lowest, variant) => {
@@ -57,7 +57,7 @@ export function toCatalogProduct(product: ProductWithBrandAndCategory) {
       salePrice: variant.salePrice ? formatPrice(variant.salePrice) : null,
       effectivePrice: formatPrice(effectivePrice),
       imageUrl: variant.imageUrl,
-      available: variant.isActive && variant.stockQuantity > 0,
+      available: variant.isActive,
     };
   });
   const hasAvailableVariant = availableVariants.length > 0;

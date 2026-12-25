@@ -109,7 +109,7 @@ function EditCustomerDialog({
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"USER" | "ADMIN">("USER");
+  const [role, setRole] = useState<CustomerRecord["role"]>("CUSTOMER");
   const [phone, setPhone] = useState("");
   const [houseNo, setHouseNo] = useState("");
   const [street, setStreet] = useState("");
@@ -122,7 +122,7 @@ function EditCustomerDialog({
     if (customer && open) {
       setName(customer.name || "");
       setEmail(customer.email || "");
-      setRole(customer.role || "USER");
+      setRole(customer.role || "CUSTOMER");
       setPhone(customer.profile?.phone || "");
       setHouseNo(customer.profile?.houseNo || "");
       setStreet(customer.profile?.street || "");
@@ -185,11 +185,13 @@ function EditCustomerDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="edit-role">Role</Label>
-              <Select value={role} onValueChange={(val) => { if (val) setRole(val as "USER" | "ADMIN"); }}>
+              <Select value={role} onValueChange={(val) => { if (val) setRole(val as CustomerRecord["role"]); }}>
                 <SelectTrigger id="edit-role"><SelectValue placeholder="Select Role" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="USER">USER (Customer)</SelectItem>
+                  <SelectItem value="CUSTOMER">Customer</SelectItem>
                   <SelectItem value="ADMIN">ADMIN (Administrator)</SelectItem>
+                  <SelectItem value="SELLER">SELLER (Seller)</SelectItem>
+                  <SelectItem value="RIDER">RIDER (Rider)</SelectItem>
                 </SelectContent>
               </Select>
             </div>

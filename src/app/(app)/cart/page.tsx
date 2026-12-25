@@ -9,8 +9,11 @@ import { CartError, CartSkeleton } from "@/components/cart/CartStates";
 import { cartStore, cartTotals, useCartState } from "@/lib/cart/store";
 
 export default function CartPage() {
-  const { status, lines, pending } = useCartState();
-  const { subtotal, originalSubtotal, discountAmount, discountPercent, total, itemCount } = cartTotals(lines);
+  const { status, lines, pending, totals: persistedTotals } = useCartState();
+  const { subtotal, originalSubtotal, discountAmount, discountPercent, total, itemCount } = cartTotals(lines, {
+    deliveryFee: persistedTotals.deliveryFee,
+    serviceCharge: persistedTotals.platformFee,
+  });
 
   useEffect(() => {
     void cartStore.load();
@@ -35,6 +38,8 @@ export default function CartPage() {
               originalSubtotal={originalSubtotal}
               discountAmount={discountAmount}
               discountPercent={discountPercent}
+              deliveryFee={persistedTotals.deliveryFee}
+              platformFee={persistedTotals.platformFee}
               total={total}
               itemCount={itemCount}
             />

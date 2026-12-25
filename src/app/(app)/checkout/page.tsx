@@ -15,24 +15,27 @@ import {
 } from "lucide-react";
 import { cartStore, cartTotals, formatPrice, useCartState } from "@/lib/cart/store";
 import { formatMoney } from "@/lib/orders/store";
-import {
-  calculateDeliveryFee,
-  calculatePlatformFee,
-  getNextDeliveryTier,
-} from "@/lib/orders/eligibility";
+import { getPublicPricingAction } from "@/app/(app)/pricing/actions";
 import { placeOrderAction } from "./actions";
 import { getProfile } from "../profile/actions";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { status, lines } = useCartState();
+  const { status, lines, totals: cartServerTotals } = useCartState();
   const activeLines = lines.filter((l) => l.enabled);
-  const { subtotal, originalSubtotal, discountAmount, discountPercent, itemCount } = cartTotals(activeLines);
-
-  const deliveryFee = calculateDeliveryFee(subtotal);
-  const platformFee = calculatePlatformFee(subtotal);
+  const { subtotal, originalSubtotal, discountAmount, discountPercent, itemCount } = cartTotals(activeLines, {
+    deliveryFee: cartServerTotals.deliveryFee,
+    serviceCharge: cartServerTotals.platformFee,
+  });
+  const [pricingSettings, setPricingSettings] = useState<{
+    deliveryFee: number;
+    serviceCharge: number;
+    deliveryTargetMinutes: number;
+  } | null>(null);
+  const [pricingError, setPricingError] = useState<string | null>(null);
+  const deliveryFee = pricingSettings?.deliveryFee ?? cartServerTotals.deliveryFee;
+  const platformFee = pricingSettings?.serviceCharge ?? cartServerTotals.platformFee;
   const total = Math.round((subtotal + deliveryFee + platformFee) * 100) / 100;
-  const tierInfo = getNextDeliveryTier(subtotal);
 
   // Address form fields
   const [fullName, setFullName] = useState("");
@@ -51,6 +54,17 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     void cartStore.load();
+    getPublicPricingAction().then((result) => {
+      if (result.success) {
+        setPricingSettings(result.data);
+        setPricingError(null);
+      } else {
+        setPricingError(result.error.message);
+      }
+    }).catch((error: unknown) => {
+      console.error("[Checkout] Could not load current pricing.", error);
+      setPricingError("Delivery pricing is unavailable. Please try again.");
+    });
     // Attempt to load existing user profile address to prefill
     async function loadAddress() {
       try {
@@ -182,12 +196,14 @@ export default function CheckoutPage() {
                   <CalendarClock className="size-5" />
                 </span>
                 <div>
-                  <h2 className="font-display text-lg font-bold text-foreground">Delivery within 24 hours</h2>
-                  <p className="text-xs text-muted-foreground">Order anytime, day or night</p>
+                  <h2 className="font-display text-lg font-bold text-foreground">
+                    {pricingSettings ? `Delivery within ${pricingSettings.deliveryTargetMinutes} minutes` : "Loading delivery target…"}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">Our rider will call you before confirming your order.</p>
                 </div>
               </div>
               <span className="rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary">
-                24-hour delivery
+                {pricingSettings ? `${pricingSettings.deliveryTargetMinutes} minute target` : "Loading"}
               </span>
             </div>
 
@@ -195,10 +211,11 @@ export default function CheckoutPage() {
               <div className="flex items-start gap-2">
                 <Info className="mt-0.5 size-4 shrink-0 text-secondary" />
                 <span>
-                  We deliver your order within <strong>24 hours of placing it</strong>. There is no daily cutoff or fixed delivery slot.
+                  The rider will call to verify the packed items. You cannot edit or cancel the order online.
                 </span>
               </div>
             </div>
+            {pricingError && <p role="alert" className="mt-3 text-sm text-destructive">{pricingError}</p>}
           </section>
 
           {/* 2. Delivery Address Section */}
@@ -404,34 +421,23 @@ export default function CheckoutPage() {
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Delivery Fee</dt>
                 <dd className="font-semibold tabular-nums text-foreground">
-                  {deliveryFee === 0 ? (
-                    <span className="text-success-text font-bold">FREE</span>
-                  ) : (
-                    formatMoney(deliveryFee)
-                  )}
+                  {formatMoney(deliveryFee)}
                 </dd>
               </div>
 
               {subtotal > 0 && (
                 <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Platform Fee</dt>
+                  <dt className="text-muted-foreground">Service Charge</dt>
                   <dd className="font-semibold tabular-nums text-foreground">
                     {formatMoney(platformFee)}
                   </dd>
                 </div>
               )}
 
-              {tierInfo && (
-                <p className="rounded-lg bg-accent/50 p-2 text-xs text-muted-foreground">
-                  {tierInfo.isFree ? (
-                    <span className="font-medium text-success-text">You qualify for FREE delivery!</span>
-                  ) : (
-                    <>
-                      Add <span className="font-semibold text-foreground">{formatMoney(tierInfo.amountNeeded)}</span> more for {tierInfo.nextFee === 0 ? "FREE" : formatMoney(tierInfo.nextFee)} delivery!
-                    </>
-                  )}
-                </p>
-              )}
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Payment</dt>
+                <dd className="font-semibold">Cash on delivery</dd>
+              </div>
 
               <div className="flex items-baseline justify-between border-t border-border pt-3">
                 <dt className="font-bold text-foreground">Total</dt>
@@ -443,7 +449,7 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !pricingSettings || Boolean(pricingError)}
               className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground shadow-[var(--shadow-button)] transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
             >
               {submitting ? (
@@ -451,6 +457,8 @@ export default function CheckoutPage() {
                   <Loader2 className="size-5 animate-spin" />
                   Placing order...
                 </>
+              ) : !pricingSettings ? (
+                <>Loading pricing…</>
               ) : (
                 <>
                   Place Order

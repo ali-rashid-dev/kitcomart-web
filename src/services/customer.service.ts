@@ -101,7 +101,7 @@ export async function updateCustomerService(
   }
 
   // Prevent an administrator from demoting their own role
-  if (result.data.id === currentAdminId && existing.role === "ADMIN" && result.data.role === "USER") {
+  if (result.data.id === currentAdminId && existing.role === "ADMIN" && result.data.role !== "ADMIN") {
     throw new AdminSelfDemotionError();
   }
 

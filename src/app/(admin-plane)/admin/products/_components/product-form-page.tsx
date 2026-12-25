@@ -54,7 +54,6 @@ type ProductFormValues = {
     packaging: string;
     price: number;
     salePrice: number | null;
-    stockQuantity: number;
     imageUrl: string;
     isActive: boolean;
   }[];
@@ -190,7 +189,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
             ),
             price: Number(variant.price),
             salePrice: variant.salePrice ? Number(variant.salePrice) : null,
-            stockQuantity: Number(variant.stockQuantity),
             imageUrl: variant.imageUrl || null,
             isActive: variant.isActive,
           }))
@@ -350,7 +348,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                       packaging: "",
                       price: 1,
                       salePrice: null,
-                      stockQuantity: 0,
                       imageUrl: "",
                       isActive: true,
                     });
@@ -397,10 +394,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                       <Input id={`variant-${key}-${index}`} {...register(`variants.${index}.${key}`)} placeholder={label} />
                     </div>
                   ))}
-                  <div className="space-y-2">
-                    <Label htmlFor={`variant-stock-${index}`}>Stock *</Label>
-                    <Input id={`variant-stock-${index}`} type="number" min="0" step="1" {...register(`variants.${index}.stockQuantity`, { valueAsNumber: true, min: 0 })} />
-                  </div>
                   <div className="space-y-2">
                     <Label htmlFor={`variant-sale-${index}`}>Sale price (Rs)</Label>
                     <Input id={`variant-sale-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.salePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
@@ -453,7 +446,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   packaging: "",
                   price: 1,
                   salePrice: null,
-                  stockQuantity: 0,
                   imageUrl: "",
                   isActive: true,
                 })}
@@ -511,7 +503,6 @@ function toFormValues(product: SerializedProduct): ProductFormValues {
       packaging: getVariantAttribute(variant.attributes, "packaging"),
       price: variant.price,
       salePrice: variant.salePrice,
-      stockQuantity: variant.stockQuantity,
       imageUrl: variant.imageUrl ?? "",
       isActive: variant.isActive,
     })),

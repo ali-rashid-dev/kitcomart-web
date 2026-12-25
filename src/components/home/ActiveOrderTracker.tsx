@@ -2,25 +2,29 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Clock, PackageCheck, ShoppingBag, Truck } from "lucide-react";
+import { CheckCircle2, ChevronRight, Clock, PackageCheck, RotateCcw, ShoppingBag, Truck } from "lucide-react";
 import { ordersStore, useOrdersState } from "@/lib/orders/store";
 import {
-  DELIVERY_TIMEFRAME,
   formatDeliveryDeadline,
   LIFECYCLE,
   STATUS_LABEL,
   STATUS_HINT,
+  isRollingDeliverySlot,
   type OrderStatus,
 } from "@/lib/orders/types";
 import { cn } from "@/lib/utils";
 
 const STATUS_ICONS: Record<OrderStatus, typeof PackageCheck> = {
   placed: ShoppingBag,
+  packing: PackageCheck,
+  verifying: Clock,
   confirmed: CheckCircle2,
   packed: PackageCheck,
   out_for_delivery: Truck,
   delivered: CheckCircle2,
   cancelled: ShoppingBag,
+  returned: RotateCcw,
+  received_by_seller: CheckCircle2,
 };
 
 export function ActiveOrderTracker() {
@@ -33,7 +37,7 @@ export function ActiveOrderTracker() {
   if (loading || !orders) return null;
 
   const activeOrder = orders.find(
-    (o) => o.status !== "delivered" && o.status !== "cancelled"
+    (o) => !["delivered", "cancelled", "received_by_seller"].includes(o.status)
   );
 
   if (!activeOrder) return null;
@@ -116,9 +120,9 @@ export function ActiveOrderTracker() {
         <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
           <span className="flex items-center gap-1">
             <Clock className="size-3.5 text-primary" />
-            {activeOrder.deliverySlot === DELIVERY_TIMEFRAME.label ? "Deliver by" : "Scheduled"}{" "}
+            {isRollingDeliverySlot(activeOrder.deliverySlot) ? "Deliver by" : "Scheduled"}{" "}
             <strong className="text-foreground font-semibold">
-              {activeOrder.deliverySlot === DELIVERY_TIMEFRAME.label
+              {isRollingDeliverySlot(activeOrder.deliverySlot)
                 ? formatDeliveryDeadline(activeOrder.deliveryDate)
                 : activeOrder.deliverySlot}
             </strong>

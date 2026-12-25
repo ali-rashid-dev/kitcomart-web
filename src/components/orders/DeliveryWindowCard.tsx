@@ -1,9 +1,5 @@
 import { CalendarClock, Info } from "lucide-react";
-import {
-  DELIVERY_TIMEFRAME,
-  formatDeliveryDeadline,
-  formatDeliveryDate,
-} from "@/lib/orders/types";
+import { formatDeliveryDeadline, formatDeliveryDate, isRollingDeliverySlot } from "@/lib/orders/types";
 
 export function DeliveryWindowCard({
   deliveryDate,
@@ -14,7 +10,7 @@ export function DeliveryWindowCard({
   deliverySlot: string;
   compact?: boolean;
 }) {
-  const isRollingDeadline = deliverySlot === DELIVERY_TIMEFRAME.label;
+  const isRollingDeadline = isRollingDeliverySlot(deliverySlot);
 
   return (
     <div className="rounded-2xl border border-secondary/25 bg-secondary/5 p-5">
@@ -35,7 +31,7 @@ export function DeliveryWindowCard({
             <p className="mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
               <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
               {isRollingDeadline
-                ? "Your order is due within 24 hours of placement."
+                ? `Our delivery target is ${deliverySlot.toLowerCase()}.`
                 : "This order was scheduled for the delivery window shown above."}
             </p>
           )}

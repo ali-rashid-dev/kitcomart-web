@@ -5,7 +5,6 @@ import {
   calculateDeliveryFee,
   calculatePlatformFee,
   calculateOrderTotals,
-  getNextDeliveryTier,
   filterOrderableCartItems,
 } from "../lib/orders/eligibility";
 import {
@@ -16,11 +15,11 @@ import {
 } from "../validations/order";
 
 describe("Order Module Service & Utilities", () => {
-  it("only treats active variants with sufficient independent stock as orderable", () => {
+  it("only treats active variants as orderable", () => {
     const items = [
-      { quantity: 2, product: { enabled: true, variantsEnabled: true }, variant: { isActive: true, stockQuantity: 2 } },
-      { quantity: 3, product: { enabled: true, variantsEnabled: true }, variant: { isActive: true, stockQuantity: 2 } },
-      { quantity: 1, product: { enabled: true, variantsEnabled: true }, variant: { isActive: false, stockQuantity: 10 } },
+      { quantity: 2, product: { enabled: true, variantsEnabled: true }, variant: { isActive: true } },
+      { quantity: 3, product: { enabled: true, variantsEnabled: true }, variant: { isActive: true } },
+      { quantity: 1, product: { enabled: true, variantsEnabled: true }, variant: { isActive: false } },
       { quantity: 1, product: { enabled: true, variantsEnabled: false }, variant: null },
     ];
     const orderable = filterOrderableCartItems(items);
@@ -30,11 +29,15 @@ describe("Order Module Service & Utilities", () => {
     assert.equal(orderable[1]?.quantity, 1);
   });
 
-  it("sets delivery deadline exactly 24 hours after order placement", () => {
+  it("sets delivery deadline from the configured target", () => {
     const placedAt = new Date("2026-08-19T14:00:00.000Z");
     const deadline = getDeliveryDeadline(placedAt);
 
-    assert.equal(deadline.toISOString(), "2026-08-20T14:00:00.000Z");
+    assert.equal(deadline.toISOString(), "2026-08-19T14:20:00.000Z");
+    assert.equal(
+      getDeliveryDeadline(placedAt, 35).toISOString(),
+      "2026-08-19T14:35:00.000Z",
+    );
   });
 
   it("trims address fields before validation and rejects whitespace-only values", () => {
@@ -117,9 +120,9 @@ describe("Order Module Service & Utilities", () => {
       timeline: [],
     };
 
-    assert.equal(canCancel({ ...baseOrder, status: "placed" }), true);
-    assert.equal(canCancel({ ...baseOrder, status: "confirmed" }), true);
-    assert.equal(canCancel({ ...baseOrder, status: "packed" }), true);
+    assert.equal(canCancel({ ...baseOrder, status: "placed" }), false);
+    assert.equal(canCancel({ ...baseOrder, status: "packing" }), false);
+    assert.equal(canCancel({ ...baseOrder, status: "packed" }), false);
     assert.equal(canCancel({ ...baseOrder, status: "out_for_delivery" }), false);
     assert.equal(canCancel({ ...baseOrder, status: "delivered" }), false);
     assert.equal(canCancel({ ...baseOrder, status: "cancelled" }), false);
@@ -206,48 +209,24 @@ describe("Order Module Service & Utilities", () => {
     assert.equal(getAdminOrdersSchema.safeParse(invalidDate).success, false);
   });
 
-  it("correctly calculates tiered delivery fee and platform fee", () => {
-    // Tier 1: 0 - 999 -> Delivery Rs 100, Platform Rs 20
-    assert.equal(calculateDeliveryFee(500), 100);
+  it("calculates configured delivery and service fees independent of subtotal", () => {
+    assert.equal(calculateDeliveryFee(500), 40);
     assert.equal(calculatePlatformFee(500), 20);
     assert.deepEqual(calculateOrderTotals(500), {
       subtotal: 500,
-      deliveryFee: 100,
-      platformFee: 20,
-      total: 620,
-    });
-
-    // Tier 2: 1000 - 1999 -> Delivery Rs 70, Platform Rs 20
-    assert.equal(calculateDeliveryFee(1500), 70);
-    assert.equal(calculatePlatformFee(1500), 20);
-    assert.deepEqual(calculateOrderTotals(1500), {
-      subtotal: 1500,
-      deliveryFee: 70,
-      platformFee: 20,
-      total: 1590,
-    });
-
-    // Tier 3: 2000 - 2999 -> Delivery Rs 40, Platform Rs 20
-    assert.equal(calculateDeliveryFee(2500), 40);
-    assert.equal(calculatePlatformFee(2500), 20);
-    assert.deepEqual(calculateOrderTotals(2500), {
-      subtotal: 2500,
       deliveryFee: 40,
       platformFee: 20,
-      total: 2560,
+      total: 560,
     });
 
-    // Tier 4: 3000+ -> Free delivery, Platform Rs 20
-    assert.equal(calculateDeliveryFee(3500), 0);
-    assert.equal(calculatePlatformFee(3500), 20);
-    assert.deepEqual(calculateOrderTotals(3500), {
-      subtotal: 3500,
-      deliveryFee: 0,
-      platformFee: 20,
-      total: 3520,
+    assert.deepEqual(calculateOrderTotals(1500, { deliveryFee: 75, serviceCharge: 30 }), {
+      subtotal: 1500,
+      deliveryFee: 75,
+      platformFee: 30,
+      total: 1605,
     });
 
-    // Subtotal = 0 -> Delivery Rs 0, Platform Rs 0
+    // Fees only apply to non-empty orders.
     assert.equal(calculateDeliveryFee(0), 0);
     assert.equal(calculatePlatformFee(0), 0);
     assert.deepEqual(calculateOrderTotals(0), {
@@ -258,33 +237,4 @@ describe("Order Module Service & Utilities", () => {
     });
   });
 
-  it("calculates next delivery tier thresholds correctly", () => {
-    assert.deepEqual(getNextDeliveryTier(500), {
-      nextThreshold: 1000,
-      amountNeeded: 500,
-      isFree: false,
-      nextFee: 70,
-    });
-
-    assert.deepEqual(getNextDeliveryTier(1500), {
-      nextThreshold: 2000,
-      amountNeeded: 500,
-      isFree: false,
-      nextFee: 40,
-    });
-
-    assert.deepEqual(getNextDeliveryTier(2500), {
-      nextThreshold: 3000,
-      amountNeeded: 500,
-      isFree: true,
-      nextFee: 0,
-    });
-
-    assert.deepEqual(getNextDeliveryTier(3500), {
-      nextThreshold: 3000,
-      amountNeeded: 0,
-      isFree: true,
-      nextFee: 0,
-    });
-  });
 });

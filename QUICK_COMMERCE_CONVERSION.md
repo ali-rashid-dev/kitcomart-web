@@ -139,7 +139,7 @@ Add `Inventory` or `FulfillmentInventory`:
 
 Keep an inventory audit model for quantity changes, reason, actor, source, and timestamp.
 
-The current variant `stockQuantity` can remain as a temporary compatibility field during migration, but quick-commerce operations should read and reserve location-specific stock.
+Quick-commerce operations should use location-specific inventory and availability data rather than a single compatibility stock field.
 
 ### Cart reservation
 

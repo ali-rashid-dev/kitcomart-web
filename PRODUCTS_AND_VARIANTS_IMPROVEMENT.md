@@ -206,7 +206,7 @@ Keep SKU, price, sale price, active state, and option identity. Consider:
 - Unit quantity and unit code for comparison pricing
 - Barcode/GTIN
 - Multiple variant media through a relation if one image becomes limiting
-- Inventory movement records rather than treating `stockQuantity` as an unexplained number
+- Inventory movement records with a dedicated inventory model
 - `archivedAt` or an explicit lifecycle status if inactive and retired options need different meanings
 
 ### Inventory

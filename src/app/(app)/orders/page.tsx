@@ -24,7 +24,7 @@ function TableSkeleton({ rows = 3 }: { rows?: number }) {
 }
 
 export default function OrdersPage() {
-  const { orders, loading, error, pendingIds, retry } = useOrdersState();
+  const { orders, loading, error, retry } = useOrdersState();
 
   useEffect(() => {
     void ordersStore.load();
@@ -40,8 +40,7 @@ export default function OrdersPage() {
           <div>
             <h1 className="font-display text-3xl text-foreground sm:text-4xl">Your orders</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Review order status, delivery details, and past purchases. New orders are due within
-              24 hours; older orders may have a scheduled delivery slot.
+              Review order status, delivery details, and past purchases.               New orders target delivery within 20 minutes. Our rider will call to confirm your packed items.
             </p>
           </div>
           <Link
@@ -93,9 +92,7 @@ export default function OrdersPage() {
           </div>
         ) : (
           <ul aria-label="Your orders" className="space-y-3">
-            {orders.map((order) => (
-              <OrderCard key={order.id} order={order} busy={pendingIds.includes(order.id)} />
-            ))}
+            {orders.map((order) => <OrderCard key={order.id} order={order} />)}
           </ul>
         )}
       </section>

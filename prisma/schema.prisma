@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -9,30 +8,70 @@ datasource db {
 }
 
 enum Role {
-  USER
+  CUSTOMER
   ADMIN
+  SELLER
+  RIDER
+}
+
+enum ProductSubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 model User {
-  id            String         @id
-  name          String
-  email         String         @unique
-  emailVerified Boolean
-  image         String?
-  role          Role           @default(USER)
-  banned        Boolean        @default(false)
-  banReason     String?
-  bannedAt      DateTime?
-  createdAt     DateTime
-  updatedAt     DateTime
-  accounts      Account[]
-  sessions      Session[]
-  profile       UserProfile?
-  cart          Cart?
-  orders        Order[]
-  notifications Notification[]
+  id                         String              @id
+  name                       String
+  email                      String              @unique
+  emailVerified              Boolean
+  image                      String?
+  role                       Role                @default(CUSTOMER)
+  banned                     Boolean             @default(false)
+  banReason                  String?
+  bannedAt                   DateTime?
+  createdAt                  DateTime
+  updatedAt                  DateTime
+  accounts                   Account[]
+  sessions                   Session[]
+  storeId                    String?
+  store                      Store?              @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  profile                    UserProfile?
+  cart                       Cart?
+  orders                     Order[]
+  notifications              Notification[]
+  sellerProducts             Product[]           @relation("ProductSeller")
+  productSubmissions         ProductSubmission[] @relation("ProductSubmissionSeller")
+  reviewedProductSubmissions ProductSubmission[] @relation("ProductSubmissionReviewer")
+  riderOrders                Order[]             @relation("OrderRider")
+  orderEvents                OrderEvent[]
+  riderSettlements           RiderSettlement[]
 
   @@map("user")
+}
+
+model Store {
+  id          String              @id @default(cuid())
+  name        String
+  users       User[]
+  products    Product[]
+  submissions ProductSubmission[]
+  orders      Order[]
+  settlements RiderSettlement[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@map("store")
+}
+
+model AppSettings {
+  id                    String   @id @default("default")
+  deliveryFee           Decimal  @default(40.00) @db.Decimal(10, 2)
+  serviceCharge         Decimal  @default(20.00) @db.Decimal(10, 2)
+  deliveryTargetMinutes Int      @default(20)
+  updatedAt             DateTime @updatedAt
+
+  @@map("app_settings")
 }
 
 model UserProfile {
@@ -62,8 +101,8 @@ model Session {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("session")
   @@index([userId])
+  @@map("session")
 }
 
 model Account {
@@ -82,8 +121,8 @@ model Account {
   updatedAt             DateTime
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("account")
   @@index([userId])
+  @@map("account")
 }
 
 model Verification {
@@ -94,10 +133,9 @@ model Verification {
   createdAt  DateTime?
   updatedAt  DateTime?
 
-  @@map("verification")
   @@index([identifier])
+  @@map("verification")
 }
-
 
 model Category {
   id        String   @id @default(cuid())
@@ -110,7 +148,7 @@ model Category {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  products  Product[]
+  products Product[]
 
   @@map("category")
 }
@@ -124,57 +162,94 @@ model Brand {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  @@map("brand")
   @@index([enabled])
+  @@map("brand")
 }
 
 model Product {
-  id          String     @id @default(cuid())
-  name        String
-  slug        String     @unique @db.Citext
-  description String?
-  price       Decimal    @db.Decimal(10, 2)
-  salePrice   Decimal?   @db.Decimal(10, 2)
-  imageUrl    String?
-  enabled     Boolean    @default(true)
-  variantsEnabled Boolean @default(false)
-  brandId     String?
-  brand       Brand?     @relation(fields: [brandId], references: [id], onDelete: SetNull)
-  categoryId  String?
-  category    Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  cartItems   CartItem[]
-  orderItems  OrderItem[]
-  variants    ProductVariant[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id              String              @id @default(cuid())
+  storeId         String              @default("store_default")
+  store           Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  sellerId        String?
+  seller          User?               @relation("ProductSeller", fields: [sellerId], references: [id], onDelete: SetNull)
+  name            String
+  slug            String              @unique @db.Citext
+  description     String?
+  price           Decimal             @db.Decimal(10, 2)
+  salePrice       Decimal?            @db.Decimal(10, 2)
+  purchasePrice   Decimal?            @db.Decimal(10, 2)
+  imageUrl        String?
+  enabled         Boolean             @default(true)
+  isPublished     Boolean             @default(true)
+  deletedAt       DateTime?
+  variantsEnabled Boolean             @default(false)
+  brandId         String?
+  brand           Brand?              @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  categoryId      String?
+  category        Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+  variants        ProductVariant[]
+  submissions     ProductSubmission[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 
-  @@map("product")
+  @@index([storeId, isPublished, enabled, deletedAt])
+  @@index([sellerId])
   @@index([brandId])
   @@index([categoryId])
   @@index([enabled])
+  @@map("product")
+}
+
+model ProductSubmission {
+  id              String                  @id @default(cuid())
+  productId       String?
+  product         Product?                @relation(fields: [productId], references: [id], onDelete: SetNull)
+  storeId         String                  @default("store_default")
+  store           Store                   @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  sellerId        String
+  seller          User                    @relation("ProductSubmissionSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  slug            String                  @db.Citext
+  status          ProductSubmissionStatus @default(PENDING)
+  payload         Json
+  rejectionReason String?
+  deletedAt       DateTime?
+  submittedAt     DateTime                @default(now())
+  reviewedAt      DateTime?
+  reviewedById    String?
+  reviewedBy      User?                   @relation("ProductSubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@index([storeId, status, submittedAt])
+  @@index([sellerId, submittedAt])
+  @@index([productId, status])
+  @@index([slug, status])
+  @@map("product_submission")
 }
 
 model ProductVariant {
-  id            String     @id @default(cuid())
+  id            String      @id @default(cuid())
   productId     String
-  product       Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku           String     @unique
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku           String      @unique
   attributes    Json
   attributesKey String
-  price         Decimal    @db.Decimal(10, 2)
-  salePrice     Decimal?   @db.Decimal(10, 2)
-  stockQuantity Int        @default(0)
+  price         Decimal     @db.Decimal(10, 2)
+  salePrice     Decimal?    @db.Decimal(10, 2)
+  purchasePrice Decimal?    @db.Decimal(10, 2)
   imageUrl      String?
-  isActive      Boolean    @default(true)
+  isActive      Boolean     @default(true)
   cartItems     CartItem[]
   orderItems    OrderItem[]
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   @@unique([id, productId])
   @@unique([productId, attributesKey])
-  @@map("product_variant")
   @@index([productId, isActive])
+  @@map("product_variant")
 }
 
 model Cart {
@@ -186,95 +261,151 @@ model Cart {
   updatedAt    DateTime   @updatedAt
   items        CartItem[]
 
-  @@map("cart")
   @@index([userId])
   @@index([sessionToken])
+  @@map("cart")
 }
 
 model CartItem {
-  id        String   @id @default(cuid())
+  id        String          @id @default(cuid())
   cartId    String
-  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cart      Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
   productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
   variantId String?
   variant   ProductVariant? @relation(fields: [variantId, productId], references: [id, productId], onDelete: Cascade)
-  quantity  Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  quantity  Int             @default(1)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@unique([cartId, productId, variantId])
-  @@map("cart_item")
   @@index([cartId])
   @@index([productId])
+  @@map("cart_item")
 }
 
 enum OrderStatus {
   PLACED
+  PACKING
   CONFIRMED
   PACKED
+  VERIFYING
   OUT_FOR_DELIVERY
   DELIVERED
   CANCELLED
+  RETURNED
+  RECEIVED_BY_SELLER
 }
 
 model Order {
-  id           String      @id @default(cuid())
-  code         String      @unique
-  userId       String
-  user         User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status       OrderStatus @default(PLACED)
-  subtotal     Decimal     @db.Decimal(10, 2)
-  deliveryFee  Decimal     @db.Decimal(10, 2) @default(0.00)
-  platformFee  Decimal     @db.Decimal(10, 2) @default(20.00)
-  total        Decimal     @db.Decimal(10, 2)
-  deliveryDate DateTime
-  deliverySlot String      @default("7:00 PM – 10:00 PM")
-  cancelReason String?
-  cancelledAt  DateTime?
+  id               String      @id @default(cuid())
+  code             String      @unique
+  userId           String
+  user             User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  storeId          String      @default("store_default")
+  store            Store       @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  riderId          String?
+  rider            User?       @relation("OrderRider", fields: [riderId], references: [id], onDelete: SetNull)
+  status           OrderStatus @default(PLACED)
+  subtotal         Decimal     @db.Decimal(10, 2)
+  deliveryFee      Decimal     @default(40.00) @db.Decimal(10, 2)
+  platformFee      Decimal     @default(20.00) @db.Decimal(10, 2)
+  total            Decimal     @db.Decimal(10, 2)
+  deliveryDate     DateTime
+  deliverySlot     String      @default("7:00 PM – 10:00 PM")
+  cancelReason     String?
+  cancelledAt      DateTime?
+  customerCalledAt DateTime?
 
   // Delivery Address Snapshot
-  fullName     String
-  phone        String
-  house        String
-  street       String
-  area         String
-  city         String
-  postal       String
-  notes        String?
+  fullName String
+  phone    String
+  house    String
+  street   String
+  area     String
+  city     String
+  postal   String
+  notes    String?
 
-  items         OrderItem[]
-  notifications Notification[]
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  items           OrderItem[]
+  events          OrderEvent[]
+  riderSettlement RiderSettlement?
+  notifications   Notification[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
-  @@map("order")
   @@index([userId])
   @@index([status])
+  @@index([storeId, status])
+  @@index([riderId, status])
+  @@map("order")
 }
 
 model OrderItem {
-  id            String   @id @default(cuid())
-  orderId       String
-  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId     String
-  product       Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
-  variantId     String?
-  variant       ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
-  name          String
-  sku           String?
+  id                String          @id @default(cuid())
+  orderId           String
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variantId         String?
+  variant           ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  name              String
+  sku               String?
   variantAttributes Json?
-  price         Decimal  @db.Decimal(10, 2)
-  originalPrice Decimal? @db.Decimal(10, 2)
-  quantity      Int
-  unit          String   @default("1 pack")
-  imageUrl      String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  price             Decimal         @db.Decimal(10, 2)
+  originalPrice     Decimal?        @db.Decimal(10, 2)
+  purchasePrice     Decimal?        @db.Decimal(10, 2)
+  quantity          Int
+  verifiedQuantity  Int?
+  keptQuantity      Int             @default(0)
+  unit              String          @default("1 pack")
+  imageUrl          String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
-  @@map("order_item")
   @@index([orderId])
   @@index([productId])
+  @@map("order_item")
+}
+
+model OrderEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorId    String
+  actor      User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  eventType  String
+  fromStatus OrderStatus?
+  toStatus   OrderStatus?
+  reason     String
+  details    Json?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("order_event")
+}
+
+model RiderSettlement {
+  id               String    @id @default(cuid())
+  orderId          String    @unique
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  riderId          String
+  rider            User      @relation(fields: [riderId], references: [id], onDelete: Restrict)
+  storeId          String
+  store            Store     @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  cashCollected    Decimal   @default(0.00) @db.Decimal(10, 2)
+  deliveryFeeKept  Decimal   @default(0.00) @db.Decimal(10, 2)
+  sellerDue        Decimal   @default(0.00) @db.Decimal(10, 2)
+  adminDue         Decimal   @default(0.00) @db.Decimal(10, 2)
+  sellerReceivedAt DateTime?
+  adminReceivedAt  DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([riderId, createdAt])
+  @@index([storeId, createdAt])
+  @@map("rider_settlement")
 }
 
 enum NotificationKind {
@@ -299,24 +430,24 @@ model Notification {
   read      Boolean          @default(false)
   createdAt DateTime         @default(now())
 
-  @@map("notification")
   @@index([userId, createdAt(sort: Desc)])
   @@index([orderId])
+  @@map("notification")
 }
 
 /// A single admin-uploaded advertising banner that replaces the homepage hero
 /// when it is enabled and the current time falls within [startDate, endDate].
 model AdBanner {
-  id          String    @id @default(cuid())
-  imageUrl    String
-  altText     String    @default("Advertisement")
-  linkUrl     String?
-  isEnabled   Boolean   @default(false)
-  startDate   DateTime
-  endDate     DateTime
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        String   @id @default(cuid())
+  imageUrl  String
+  altText   String   @default("Advertisement")
+  linkUrl   String?
+  isEnabled Boolean  @default(false)
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@map("ad_banner")
   @@index([isEnabled, startDate, endDate])
+  @@map("ad_banner")
 }

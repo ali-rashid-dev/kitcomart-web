@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useTransition, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -26,11 +26,9 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-  MoreHorizontal,
   Eye,
   RefreshCw,
   Phone,
-  ArrowRight,
   Loader2,
   Package,
   X,
@@ -40,24 +38,18 @@ import {
 import {
   getAdminOrdersAction,
   getAdminOrderStatsAction,
-  updateAdminOrderStatusAction,
 } from "@/app/(admin-plane)/admin/orders/actions";
 
-import type { Order, OrderStatus } from "@/lib/orders/types";
+import type { Order } from "@/lib/orders/types";
 import {
-  DELIVERY_TIMEFRAME,
   formatDateTime,
   formatDeliveryDeadline,
   formatDeliveryDate,
+  isRollingDeliverySlot,
 } from "@/lib/orders/types";
 import type { AdminOrderStats } from "@/repositories/order.repository";
-import { CancellationDialog } from "@/components/admin/orders/CancellationDialog";
 import {
   STATUS_CONFIG,
-  NEXT_STATUS,
-  NEXT_STATUS_LABEL,
-  DB_STATUS_MAP,
-  sanitizeOrderUpdateError,
 } from "@/components/admin/orders/admin-orders-config";
 
 export function AdminOrdersPage() {
@@ -79,10 +71,7 @@ export function AdminOrdersPage() {
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [isPending, startTransition] = useTransition();
-
   const [searchInput, setSearchInput] = useState(search);
-  const [selectedCancelOrder, setSelectedCancelOrder] = useState<Order | null>(null);
 
   useEffect(() => {
     setSearchInput(search);
@@ -155,63 +144,6 @@ export function AdminOrdersPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  async function handleUpdateOrderStatus(
-    orderId: string,
-    newStatus: OrderStatus,
-    cancelReason?: string
-  ): Promise<{ success: boolean; data?: Order; error?: any }> {
-    const dbStatus = DB_STATUS_MAP[newStatus];
-    const res = await updateAdminOrderStatusAction({
-      orderId,
-      status: dbStatus,
-      cancelReason: cancelReason || null,
-    });
-
-    if (res.success) {
-      const updatedOrder = res.data;
-
-      setOrders((prevOrders) => {
-        if (statusParam && statusParam !== "all" && statusParam.toLowerCase() !== newStatus.toLowerCase()) {
-          void loadData();
-          return prevOrders.filter((o) => o.id !== orderId);
-        }
-        return prevOrders.map((o) => (o.id === orderId ? updatedOrder : o));
-      });
-
-      const statsRes = await getAdminOrderStatsAction();
-      if (statsRes.success) {
-        setStats(statsRes.data);
-      } else {
-        toast.error(statsRes.error.message || "Failed to refresh order stats.");
-      }
-
-      return { success: true, data: updatedOrder };
-    }
-
-    return {
-      success: false,
-      error: {
-        ...res.error,
-        message: sanitizeOrderUpdateError(res.error),
-      },
-    };
-  }
-
-  function handleAdvanceStatus(order: Order) {
-    const next = NEXT_STATUS[order.status];
-    if (!next) return;
-
-    startTransition(async () => {
-      const res = await handleUpdateOrderStatus(order.id, next);
-
-      if (res.success) {
-        toast.success(`Order ${order.code} updated to ${STATUS_CONFIG[next].label}`);
-      } else {
-        toast.error(sanitizeOrderUpdateError(res.error));
-      }
-    });
-  }
 
   return (
     <div className="space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
@@ -430,9 +362,6 @@ export function AdminOrdersPage() {
               <tbody className="divide-y divide-border">
                 {orders.map((order) => {
                   const StatusIcon = STATUS_CONFIG[order.status].icon;
-                  const nextStatus = NEXT_STATUS[order.status];
-                  const nextLabel = NEXT_STATUS_LABEL[order.status];
-
                   return (
                     <tr key={order.id} className="hover:bg-muted/20 transition-colors">
                       <td className="py-3 px-4 align-top">
@@ -457,7 +386,7 @@ export function AdminOrdersPage() {
 
                       <td className="py-3 px-4 align-top">
                         <span className="font-medium text-foreground block">
-                          {order.deliverySlot === DELIVERY_TIMEFRAME.label
+                          {isRollingDeliverySlot(order.deliverySlot)
                             ? formatDeliveryDeadline(order.deliveryDate)
                             : formatDeliveryDate(order.deliveryDate)}
                         </span>
@@ -513,47 +442,15 @@ export function AdminOrdersPage() {
                         </Badge>
                       </td>
 
-                      <td className="py-3 px-4 align-top text-right space-x-1">
-                        {nextStatus && nextLabel && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleAdvanceStatus(order)}
-                            disabled={isPending}
-                            className="h-8 text-[11px] gap-1 px-2 py-0 border-primary/30 text-primary hover:bg-primary/10"
-                          >
-                            <span>{nextLabel}</span>
-                            <ArrowRight className="h-3 w-3" />
-                          </Button>
-                        )}
-
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            }
-                          />
-                          <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuGroup>
-                              <DropdownMenuLabel>Order Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => router.push(`/admin/orders/${order.id}`)}>
-                                <Eye className="h-4 w-4 mr-2" /> View Details
-                              </DropdownMenuItem>
-
-                              {order.status !== "delivered" && order.status !== "cancelled" && (
-                                <DropdownMenuItem
-                                  onClick={() => setSelectedCancelOrder(order)}
-                                  className="text-destructive focus:text-destructive"
-                                >
-                                  <XCircle className="h-4 w-4 mr-2" /> Cancel Order
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuGroup>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <td className="py-3 px-4 align-top text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => router.push(`/admin/orders/${order.id}`)}
+                          className="gap-1.5"
+                        >
+                          <Eye className="h-4 w-4" /> Details
+                        </Button>
                       </td>
                     </tr>
                   );
@@ -598,28 +495,6 @@ export function AdminOrdersPage() {
           </div>
         )}
       </div>
-
-
-
-      <CancellationDialog
-        open={Boolean(selectedCancelOrder)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedCancelOrder(null);
-        }}
-        onConfirm={(reason) => {
-          if (!selectedCancelOrder) return;
-          startTransition(async () => {
-            const res = await handleUpdateOrderStatus(selectedCancelOrder.id, "cancelled", reason);
-            if (res.success) {
-              toast.success(`Order ${selectedCancelOrder.code} cancelled`);
-            } else {
-              toast.error(sanitizeOrderUpdateError(res.error));
-            }
-            setSelectedCancelOrder(null);
-          });
-        }}
-        isPending={isPending}
-      />
     </div>
   );
 }

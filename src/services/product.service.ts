@@ -17,6 +17,7 @@ import {
   toggleProductStatus as dbToggleProduct,
   getAdminProductStats as dbGetAdminProductStats,
   type ProductWithBrandAndCategory,
+  type CustomerProductWithBrandAndCategory,
   type CustomerProductQuery,
 } from "@/repositories/product.repository";
 import {
@@ -65,15 +66,15 @@ export type PaginatedProducts = {
 // ──────────────────────────────────────────────────────────
 //  Customer Queries
 // ──────────────────────────────────────────────────────────
-export async function getCustomerProducts(params?: CustomerProductQuery): Promise<ProductWithBrandAndCategory[]> {
+export async function getCustomerProducts(params?: CustomerProductQuery): Promise<CustomerProductWithBrandAndCategory[]> {
   return listCustomerProducts(params);
 }
 
-export async function getCustomerProductById(id: string): Promise<ProductWithBrandAndCategory | null> {
+export async function getCustomerProductById(id: string): Promise<CustomerProductWithBrandAndCategory | null> {
   return findCustomerProductById(id);
 }
 
-export async function getCustomerProductBySlug(slug: string): Promise<ProductWithBrandAndCategory | null> {
+export async function getCustomerProductBySlug(slug: string): Promise<CustomerProductWithBrandAndCategory | null> {
   return findCustomerProductBySlug(slug);
 }
 

@@ -12,7 +12,7 @@ export async function getOptionalCustomer(headers: Headers): Promise<ApiCustomer
   if (!userId) return null;
 
   const access = await getCustomerApiAccessRepository(userId);
-  if (!access || access.banned || access.role !== "USER") {
+  if (!access || access.banned || access.role !== "CUSTOMER") {
     throw new ApiError(403, "FORBIDDEN", "This account cannot access customer resources.");
   }
 

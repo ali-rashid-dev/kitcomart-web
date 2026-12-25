@@ -35,6 +35,19 @@ function formatMemberSince(value: Date) {
   return new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(new Date(value));
 }
 
+function getProfileTier(role: string) {
+  switch (role) {
+    case "ADMIN":
+      return "Administrator";
+    case "SELLER":
+      return "Seller";
+    case "RIDER":
+      return "Rider";
+    default:
+      return "Verified Customer";
+  }
+}
+
 export default function ProfilePage() {
   const [form, setForm] = useState<ProfileForm>(initialProfileForm);
   const [savedForm, setSavedForm] = useState<ProfileForm>(initialProfileForm);
@@ -67,7 +80,7 @@ export default function ProfilePage() {
           email: result.data.email,
           avatarUrl: result.data.image ?? undefined,
           memberSince: formatMemberSince(result.data.memberSince),
-          tier: result.data.role === "ADMIN" ? "Administrator" : "Verified Customer",
+          tier: getProfileTier(result.data.role),
         });
         setAccountStatus({
           emailVerified: result.data.emailVerified,
@@ -132,7 +145,7 @@ export default function ProfilePage() {
           email: result.data.email,
           avatarUrl: result.data.image ?? undefined,
           memberSince: formatMemberSince(result.data.memberSince),
-          tier: result.data.role === "ADMIN" ? "Administrator" : "Verified Customer",
+          tier: getProfileTier(result.data.role),
         });
         setAccountStatus({
           emailVerified: result.data.emailVerified,

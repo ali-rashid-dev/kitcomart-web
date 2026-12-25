@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const customerQuerySchema = z.object({
   search: z.string().optional().default(""),
-  role: z.enum(["ALL", "USER", "ADMIN"]).optional().default("ALL"),
+  role: z.enum(["ALL", "CUSTOMER", "ADMIN", "SELLER", "RIDER"]).optional().default("ALL"),
   status: z.enum(["ALL", "ACTIVE", "BANNED"]).optional().default("ALL"),
   sortBy: z
     .enum(["createdAt", "name", "totalSpent", "ordersCount"])
@@ -19,7 +19,7 @@ export const updateCustomerSchema = z.object({
   id: z.string().min(1, "Customer ID is required"),
   name: z.string().min(2, "Name must be at least 2 characters").max(100, "Name is too long"),
   email: z.string().email("Invalid email address"),
-  role: z.enum(["USER", "ADMIN"]),
+  role: z.enum(["CUSTOMER", "ADMIN", "SELLER", "RIDER"]),
   phone: z.string().nullable().optional(),
   houseNo: z.string().nullable().optional(),
   street: z.string().nullable().optional(),

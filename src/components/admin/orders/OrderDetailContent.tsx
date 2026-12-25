@@ -4,8 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useTransition } from "react";
 import {
-  AlertTriangle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
@@ -15,7 +15,6 @@ import {
   Package,
   Phone,
   Printer,
-  RefreshCw,
   User,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -24,44 +23,44 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Order, OrderStatus } from "@/lib/orders/types";
 import {
-  DELIVERY_TIMEFRAME,
   formatDateTime,
   formatDeliveryDeadline,
   formatDeliveryDate,
+  isRollingDeliverySlot,
 } from "@/lib/orders/types";
 import {
   STATUS_CONFIG,
-  DB_STATUS_MAP,
-  sanitizeOrderUpdateError,
 } from "./admin-orders-config";
 import {
+  assignOrderRiderAction,
   getAdminOrderDetailAction,
-  updateAdminOrderStatusAction,
+  getAssignableRidersAction,
 } from "@/app/(admin-plane)/admin/orders/actions";
 
 export function OrderDetailContent({ orderId }: { orderId: string }) {
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const [selectedStatus, setSelectedStatus] = useState<OrderStatus>("placed");
-  const [cancelReasonInput, setCancelReasonInput] = useState("");
-  const [showCancelPrompt, setShowCancelPrompt] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
   const [showPrintSlip, setShowPrintSlip] = useState(false);
+  const [riders, setRiders] = useState<Array<{ id: string; name: string; email: string }>>([]);
+  const [selectedRiderId, setSelectedRiderId] = useState("");
+  const [isAssigning, startAssigning] = useTransition();
 
   const fetchOrder = useCallback(async () => {
     setLoading(true);
-    const res = await getAdminOrderDetailAction(orderId);
+    const [res, ridersRes] = await Promise.all([
+      getAdminOrderDetailAction(orderId),
+      getAssignableRidersAction(),
+    ]);
     if (res.success) {
       setOrder(res.data);
-      setSelectedStatus(res.data.status);
-      setCancelReasonInput(res.data.cancelReason || "");
-      setShowCancelPrompt(res.data.status === "cancelled");
+      setSelectedRiderId(res.data.riderId ?? "");
     } else {
       toast.error(res.error.message);
       router.push("/admin/orders");
     }
+    if (ridersRes.success) setRiders(ridersRes.data);
+    else toast.error(ridersRes.error.message);
     setLoading(false);
   }, [orderId, router]);
 
@@ -69,33 +68,17 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
     fetchOrder();
   }, [fetchOrder]);
 
-  async function handleStatusSave() {
-    if (!order) return;
-    if (selectedStatus === "cancelled" && !cancelReasonInput.trim()) {
-      toast.error("Please enter a cancellation reason.");
-      return;
-    }
-
-    setIsUpdating(true);
-    try {
-      const dbStatus = DB_STATUS_MAP[selectedStatus];
-      const res = await updateAdminOrderStatusAction({
-        orderId: order.id,
-        status: dbStatus,
-        cancelReason: selectedStatus === "cancelled" ? cancelReasonInput.trim() : null,
-      });
-
-      if (res.success) {
-        setOrder(res.data);
-        toast.success(`Order ${order.code} updated to ${STATUS_CONFIG[selectedStatus].label}`);
-      } else {
-        toast.error(sanitizeOrderUpdateError(res.error));
+  function assignRider() {
+    if (!order || !selectedRiderId) return;
+    startAssigning(async () => {
+      const result = await assignOrderRiderAction({ orderId: order.id, riderId: selectedRiderId });
+      if (!result.success) {
+        toast.error(result.error.message);
+        return;
       }
-    } catch {
-      toast.error("Failed to update order status.");
-    } finally {
-      setIsUpdating(false);
-    }
+      toast.success("Rider assigned to the order.");
+      await fetchOrder();
+    });
   }
 
   if (loading || !order) {
@@ -173,63 +156,42 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
         </div>
       </div>
 
-      {/* Lifecycle Status Card */}
-      <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <RefreshCw className="h-4 w-4 text-primary" /> Update Order Lifecycle Status
-            </h4>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Advance the order through processing or cancel if necessary.
-            </p>
-          </div>
+      <p className="rounded-xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+        Order workflow updates are limited to the seller and assigned rider.
+      </p>
 
-          <div className="flex items-center gap-2">
+      {order.status === "packed" && (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h4 className="text-sm font-semibold">Assign a rider</h4>
+          <p className="mt-1 text-xs text-muted-foreground">Only active rider accounts can receive packed orders.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <select
-              value={selectedStatus}
-              onChange={(e) => {
-                const next = e.target.value as OrderStatus;
-                setSelectedStatus(next);
-                setShowCancelPrompt(next === "cancelled");
-              }}
-              className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              aria-label="Assigned rider"
+              value={selectedRiderId}
+              onChange={(event) => setSelectedRiderId(event.target.value)}
+              className="h-10 min-w-64 rounded-md border border-input bg-background px-3 text-sm"
             >
-              <option value="placed">Placed</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="packed">Packed</option>
-              <option value="out_for_delivery">Out for Delivery</option>
-              <option value="delivered">Delivered</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="">Select a rider</option>
+              {riders.map((rider) => (
+                <option key={rider.id} value={rider.id}>{rider.name} ({rider.email})</option>
+              ))}
             </select>
-
             <Button
               size="sm"
-              onClick={handleStatusSave}
-              disabled={isUpdating || selectedStatus === order.status}
-              className="gap-1.5"
+              onClick={assignRider}
+              disabled={isAssigning || !selectedRiderId || selectedRiderId === order.riderId}
             >
-              {isUpdating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Update Status
+              {isAssigning && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {order.riderId ? "Change rider" : "Assign rider"}
             </Button>
           </div>
-        </div>
-
-        {showCancelPrompt && (
-          <div className="space-y-2 pt-2 border-t border-border">
-            <label className="text-xs font-medium text-destructive flex items-center gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5" /> Cancellation Reason
-            </label>
-            <textarea
-              rows={2}
-              value={cancelReasonInput}
-              onChange={(e) => setCancelReasonInput(e.target.value)}
-              placeholder="Enter reason for order cancellation..."
-              className="w-full rounded-md border border-destructive/40 bg-background p-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-destructive"
-            />
-          </div>
-        )}
-      </div>
+        </section>
+      )}
+      {order.riderId && order.status !== "packed" && (
+        <p className="rounded-xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+          This order has been assigned to a rider.
+        </p>
+      )}
 
       {/* Customer & Shipping Info Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -263,7 +225,7 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
             <div className="pt-2 flex items-center gap-2 text-primary font-medium text-xs">
               <Calendar className="h-3.5 w-3.5" />
               <span>
-                {order.deliverySlot === DELIVERY_TIMEFRAME.label
+                {isRollingDeliverySlot(order.deliverySlot)
                   ? `Deliver by ${formatDeliveryDeadline(order.deliveryDate)}`
                   : `${formatDeliveryDate(order.deliveryDate)} (${order.deliverySlot})`}
               </span>
@@ -410,7 +372,7 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
               <div>
                 <p className="font-bold text-gray-700 uppercase">Delivery Deadline & Address</p>
                 <p>
-                  {order.deliverySlot === DELIVERY_TIMEFRAME.label
+                  {isRollingDeliverySlot(order.deliverySlot)
                     ? `Deliver by ${formatDeliveryDeadline(order.deliveryDate)}`
                     : `${formatDeliveryDate(order.deliveryDate)} (${order.deliverySlot})`}
                 </p>

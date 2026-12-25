@@ -5,7 +5,6 @@ import type { Order } from "./types";
 import {
   getOrdersAction,
   getOrderByIdAction,
-  cancelOrderAction,
   reorderAction,
 } from "@/app/(app)/orders/actions";
 import { cartStore } from "@/lib/cart/store";
@@ -114,39 +113,6 @@ export const ordersStore = {
         loading: false,
         orders: prev.orders ?? [],
         error: res.error.message,
-      }));
-    }
-  },
-
-  async cancel(orderId: string, reason: string): Promise<boolean> {
-    updateState((prev) => ({
-      ...prev,
-      pendingIds: [...prev.pendingIds, orderId],
-    }));
-
-    try {
-      const res = await cancelOrderAction(orderId, reason);
-
-      if (res.success) {
-        updateState((prev) => {
-          const nextById = { ...prev.byId, [res.data.id]: res.data, [res.data.code]: res.data };
-
-          return {
-            ...prev,
-            orders: prev.orders ? prev.orders.map((o) => (o.id === orderId ? res.data : o)) : prev.orders,
-            byId: nextById,
-          };
-        });
-        return true;
-      } else {
-        return false;
-      }
-    } catch {
-      return false;
-    } finally {
-      updateState((prev) => ({
-        ...prev,
-        pendingIds: prev.pendingIds.filter((id) => id !== orderId),
       }));
     }
   },

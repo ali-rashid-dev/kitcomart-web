@@ -27,28 +27,27 @@ export function ProductPurchaseExperience({ product }: { product: CustomerProduc
     : [];
   const attributeNames = [...new Set(availableVariants.flatMap((variant) => Object.keys(variant.attributes)))];
   const [selection, setSelection] = useState<Record<string, string>>(() => {
-    const first = availableVariants.find((variant) => variant.stockQuantity > 0) ?? availableVariants[0];
+    const first = availableVariants[0];
     return first?.attributes ?? {};
   });
   const selected = availableVariants.find((variant) =>
     attributeNames.every((name) => selection[name] === undefined || variant.attributes[name] === selection[name])
   );
-  const selectedVariant = selected ?? availableVariants.find((variant) => variant.stockQuantity > 0) ?? availableVariants[0];
+  const selectedVariant = selected ?? availableVariants[0];
   const variantId = product.variantsEnabled ? selectedVariant?.id : undefined;
   const cartLine = lines.find((line) => line.productId === product.id && line.variantId === (variantId ?? null));
   const inCart = cartLine?.quantity ?? 0;
   const [quantity, setQuantity] = useState(1);
   const price = selectedVariant?.price ?? product.price;
   const effectivePrice = selectedVariant?.effectivePrice ?? product.effectivePrice;
-  const soldOut = !product.enabled || (product.variantsEnabled && (!selectedVariant || selectedVariant.stockQuantity < 1));
-  const purchaseQuantity = Math.min(quantity, selectedVariant?.stockQuantity ?? 99, 99);
+  const soldOut = !product.enabled || (product.variantsEnabled && !selectedVariant);
+  const purchaseQuantity = Math.min(quantity, 99);
 
   function selectAttribute(key: string, value: string) {
     const nextSelection = { ...selection, [key]: value };
     const matches = getMatchingVariants(availableVariants, nextSelection);
     if (matches.length) {
-      const inStock = matches.find((variant) => variant.stockQuantity > 0);
-      setSelection(inStock?.attributes ?? matches[0]!.attributes);
+      setSelection(matches[0]!.attributes);
     }
   }
 
@@ -79,7 +78,7 @@ export function ProductPurchaseExperience({ product }: { product: CustomerProduc
                 {options.map((value) => {
                   const matches = getMatchingVariants(availableVariants, selection, name)
                     .filter((variant) => variant.attributes[name] === value);
-                  const disabled = matches.length === 0 || matches.every((variant) => variant.stockQuantity < 1);
+                  const disabled = matches.length === 0;
                   const active = selection[name] === value;
                   return (
                     <button
@@ -90,7 +89,7 @@ export function ProductPurchaseExperience({ product }: { product: CustomerProduc
                       onClick={() => selectAttribute(name, value)}
                       className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/50"} disabled:cursor-not-allowed disabled:opacity-45`}
                     >
-                      {value}{disabled && <span className="ml-1 text-xs">· Out of stock</span>}
+                      {value}{disabled && <span className="ml-1 text-xs">· Unavailable</span>}
                     </button>
                   );
                 })}
@@ -106,7 +105,7 @@ export function ProductPurchaseExperience({ product }: { product: CustomerProduc
         </div>
         <p aria-live="polite" className={`mt-3 text-sm font-semibold ${soldOut ? "text-destructive" : "text-success-text"}`}>
           <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-current" />
-          {soldOut ? "Out of stock" : selectedVariant ? `${selectedVariant.stockQuantity} available` : "In stock"}
+          {soldOut ? "Unavailable" : "In stock"}
         </p>
         {selectedVariant && (
           <p className="mt-1 text-xs text-muted-foreground">
@@ -124,7 +123,7 @@ export function ProductPurchaseExperience({ product }: { product: CustomerProduc
               <QuantitySelector
                 value={inCart}
                 onChange={(next) => void cartStore.updateQuantity(product.id, next, variantId)}
-                max={selectedVariant?.stockQuantity ?? 99}
+                max={99}
                 label={product.name}
               />
               <p className="text-sm font-semibold text-success-text">In your basket</p>
@@ -132,7 +131,7 @@ export function ProductPurchaseExperience({ product }: { product: CustomerProduc
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <QuantitySelector value={purchaseQuantity} onChange={setQuantity} disabled={soldOut} max={selectedVariant?.stockQuantity ?? 99} label={product.name} />
+              <QuantitySelector value={purchaseQuantity} onChange={setQuantity} disabled={soldOut} max={99} label={product.name} />
               <div className="flex min-w-[12rem] flex-1">
                 <AddToCartButton
                   label={product.name}

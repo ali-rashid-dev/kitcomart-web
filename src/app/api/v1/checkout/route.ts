@@ -2,7 +2,6 @@ import { requireCustomer } from "@/lib/api/auth";
 import { ApiError, runApiRequest } from "@/lib/api/http";
 import {
   EmptyCartError,
-  InsufficientStockError,
   placeOrder,
 } from "@/services/order.service";
 import { placeOrderSchema } from "@/validations/order";
@@ -36,9 +35,6 @@ export async function POST(request: Request) {
     } catch (error) {
       if (error instanceof EmptyCartError) {
         throw new ApiError(409, "EMPTY_CART", error.message);
-      }
-      if (error instanceof InsufficientStockError) {
-        throw new ApiError(409, "INSUFFICIENT_STOCK", error.message);
       }
       throw error;
     }

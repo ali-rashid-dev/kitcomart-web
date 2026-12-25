@@ -16,7 +16,13 @@ import {
   type AddToCartInput,
   type UpdateCartQuantityInput,
 } from "@/validations/cart";
-import { calculateDeliveryFee, calculatePlatformFee } from "@/lib/orders/eligibility";
+import {
+  calculateDeliveryFee,
+  calculatePlatformFee,
+  DEFAULT_DELIVERY_FEE,
+  DEFAULT_SERVICE_CHARGE,
+} from "@/lib/orders/eligibility";
+import { getAppSettings } from "@/repositories/app-settings.repository";
 
 export class ProductNotFoundError extends Error {
   constructor(public productId: string) {
@@ -85,7 +91,13 @@ export interface CartDetails {
   totals: CartTotals;
 }
 
-export function calculateCartTotals(lines: CartLineItem[]): CartTotals {
+export function calculateCartTotals(
+  lines: CartLineItem[],
+  fees: { deliveryFee: number; serviceCharge: number } = {
+    deliveryFee: DEFAULT_DELIVERY_FEE,
+    serviceCharge: DEFAULT_SERVICE_CHARGE,
+  },
+): CartTotals {
   let subtotal = 0;
   let originalSubtotal = 0;
   let itemCount = 0;
@@ -106,9 +118,9 @@ export function calculateCartTotals(lines: CartLineItem[]): CartTotals {
     ? Math.round((discountAmount / originalSubtotal) * 100)
     : 0;
 
-  const deliveryFee = calculateDeliveryFee(subtotal);
-  const platformFee = calculatePlatformFee(subtotal);
-  const tax = 0; // Tax can be expanded if needed
+  const deliveryFee = calculateDeliveryFee(subtotal, fees.deliveryFee);
+  const platformFee = calculatePlatformFee(subtotal, fees.serviceCharge);
+  const tax = 0;
   const total = Math.round((subtotal + deliveryFee + platformFee + tax) * 100) / 100;
 
   return {
@@ -124,7 +136,10 @@ export function calculateCartTotals(lines: CartLineItem[]): CartTotals {
   };
 }
 
-function mapCartToDetails(cart: CartWithItems): CartDetails {
+function mapCartToDetails(
+  cart: CartWithItems,
+  fees: { deliveryFee: number; serviceCharge: number },
+): CartDetails {
   const lines: CartLineItem[] = cart.items.map((item) => {
     const priceNum = Number(item.variant?.price ?? item.product.price);
     const variantSale = item.variant?.salePrice;
@@ -137,8 +152,11 @@ function mapCartToDetails(cart: CartWithItems): CartDetails {
     const lineTotal = Math.round(effectivePrice * item.quantity * 100) / 100;
     const originalTotal = Math.round(priceNum * item.quantity * 100) / 100;
     const isProductEnabled =
-      item.product.enabled && (!item.product.brand || item.product.brand.enabled) &&
-      (!item.product.variantsEnabled || Boolean(item.variant?.isActive && item.variant.stockQuantity > 0));
+      item.product.enabled &&
+      item.product.isPublished &&
+      item.product.deletedAt === null &&
+      (!item.product.brand || item.product.brand.enabled) &&
+      (!item.product.variantsEnabled || Boolean(item.variant?.isActive));
     const attributes = item.variant?.attributes && typeof item.variant.attributes === "object" && !Array.isArray(item.variant.attributes)
       ? Object.fromEntries(Object.entries(item.variant.attributes).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
       : {};
@@ -160,7 +178,7 @@ function mapCartToDetails(cart: CartWithItems): CartDetails {
       quantity: item.quantity,
       unit: attributeLabel || (item.product.category?.name ? `1 ${item.product.category.name.toLowerCase()}` : "1 pack"),
       image: item.variant?.imageUrl || item.product.imageUrl || "🛒",
-      maxQuantity: item.variant ? Math.min(99, item.variant.stockQuantity) : 99,
+      maxQuantity: 99,
       total: lineTotal,
       enabled: isProductEnabled,
     };
@@ -168,7 +186,7 @@ function mapCartToDetails(cart: CartWithItems): CartDetails {
 
   // Filter out products that are disabled or whose brands are disabled from active calculations
   const activeLines = lines.filter((line) => line.enabled);
-  const totals = calculateCartTotals(activeLines);
+  const totals = calculateCartTotals(activeLines, fees);
 
   return {
     id: cart.id,
@@ -196,8 +214,15 @@ export async function getCartDetails(identifier: {
   userId?: string;
   sessionToken?: string;
 }): Promise<CartDetails> {
-  const cart = await getOrCreateCart(identifier);
-  return mapCartToDetails(cart);
+  const [cart, settings] = await Promise.all([
+    getOrCreateCart(identifier),
+    getAppSettings(),
+  ]);
+  if (!settings) throw new Error("Default app settings are missing.");
+  return mapCartToDetails(cart, {
+    deliveryFee: Number(settings.deliveryFee),
+    serviceCharge: Number(settings.serviceCharge),
+  });
 }
 
 export async function addItemToCart(
@@ -221,9 +246,6 @@ export async function addItemToCart(
     if (!variant || !variant.isActive) {
       throw new VariantUnavailableError("Select an active product option.");
     }
-    if (variant.stockQuantity < 1) {
-      throw new VariantUnavailableError("This option is out of stock.");
-    }
     variantId = variant.id;
   } else if (parsed.variantId) {
     throw new VariantUnavailableError("This product does not have selectable options.");
@@ -233,11 +255,6 @@ export async function addItemToCart(
   const existing = cart.items.find((item) => item.productId === parsed.productId && item.variantId === (variantId ?? null));
   if (existing && existing.quantity + parsed.quantity > 99) {
     throw new InvalidQuantityError("Maximum quantity per option is 99.");
-  }
-  if (variantId) {
-    if ((existing?.quantity ?? 0) + parsed.quantity > (product.variants.find((variant) => variant.id === variantId)?.stockQuantity ?? 0)) {
-      throw new InvalidQuantityError("Requested quantity exceeds available stock.");
-    }
   }
   await upsertCartItem(cart.id, parsed.productId, parsed.quantity, variantId);
 
@@ -258,10 +275,8 @@ export async function updateItemQuantity(
   if (parsed.variantId && !item?.variant) {
     throw new VariantUnavailableError("This product option is no longer available.");
   }
-  if (item?.variant) {
-    if (!item.variant.isActive || parsed.quantity > item.variant.stockQuantity) {
-      throw new InvalidQuantityError("Requested quantity exceeds available stock.");
-    }
+  if (item?.variant && !item.variant.isActive) {
+    throw new VariantUnavailableError("This product option is no longer available.");
   }
   await updateCartItemQuantity(cart.id, parsed.productId, parsed.quantity, parsed.variantId);
 

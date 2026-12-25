@@ -69,7 +69,18 @@ function formatRelativeTime(value?: Date | string | null) {
 export function AccountStatusCard({ status }: { status?: AccountStatusInfo }) {
   const isEmailVerified = status?.emailVerified ?? false;
   const hasPhone = Boolean(status?.phone && status.phone.trim().length > 0);
-  const roleDisplay = status?.role === "ADMIN" ? "Administrator" : "Customer";
+  const roleDisplay = (() => {
+    switch (status?.role) {
+      case "ADMIN":
+        return "Administrator";
+      case "SELLER":
+        return "Seller";
+      case "RIDER":
+        return "Rider";
+      default:
+        return "Customer";
+    }
+  })();
   const createdAtDisplay = formatDate(status?.createdAt);
   const updatedAtDisplay = formatRelativeTime(status?.updatedAt);
 

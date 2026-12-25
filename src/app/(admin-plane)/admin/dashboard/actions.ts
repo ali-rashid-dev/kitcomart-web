@@ -125,9 +125,9 @@ export async function getAdminDashboardAction(): Promise<
       prisma.order.count({
         where: { createdAt: { gte: startOfToday } },
       }),
-      prisma.user.count({ where: { role: "USER" } }),
+      prisma.user.count({ where: { role: "CUSTOMER" } }),
       prisma.user.count({
-        where: { role: "USER", createdAt: { lt: startOfCurrentMonth } },
+        where: { role: "CUSTOMER", createdAt: { lt: startOfCurrentMonth } },
       }),
       prisma.product.count(),
       prisma.product.count({ where: { enabled: true } }),

@@ -9,7 +9,12 @@ import {
   removeFromCartAction,
   clearCartAction,
 } from "@/app/(app)/cart/actions";
-import { calculateDeliveryFee, calculatePlatformFee } from "@/lib/orders/eligibility";
+import {
+  calculateDeliveryFee,
+  calculatePlatformFee,
+  DEFAULT_DELIVERY_FEE,
+  DEFAULT_SERVICE_CHARGE,
+} from "@/lib/orders/eligibility";
 
 export type PendingKind = "update" | "remove";
 
@@ -210,7 +215,10 @@ export function useCartCount(): number {
   return state.totals.itemCount;
 }
 
-export function cartTotals(lines: CartLine[]): CartTotals {
+export function cartTotals(
+  lines: CartLine[],
+  fees: { deliveryFee?: number; serviceCharge?: number } = {},
+): CartTotals {
   let subtotal = 0;
   let originalSubtotal = 0;
   let itemCount = 0;
@@ -232,8 +240,8 @@ export function cartTotals(lines: CartLine[]): CartTotals {
     ? Math.round((discountAmount / originalSubtotal) * 100)
     : 0;
 
-  const deliveryFee = calculateDeliveryFee(subtotal);
-  const platformFee = calculatePlatformFee(subtotal);
+  const deliveryFee = calculateDeliveryFee(subtotal, fees.deliveryFee ?? DEFAULT_DELIVERY_FEE);
+  const platformFee = calculatePlatformFee(subtotal, fees.serviceCharge ?? DEFAULT_SERVICE_CHARGE);
   const tax = 0;
   const total = Math.round((subtotal + deliveryFee + platformFee + tax) * 100) / 100;
 

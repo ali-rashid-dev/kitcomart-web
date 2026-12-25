@@ -36,7 +36,7 @@ export const profileDataSchema = z.object({
   email: z.string().email(),
   emailVerified: z.boolean(),
   image: z.string().nullable(),
-  role: z.enum(["USER", "ADMIN"]),
+  role: z.enum(["CUSTOMER", "ADMIN", "SELLER", "RIDER"]),
   phone: z.string().nullable(),
   houseNo: z.string().nullable(),
   street: z.string().nullable(),

@@ -132,7 +132,6 @@ export default function ProductDetailsPage({ productId }: { productId: string })
                   <th className="py-2 pr-4">SKU</th>
                   <th className="py-2 pr-4">Options</th>
                   <th className="py-2 pr-4">Price</th>
-                  <th className="py-2 pr-4">Stock</th>
                   <th className="py-2">Status</th>
                 </tr>
               </thead>
@@ -142,7 +141,6 @@ export default function ProductDetailsPage({ productId }: { productId: string })
                     <td className="py-3 pr-4 font-mono">{variant.sku}</td>
                     <td className="py-3 pr-4">{Object.entries(variant.attributes).map(([key, value]) => `${key}: ${value}`).join(" · ")}</td>
                     <td className="py-3 pr-4">{formatCurrency(variant.salePrice ?? variant.price)}</td>
-                    <td className="py-3 pr-4">{variant.stockQuantity}</td>
                     <td className="py-3">{variant.isActive ? "Active" : "Inactive"}</td>
                   </tr>
                 ))}

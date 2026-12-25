@@ -31,7 +31,7 @@ export function ProductCard({
   const cartLine = lines.find((l) => l.productId === product.id && !l.variantId);
   const qty = cartLine ? cartLine.quantity : 0;
   const availableVariantCount = product.variantsEnabled
-    ? product.variants.filter((variant) => variant.isActive && variant.stockQuantity > 0).length
+    ? product.variants.filter((variant) => variant.isActive).length
     : 0;
   const soldOut = !product.enabled || (product.variantsEnabled && availableVariantCount === 0);
   const compact = view === "compact";
@@ -170,8 +170,6 @@ export function ProductCard({
                       const variantLabel = Object.entries(variant.attributes)
                         .map(([key, value]) => `${key}: ${value}`)
                         .join(" · ") || variant.sku;
-                      const unavailable = variant.stockQuantity < 1;
-
                       return (
                         <div
                           key={variant.id}
@@ -180,7 +178,7 @@ export function ProductCard({
                           <div className="min-w-0">
                             <p className="text-sm font-medium leading-snug text-foreground">{variantLabel}</p>
                             <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                              {unavailable ? "Out of stock" : `${variant.stockQuantity} available`}
+                              Available
                             </p>
                             <div className="mt-1 flex items-baseline gap-2">
                               <span className="font-semibold text-foreground">
@@ -198,7 +196,7 @@ export function ProductCard({
                             productId={product.id}
                             variantId={variant.id}
                             label={`${product.name} (${variantLabel})`}
-                            disabled={!product.enabled || unavailable}
+                            disabled={!product.enabled}
                             responsive
                           />
                         </div>

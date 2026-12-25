@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, Users, Tag, Store, Package, ShoppingBag,
-  BarChart3, Bell, Menu, LogOut, ChevronLeft, ChevronRight, TrendingUp, Sliders, Megaphone,
+  LayoutDashboard, Users, Tag, Store, Package, ShoppingBag, ClipboardCheck,
+  BarChart3, Bell, Menu, LogOut, ChevronLeft, ChevronRight, TrendingUp, Sliders, Megaphone, Settings2,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -22,10 +22,12 @@ const nav = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/products", label: "Products", icon: Package },
+  { href: "/admin/products/submissions", label: "Product reviews", icon: ClipboardCheck },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/brands", label: "Brands", icon: Store },
   { href: "/admin/categories", label: "Categories", icon: Tag },
   { href: "/admin/homepage", label: "Homepage", icon: Sliders },
+  { href: "/admin/settings/delivery", label: "Delivery settings", icon: Settings2 },
   { href: "/admin/ads", label: "Ads", icon: Megaphone },
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },
   { href: "/admin/notification", label: "Notifications", icon: Bell },
@@ -36,7 +38,9 @@ function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: 
   return (
     <nav className={cn("flex flex-col gap-1 px-3 pb-4", collapsed && "px-2")}>
       {nav.map((item) => {
-        const active = (item.href as string) === "/" ? pathname === "/" : pathname?.startsWith(item.href);
+        const active = item.href === "/admin/products"
+          ? pathname === item.href
+          : pathname?.startsWith(item.href);
         const Icon = item.icon;
         const link = (
           <Link

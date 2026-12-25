@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ProductWithBrandAndCategory } from "@/repositories/product.repository";
+import type { CustomerProductWithBrandAndCategory } from "@/repositories/product.repository";
 import { toCatalogProduct } from "./catalog";
 
 class TestDecimal {
@@ -35,7 +35,7 @@ function makeProduct(overrides: Record<string, unknown> = {}) {
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     ...overrides,
-  } as unknown as ProductWithBrandAndCategory;
+  } as unknown as CustomerProductWithBrandAndCategory;
 }
 
 test("catalog DTO keeps PKR prices decimal-safe and simple-product stock unknown", () => {
@@ -59,7 +59,6 @@ test("catalog DTO reports variant availability without exposing stock counts", (
       salePrice: new TestDecimal(20),
       imageUrl: null,
       isActive: true,
-      stockQuantity: 4,
     }],
   }));
 
@@ -67,7 +66,6 @@ test("catalog DTO reports variant availability without exposing stock counts", (
   assert.equal(product.variants[0]?.available, true);
   assert.deepEqual(product.variants[0]?.attributes, { size: "1 kg" });
   assert.equal(product.variants[0]?.effectivePrice, "20.00");
-  assert.equal("stockQuantity" in (product.variants[0] ?? {}), false);
 });
 
 test("catalog DTO uses the cheapest available variant price and its comparison price", () => {
@@ -82,7 +80,6 @@ test("catalog DTO uses the cheapest available variant price and its comparison p
         salePrice: new TestDecimal(10),
         imageUrl: null,
         isActive: true,
-        stockQuantity: 2,
       },
       {
         id: "variant-regular",
@@ -92,7 +89,6 @@ test("catalog DTO uses the cheapest available variant price and its comparison p
         salePrice: new TestDecimal(0),
         imageUrl: null,
         isActive: true,
-        stockQuantity: 5,
       },
       {
         id: "variant-unavailable",
@@ -101,8 +97,7 @@ test("catalog DTO uses the cheapest available variant price and its comparison p
         price: new TestDecimal(1),
         salePrice: new TestDecimal(0),
         imageUrl: null,
-        isActive: true,
-        stockQuantity: 0,
+        isActive: false,
       },
     ],
   }));
@@ -124,11 +119,30 @@ test("catalog DTO preserves a selected variant's null sale price", () => {
       salePrice: null,
       imageUrl: null,
       isActive: true,
-      stockQuantity: 4,
     }],
   }));
 
   assert.equal(product.price, "25.00");
   assert.equal(product.salePrice, null);
   assert.equal(product.effectivePrice, "25.00");
+});
+
+test("customer catalog DTO never exposes purchase costs", () => {
+  const product = toCatalogProduct(makeProduct({
+    purchasePrice: new TestDecimal(5),
+    variantsEnabled: true,
+    variants: [{
+      id: "variant-1",
+      sku: "SKU-1",
+      attributes: { size: "1 kg" },
+      price: new TestDecimal(25),
+      salePrice: null,
+      purchasePrice: new TestDecimal(7),
+      imageUrl: null,
+      isActive: true,
+    }],
+  }));
+
+  assert.equal("purchasePrice" in product, false);
+  assert.equal("purchasePrice" in (product.variants[0] ?? {}), false);
 });

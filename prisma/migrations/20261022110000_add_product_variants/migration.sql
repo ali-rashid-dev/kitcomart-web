@@ -9,14 +9,12 @@ CREATE TABLE "product_variant" (
     "attributesKey" TEXT NOT NULL,
     "price" DECIMAL(10,2) NOT NULL,
     "salePrice" DECIMAL(10,2),
-    "stockQuantity" INTEGER NOT NULL DEFAULT 0,
     "imageUrl" TEXT,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "product_variant_pkey" PRIMARY KEY ("id"),
-    CONSTRAINT "product_variant_stockQuantity_check" CHECK ("stockQuantity" >= 0),
     CONSTRAINT "product_variant_price_check" CHECK ("price" > 0),
     CONSTRAINT "product_variant_salePrice_check" CHECK ("salePrice" IS NULL OR ("salePrice" >= 0 AND "salePrice" < "price")),
     CONSTRAINT "product_variant_productId_fkey" FOREIGN KEY ("productId") REFERENCES "product"("id") ON DELETE CASCADE ON UPDATE CASCADE

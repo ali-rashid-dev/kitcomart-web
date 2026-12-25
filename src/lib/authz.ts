@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import type { Role } from "@/generated/prisma/client";
 
 export type AuthErrorCode = "UNAUTHORIZED" | "FORBIDDEN" | "DATABASE_ERROR";
 
@@ -31,7 +32,8 @@ export function isAuthError<T, TCode extends string>(
   );
 }
 
-export async function requireAdmin<TCode extends string, TResult extends AuthActionResult<never, TCode>>(
+export async function requireRole<TCode extends string, TResult extends AuthActionResult<never, TCode>>(
+  role: Role,
   buildError: (
     code: TCode | AuthErrorCode,
     message: string,
@@ -50,7 +52,7 @@ export async function requireAdmin<TCode extends string, TResult extends AuthAct
       select: { role: true, banned: true },
     });
 
-    if (!dbUser || dbUser.banned || dbUser.role !== "ADMIN") {
+    if (!dbUser || dbUser.banned || dbUser.role !== role) {
       return buildError("FORBIDDEN", "You do not have permission to perform this action.");
     }
 
@@ -59,4 +61,34 @@ export async function requireAdmin<TCode extends string, TResult extends AuthAct
     console.error("[Authz] Authentication check failed.", error);
     return buildError("DATABASE_ERROR", "Authentication check failed. Please try again.");
   }
+}
+
+export async function requireAdmin<TCode extends string, TResult extends AuthActionResult<never, TCode>>(
+  buildError: (
+    code: TCode | AuthErrorCode,
+    message: string,
+    details?: Record<string, string>
+  ) => TResult
+): Promise<{ userId: string } | TResult> {
+  return requireRole("ADMIN", buildError);
+}
+
+export async function requireSeller<TCode extends string, TResult extends AuthActionResult<never, TCode>>(
+  buildError: (
+    code: TCode | AuthErrorCode,
+    message: string,
+    details?: Record<string, string>
+  ) => TResult
+): Promise<{ userId: string } | TResult> {
+  return requireRole("SELLER", buildError);
+}
+
+export async function requireRider<TCode extends string, TResult extends AuthActionResult<never, TCode>>(
+  buildError: (
+    code: TCode | AuthErrorCode,
+    message: string,
+    details?: Record<string, string>
+  ) => TResult
+): Promise<{ userId: string } | TResult> {
+  return requireRole("RIDER", buildError);
 }

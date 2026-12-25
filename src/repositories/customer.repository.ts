@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import type { Role } from "@/generated/prisma/client";
 import type { CustomerQueryParams, UpdateCustomerInput } from "@/validations/customer";
 
 export type CustomerProfile = {
@@ -20,7 +21,7 @@ export type CustomerRecord = {
   email: string;
   emailVerified: boolean;
   image: string | null;
-  role: "USER" | "ADMIN";
+  role: Role;
   banned: boolean;
   banReason: string | null;
   bannedAt: Date | null;
@@ -316,6 +317,7 @@ export async function updateCustomerRepository(input: UpdateCustomerInput) {
           name,
           email,
           role,
+          storeId: role === "SELLER" ? "store_default" : null,
         },
       });
     } catch (err: unknown) {
@@ -392,9 +394,9 @@ export async function getCustomerStatsRepository(): Promise<CustomerStats> {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
   const [totalCustomers, bannedCustomers, newCustomers30Days] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { banned: true } }),
-    prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+    prisma.user.count({ where: { role: "CUSTOMER" } }),
+    prisma.user.count({ where: { role: "CUSTOMER", banned: true } }),
+    prisma.user.count({ where: { role: "CUSTOMER", createdAt: { gte: thirtyDaysAgo } } }),
   ]);
 
   const activeCustomers = totalCustomers - bannedCustomers;

@@ -6,12 +6,9 @@ import { ApiError } from "@/lib/api/http";
 import {
   getUserOrders,
   getUserOrderDetail,
-  cancelUserOrder,
   reorderUserOrder,
   OrderNotFoundError,
-  OrderCannotCancelError,
 } from "@/services/order.service";
-import { cancelOrderSchema } from "@/validations/order";
 import type { Order } from "@/lib/orders/types";
 
 export type OrderActionErrorCode =
@@ -86,35 +83,12 @@ export async function getOrderByIdAction(idOrCode: string): Promise<OrderActionR
 }
 
 export async function cancelOrderAction(
-  orderId: string,
-  reason: string
+  _orderId: string,
+  _reason: string
 ): Promise<OrderActionResult<Order>> {
-  try {
-    const userId = await getAuthUserId();
-    if (!userId) {
-      return buildError("UNAUTHORIZED", "Please sign in to cancel your order.");
-    }
-
-    const parsed = cancelOrderSchema.safeParse({ orderId, reason });
-    if (!parsed.success) {
-      return buildError("VALIDATION_ERROR", "Please select a valid cancellation reason.");
-    }
-
-    const updatedOrder = await cancelUserOrder(userId, parsed.data);
-    return { success: true, data: updatedOrder };
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return buildError("FORBIDDEN", error.message);
-    }
-    if (error instanceof OrderCannotCancelError) {
-      return buildError("CANNOT_CANCEL", error.message);
-    }
-    if (error instanceof OrderNotFoundError) {
-      return buildError("NOT_FOUND", error.message);
-    }
-    console.error("Failed to cancel order:", error);
-    return buildError("DATABASE_ERROR", "Unable to cancel order at this time.");
-  }
+  const userId = await getAuthUserId();
+  if (!userId) return buildError("UNAUTHORIZED", "Please sign in to view your orders.");
+  return buildError("CANNOT_CANCEL", "Customers cannot change or cancel orders. Our rider will call you.");
 }
 
 export async function reorderAction(

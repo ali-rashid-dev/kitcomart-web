@@ -1,12 +1,8 @@
 import { requireCustomer } from "@/lib/api/auth";
 import { ApiError, runApiRequest } from "@/lib/api/http";
 import {
-  cancelUserOrder,
   getUserOrderDetail,
-  OrderCannotCancelError,
-  OrderNotFoundError,
 } from "@/services/order.service";
-import { cancelOrderSchema } from "@/validations/order";
 
 async function requireUserId(request: Request) {
   return (await requireCustomer(request.headers)).userId;
@@ -32,39 +28,12 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return runApiRequest(async () => {
-    const userId = await requireUserId(request);
-    const { id } = await params;
-
-    let input: unknown;
-    try {
-      input = await request.json();
-    } catch {
-      throw new ApiError(400, "VALIDATION_ERROR", "Request body must be valid JSON.");
-    }
-
-    const parsed = cancelOrderSchema.safeParse({ orderId: id, reason: (input as { reason?: unknown })?.reason });
-    if (!parsed.success) {
-      throw new ApiError(
-        400,
-        "VALIDATION_ERROR",
-        "Please select a valid cancellation reason.",
-        parsed.error.issues.map((issue) => ({
-          path: issue.path.join("."),
-          message: issue.message,
-        })),
-      );
-    }
-
-    try {
-      return { data: await cancelUserOrder(userId, parsed.data) };
-    } catch (error) {
-      if (error instanceof OrderCannotCancelError) {
-        throw new ApiError(409, "CANNOT_CANCEL", error.message);
-      }
-      if (error instanceof OrderNotFoundError) {
-        throw new ApiError(404, "ORDER_NOT_FOUND", error.message);
-      }
-      throw error;
-    }
+    await requireUserId(request);
+    await params;
+    throw new ApiError(
+      403,
+      "CANNOT_CANCEL",
+      "Customers cannot change or cancel orders. Our rider will call you.",
+    );
   });
 }

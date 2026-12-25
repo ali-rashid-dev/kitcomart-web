@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Clock,
   PackageCheck,
+  RotateCcw,
   Truck,
   XCircle,
 } from "lucide-react";
@@ -23,6 +24,20 @@ export const STATUS_CONFIG: Record<
     bg: "bg-amber-500/10 dark:bg-amber-500/20",
     text: "text-amber-700 dark:text-amber-300",
     border: "border-amber-500/30",
+    icon: Clock,
+  },
+  packing: {
+    label: "Packing",
+    bg: "bg-amber-500/10 dark:bg-amber-500/20",
+    text: "text-amber-700 dark:text-amber-300",
+    border: "border-amber-500/30",
+    icon: PackageCheck,
+  },
+  verifying: {
+    label: "Verifying",
+    bg: "bg-blue-500/10 dark:bg-blue-500/20",
+    text: "text-blue-700 dark:text-blue-300",
+    border: "border-blue-500/30",
     icon: Clock,
   },
   confirmed: {
@@ -60,55 +75,19 @@ export const STATUS_CONFIG: Record<
     border: "border-rose-500/30",
     icon: XCircle,
   },
+  returned: {
+    label: "Returned",
+    bg: "bg-rose-500/10 dark:bg-rose-500/20",
+    text: "text-rose-700 dark:text-rose-300",
+    border: "border-rose-500/30",
+    icon: RotateCcw,
+  },
+  received_by_seller: {
+    label: "Received by Seller",
+    bg: "bg-muted",
+    text: "text-muted-foreground",
+    border: "border-border",
+    icon: CheckCircle2,
+  },
 };
 
-export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
-  placed: "confirmed",
-  confirmed: "packed",
-  packed: "out_for_delivery",
-  out_for_delivery: "delivered",
-};
-
-export const NEXT_STATUS_LABEL: Partial<Record<OrderStatus, string>> = {
-  placed: "Confirm Order",
-  confirmed: "Mark Packed",
-  packed: "Dispatch Order",
-  out_for_delivery: "Mark Delivered",
-};
-
-export const DB_STATUS_MAP: Record<
-  OrderStatus,
-  "PLACED" | "CONFIRMED" | "PACKED" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED"
-> = {
-  placed: "PLACED",
-  confirmed: "CONFIRMED",
-  packed: "PACKED",
-  out_for_delivery: "OUT_FOR_DELIVERY",
-  delivered: "DELIVERED",
-  cancelled: "CANCELLED",
-};
-
-export function sanitizeOrderUpdateError(error?: { message?: string; code?: string }): string {
-  const allowedCodes = new Set(["NOT_FOUND", "VALIDATION_ERROR", "UNKNOWN_ERROR"]);
-  const allowedMessages = [
-    "Order not found.",
-    "Order cannot be cancelled in status ",
-    "Invalid delivery date",
-    "Invalid order status update fields.",
-    "An unexpected error occurred while updating order status.",
-    "Failed to update order status.",
-  ];
-
-  const message = typeof error?.message === "string" ? error.message.trim() : "";
-  const code = typeof error?.code === "string" ? error.code : "";
-
-  if (code && allowedCodes.has(code)) {
-    return message || "Failed to update order status.";
-  }
-
-  if (message && allowedMessages.some((allowed) => message === allowed || message.startsWith(allowed))) {
-    return message;
-  }
-
-  return "Failed to update order status.";
-}

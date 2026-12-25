@@ -37,7 +37,6 @@ describe("product sale price validation", () => {
           attributes: { volume: "1 L" },
           price: 100,
           salePrice: null,
-          stockQuantity: 12,
           isActive: true,
         },
         {
@@ -45,7 +44,6 @@ describe("product sale price validation", () => {
           attributes: { volume: "3 L", packaging: "Bottle" },
           price: 275,
           salePrice: 250,
-          stockQuantity: 4,
           isActive: true,
         },
       ],
@@ -79,11 +77,7 @@ describe("product sale price validation", () => {
       assert.equal(createProductSchema.safeParse(duplicateAttributes).success, false);
     });
 
-    it("rejects invalid stock, sale price, and products without an active variant", () => {
-      const invalidStock = structuredClone(base);
-      invalidStock.variants[0]!.stockQuantity = -1;
-      assert.equal(createProductSchema.safeParse(invalidStock).success, false);
-
+    it("rejects invalid sale price and products without an active variant", () => {
       const invalidSale = structuredClone(base);
       invalidSale.variants[1]!.salePrice = 300;
       assert.equal(createProductSchema.safeParse(invalidSale).success, false);
