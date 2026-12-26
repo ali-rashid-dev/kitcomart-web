@@ -23,10 +23,10 @@
   --color-banner: var(--banner-background);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-display);
+  --font-sans: var(--font-sans-app);
+  --font-display: var(--font-display-app);
+  --font-mono: var(--font-mono-app);
+  --font-heading: var(--font-display-app);
   --color-success-text: var(--success-text);
   --color-success-foreground: var(--success-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -218,6 +218,12 @@
 }
 
 @layer base {
+  :root {
+    --font-sans-app: Arial, Helvetica, sans-serif;
+    --font-display-app: Georgia, "Times New Roman", serif;
+    --font-mono-app: "Courier New", monospace;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

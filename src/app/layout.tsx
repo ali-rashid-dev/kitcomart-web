@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist_Mono, Manrope } from "next/font/google";
 import Script from "next/script";
 import { cookies } from "next/headers";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,23 +8,6 @@ import { extractRouterConfig } from "uploadthing/server";
 import { ourFileRouter } from "@/app/api/uploadthing/core";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["400", "500", "600", "700"],
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["400", "500", "600", "700"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "kitcomart — Your Everyday Grocery, Online",
@@ -75,9 +57,6 @@ export default async function RootLayout({
       className={cn(
         "h-full",
         "antialiased",
-        fraunces.variable,
-        manrope.variable,
-        geistMono.variable,
         "font-sans",
         initialMode === "dark" && "dark",
         initialMode === "light" && "light",
