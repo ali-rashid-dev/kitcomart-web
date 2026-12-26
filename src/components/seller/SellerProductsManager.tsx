@@ -15,8 +15,8 @@ type ManagerProduct = {
   name: string;
   slug: string;
   imageUrl: string | null;
-  price: unknown;
-  salePrice: unknown;
+  price: number;
+  salePrice: number | null;
   enabled: boolean;
   isPublished: boolean;
   variantsEnabled: boolean;
@@ -71,18 +71,24 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
             className="pl-9"
           />
         </label>
-        <select value={category} onChange={(event) => setCategory(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm">
-          <option value="all">All categories</option>
-          {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>
-        <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm">
-          <option value="all">All status</option>
-          <option value="published">Published</option>
-          <option value="draft">Not published</option>
-          <option value="stock">In stock</option>
-          <option value="out">Out of stock</option>
-          <option value="pending">Pending review</option>
-        </select>
+        <label>
+          <span className="sr-only">Category</span>
+          <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <option value="all">All categories</option>
+            {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Status</span>
+          <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <option value="all">All status</option>
+            <option value="published">Published</option>
+            <option value="draft">Not published</option>
+            <option value="stock">In stock</option>
+            <option value="out">Out of stock</option>
+            <option value="pending">Pending review</option>
+          </select>
+        </label>
       </div>
 
       <p className="text-sm text-muted-foreground">{filtered.length} of {products.length} products</p>
@@ -97,7 +103,7 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((product) => {
             const image = getSupportedImageSrc(product.imageUrl);
-            const price = Number(product.salePrice ?? product.price);
+            const price = product.salePrice ?? product.price;
             return (
               <article key={product.id} className="overflow-hidden rounded-xl border bg-card">
                 <div className="relative aspect-[4/3] overflow-hidden bg-muted">
