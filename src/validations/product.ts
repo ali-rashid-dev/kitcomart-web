@@ -43,9 +43,9 @@ const productVariantSchema = z.object({
     }),
   price: z.coerce.number().min(1, "Price must be at least Rs 1").max(10000000).multipleOf(0.01, "Price can have at most 2 decimal places"),
   purchasePrice: z.preprocess(
-    (value) => value === "" || value === undefined ? null : value,
-    z.union([z.coerce.number().min(0).max(10000000), z.null()])
-  ).default(null),
+    (value) => value === "" ? null : value,
+    z.coerce.number().min(0).max(10000000).nullable()
+  ).optional(),
   salePrice: z.preprocess(
     (value) => value === "" || value === undefined ? null : value,
     z.union([z.coerce.number(), z.null()])
@@ -110,12 +110,12 @@ export const createProductSchema = z.object({
     ),
   purchasePrice: z
     .union([z.number(), z.string(), z.null()])
-    .optional()
     .transform(parseSalePrice)
     .refine(
       (val) => val === null || (typeof val === "number" && val >= 0 && val <= 10000000),
       { message: "Purchase price must be between Rs 0 and Rs 10,000,000" }
-    ),
+    )
+    .optional(),
   salePrice: z
     .union([z.number(), z.string(), z.null()])
     .optional()
@@ -166,12 +166,12 @@ export const updateProductSchema = z.object({
     .optional(),
   purchasePrice: z
     .union([z.number(), z.string(), z.null()])
-    .optional()
     .transform(parseSalePrice)
     .refine(
       (val) => val === null || (typeof val === "number" && val >= 0 && val <= 10000000),
       { message: "Purchase price must be between Rs 0 and Rs 10,000,000" }
-    ),
+    )
+    .optional(),
   salePrice: z
     .union([z.number(), z.string(), z.null()])
     .optional()

@@ -18,7 +18,7 @@ export type SellerProductFormValues = {
   brandId: string;
   enabled: boolean;
   variantsEnabled: boolean;
-  purchasePrice: number;
+  purchasePrice: number | null;
   salePrice: number;
   mrp: number;
   variants: Array<Record<string, unknown>>;
@@ -30,6 +30,7 @@ type VariantEditorValue = {
   sku: string;
   weight: string;
   color: string;
+  legacyAttributes: Record<string, string>;
   purchasePrice: string;
   salePrice: string;
   mrp: string;
@@ -51,7 +52,14 @@ function toVariantEditor(variant: Record<string, unknown>): VariantEditorValue {
     sku: typeof variant.sku === "string" ? variant.sku : "",
     weight: getAttribute(attributes, "weight"),
     color: getAttribute(attributes, "color"),
-    purchasePrice: variant.purchasePrice === undefined ? "" : String(variant.purchasePrice),
+    legacyAttributes: Object.fromEntries(
+      Object.entries(attributes).flatMap(([key, value]) =>
+        typeof value === "string" && !["weight", "color"].includes(key.toLowerCase())
+          ? [[key, value]]
+          : []
+      ),
+    ),
+    purchasePrice: variant.purchasePrice === undefined || variant.purchasePrice === null ? "" : String(variant.purchasePrice),
     salePrice: variant.salePrice === undefined ? "" : String(variant.salePrice),
     mrp: variant.mrp === undefined ? "" : String(variant.mrp),
     imageUrl: typeof variant.imageUrl === "string" ? variant.imageUrl : "",
@@ -89,6 +97,7 @@ export function SellerProductForm({
       sku: "",
       weight: "",
       color: "",
+      legacyAttributes: {},
       purchasePrice: "",
       salePrice: "",
       mrp: "",
@@ -110,12 +119,9 @@ export function SellerProductForm({
       }
       try {
         variantInput = variants.map((variant) => {
-          const attributes = Object.fromEntries(
-            [
-              ["Weight", variant.weight.trim()],
-              ["Color", variant.color.trim()],
-            ].filter(([, value]) => value),
-          );
+          const attributes = { ...variant.legacyAttributes };
+          if (variant.weight.trim()) attributes.Weight = variant.weight.trim();
+          if (variant.color.trim()) attributes.Color = variant.color.trim();
           if (Object.keys(attributes).length === 0) {
             throw new Error("Enter a weight or color for each variant.");
           }
@@ -208,7 +214,7 @@ export function SellerProductForm({
         <fieldset className="space-y-4 rounded-lg border p-4">
           <legend className="px-1 text-sm font-semibold">Price (Rs)</legend>
           <div className="grid gap-4 sm:grid-cols-3">
-            <label className="space-y-1 text-sm">Purchase price<Input name="purchasePrice" type="number" min="0" step="0.01" required defaultValue={initial?.purchasePrice} /></label>
+            <label className="space-y-1 text-sm">Purchase price<Input name="purchasePrice" type="number" min="0" step="0.01" required defaultValue={initial?.purchasePrice ?? undefined} /></label>
             <label className="space-y-1 text-sm">Sale price<Input name="salePrice" type="number" min="0.01" step="0.01" required defaultValue={initial?.salePrice} /></label>
             <label className="space-y-1 text-sm">MRP<Input name="mrp" type="number" min="0.01" step="0.01" required defaultValue={initial?.mrp} /></label>
           </div>

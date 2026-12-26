@@ -33,7 +33,7 @@ export default async function EditSellerProductPage({ params }: { params: Promis
       id: variant.id,
       sku: variant.sku,
       attributes: variant.attributes,
-      purchasePrice: Number(variant.purchasePrice ?? 0),
+      purchasePrice: variant.purchasePrice === null ? null : Number(variant.purchasePrice),
       salePrice: Number(variant.salePrice ?? variant.price),
       mrp: Number(variant.price),
       imageUrl: variant.imageUrl ?? "",

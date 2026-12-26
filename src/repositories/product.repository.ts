@@ -361,6 +361,12 @@ export async function updateProduct(
     });
     if (data.variants !== undefined) {
       const retainedIds = data.variants.flatMap((variant) => variant.id ? [variant.id] : []);
+      const existingVariants = retainedIds.length
+        ? await tx.productVariant.findMany({
+            where: { id: { in: retainedIds }, productId: id },
+            select: { id: true, purchasePrice: true },
+          })
+        : [];
       await tx.productVariant.deleteMany({
         where: { productId: id, ...(retainedIds.length ? { id: { notIn: retainedIds } } : {}) },
       });
@@ -375,12 +381,15 @@ export async function updateProduct(
         }
       }
       for (const variant of data.variants) {
+        const existingPurchasePrice = existingVariants.find((existing) => existing.id === variant.id)?.purchasePrice;
         const variantData = {
           sku: variant.sku,
           attributes: variant.attributes,
           attributesKey: getVariantAttributesKey(variant.attributes),
           price: variant.price,
-          purchasePrice: variant.purchasePrice ?? null,
+          purchasePrice: variant.purchasePrice === undefined
+            ? existingPurchasePrice ?? null
+            : variant.purchasePrice,
           salePrice: variant.salePrice ?? null,
           imageUrl: variant.imageUrl ?? null,
           isActive: variant.isActive,

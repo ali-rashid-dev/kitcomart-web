@@ -10,6 +10,8 @@ import { SellerProductControls } from "@/components/seller/SellerProductControls
 import { getSupportedImageSrc } from "@/lib/image";
 import { formatCurrency } from "@/lib/currency";
 
+const PAGE_SIZE = 12;
+
 type ManagerProduct = {
   id: string;
   name: string;
@@ -34,6 +36,7 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
+  const [page, setPage] = useState(1);
 
   const categories = useMemo(
     () => [...new Map(products.flatMap((product) => product.category ? [[product.category.id, product.category.name]] : []).map(([id, name]) => [id, name])).entries()],
@@ -59,6 +62,14 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
     });
   }, [category, products, query, status]);
 
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  function resetPage() {
+    setPage(1);
+  }
+
   return (
     <div className="space-y-5">
       <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-[minmax(0,1fr)_180px_180px]">
@@ -66,21 +77,24 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              resetPage();
+            }}
             placeholder="Search name, slug, or brand"
             className="pl-9"
           />
         </label>
         <label>
           <span className="sr-only">Category</span>
-          <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+          <select aria-label="Category" value={category} onChange={(event) => { setCategory(event.target.value); resetPage(); }} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
             <option value="all">All categories</option>
             {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
         <label>
           <span className="sr-only">Status</span>
-          <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+          <select aria-label="Status" value={status} onChange={(event) => { setStatus(event.target.value); resetPage(); }} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
             <option value="all">All status</option>
             <option value="published">Published</option>
             <option value="draft">Not published</option>
@@ -101,7 +115,7 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((product) => {
+          {paginated.map((product) => {
             const image = getSupportedImageSrc(product.imageUrl);
             const price = product.salePrice ?? product.price;
             return (
@@ -144,6 +158,17 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
             );
           })}
         </div>
+      )}
+      {filtered.length > PAGE_SIZE && (
+        <nav aria-label="Seller products pagination" className="flex items-center justify-center gap-2">
+          <Button type="button" variant="outline" size="sm" disabled={safePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
+            Previous
+          </Button>
+          <span className="px-2 text-sm text-muted-foreground">Page {safePage} of {pageCount}</span>
+          <Button type="button" variant="outline" size="sm" disabled={safePage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>
+            Next
+          </Button>
+        </nav>
       )}
     </div>
   );

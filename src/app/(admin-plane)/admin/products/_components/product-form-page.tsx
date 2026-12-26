@@ -45,6 +45,7 @@ type ProductFormValues = {
     sku: string;
     weight: string;
     color: string;
+    attributes: Record<string, string>;
     price: number;
     purchasePrice: number | null;
     salePrice: number | null;
@@ -177,11 +178,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         ? values.variants.map((variant) => ({
             ...(variant.id ? { id: variant.id } : {}),
             sku: variant.sku,
-            attributes: Object.fromEntries(
-              variantAttributeFields.flatMap(([key, label]) => {
-                const value = variant[key].trim();
-                return value ? [[label, value]] : [];
-              })
+            attributes: mergeVariantAttributes(
+              variant.attributes,
+              Object.fromEntries(
+                variantAttributeFields.flatMap(([key, label]) => {
+                  const value = variant[key].trim();
+                  return value ? [[label, value]] : [];
+                })
+              ),
             ),
             price: Number(variant.price),
             purchasePrice: variant.purchasePrice === null ? null : Number(variant.purchasePrice),
@@ -339,6 +343,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                       sku: "",
                       weight: "",
                       color: "",
+                      attributes: {},
                       price: 1,
                       purchasePrice: null,
                       salePrice: null,
@@ -444,6 +449,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   sku: "",
                   weight: "",
                   color: "",
+                  attributes: {},
                   price: 1,
                   purchasePrice: null,
                   salePrice: null,
@@ -499,6 +505,7 @@ function toFormValues(product: SerializedProduct): ProductFormValues {
       sku: variant.sku,
       weight: getVariantAttribute(variant.attributes, "weight"),
       color: getVariantAttribute(variant.attributes, "color"),
+      attributes: variant.attributes,
       price: variant.price,
       purchasePrice: variant.purchasePrice,
       salePrice: variant.salePrice,
@@ -511,4 +518,14 @@ function toFormValues(product: SerializedProduct): ProductFormValues {
 function getVariantAttribute(attributes: Record<string, string>, name: string): string {
   const entry = Object.entries(attributes).find(([key]) => key.toLowerCase() === name);
   return entry?.[1] ?? "";
+}
+
+function mergeVariantAttributes(
+  existing: Record<string, string>,
+  controlled: Record<string, string>,
+): Record<string, string> {
+  const preserved = Object.fromEntries(
+    Object.entries(existing).filter(([key]) => !["weight", "color"].includes(key.trim().toLowerCase()))
+  );
+  return { ...preserved, ...controlled };
 }
