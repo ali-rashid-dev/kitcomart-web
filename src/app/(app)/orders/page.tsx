@@ -27,7 +27,7 @@ export default function OrdersPage() {
   const { orders, loading, error, retry } = useOrdersState();
 
   useEffect(() => {
-    void ordersStore.load();
+    void ordersStore.load(true);
   }, []);
 
   return (

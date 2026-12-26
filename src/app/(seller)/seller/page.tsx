@@ -14,7 +14,7 @@ export default async function SellerDashboardPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header id="dashboard" className="scroll-mt-24 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">Seller portal</p>
           <h1 className="mt-1 font-display text-3xl">Product dashboard</h1>
@@ -77,7 +77,7 @@ export default async function SellerDashboardPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-xl border bg-card">
+      <section id="orders" className="scroll-mt-24 overflow-hidden rounded-xl border bg-card">
         <div className="border-b p-5">
           <h2 className="font-semibold">Orders to pack</h2>
           <p className="mt-1 text-sm text-muted-foreground">Customer contact details are not shown in the seller portal.</p>
@@ -100,7 +100,7 @@ export default async function SellerDashboardPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-xl border bg-card">
+      <section id="products" className="scroll-mt-24 overflow-hidden rounded-xl border bg-card">
         <div className="flex items-center justify-between border-b p-5">
           <h2 className="font-semibold">All your products</h2>
           <Link href="/seller/products/new" className="text-sm font-semibold text-primary">Create product</Link>

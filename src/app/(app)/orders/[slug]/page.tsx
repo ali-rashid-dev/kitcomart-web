@@ -32,7 +32,7 @@ export default function OrderDetailPage({
   const { order, loading, error, refetch } = useOrder(slug);
 
   useEffect(() => {
-    void ordersStore.load();
+    void ordersStore.load(true);
   }, []);
 
   return (

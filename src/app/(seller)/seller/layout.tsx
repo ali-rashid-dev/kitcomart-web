@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { SellerSidebar } from "@/components/seller/SellerSidebar";
 
 export default async function SellerLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -19,14 +20,13 @@ export default async function SellerLayout({ children }: Readonly<{ children: Re
       <header className="border-b bg-background">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
           <Link href="/seller" className="font-display text-xl font-semibold">Kitcomart Seller</Link>
-          <div className="flex gap-4 text-sm">
-            <Link href="/seller">Dashboard</Link>
-            <Link href="/seller/products/new">New product</Link>
-            <Link href="/">Customer site</Link>
-          </div>
+          <Link href="/" className="text-sm font-medium">Customer site</Link>
         </nav>
       </header>
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">{children}</main>
+      <div className="mx-auto max-w-7xl md:flex">
+        <SellerSidebar />
+        <main className="min-w-0 flex-1 space-y-6 px-4 py-8">{children}</main>
+      </div>
     </div>
   );
 }
