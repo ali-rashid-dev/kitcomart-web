@@ -317,7 +317,6 @@ export async function updateCustomerRepository(input: UpdateCustomerInput) {
           name,
           email,
           role,
-          storeId: role === "SELLER" ? "store_default" : null,
         },
       });
     } catch (err: unknown) {

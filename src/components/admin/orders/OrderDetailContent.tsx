@@ -163,7 +163,7 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
       {order.status === "packed" && (
         <section className="rounded-xl border border-border bg-card p-4">
           <h4 className="text-sm font-semibold">Assign a rider</h4>
-          <p className="mt-1 text-xs text-muted-foreground">Only active riders assigned to this store can receive eligible orders.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Choose an active rider to receive eligible orders.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <select
               aria-label="Assigned rider"

@@ -36,12 +36,11 @@ export class SellerProductServiceError extends Error {
   }
 }
 
-async function getSellerStore(sellerId: string): Promise<string> {
+async function requireSellerAccount(sellerId: string): Promise<void> {
   const seller = await findSellerAccount(sellerId);
-  if (!seller || seller.role !== "SELLER" || seller.banned || !seller.storeId) {
-    throw new SellerProductServiceError("SELLER_PROFILE_INVALID", "Your seller account is not assigned to a store.");
+  if (!seller || seller.role !== "SELLER" || seller.banned) {
+    throw new SellerProductServiceError("SELLER_PROFILE_INVALID", "Your seller account is not eligible.");
   }
-  return seller.storeId;
 }
 
 function payloadFromInput(input: unknown): { payload: SellerProductPayload; slug: string } {
@@ -84,13 +83,13 @@ function isUniqueConflict(error: unknown): boolean {
 }
 
 export async function getSellerDashboard(sellerId: string) {
-  const storeId = await getSellerStore(sellerId);
+  await requireSellerAccount(sellerId);
   const [products, submissions, orders, returnOrders, settlements] = await Promise.all([
-    listSellerProducts(sellerId, storeId),
+    listSellerProducts(),
     listSellerSubmissions(sellerId),
-    listSellerPackingOrders(storeId),
-    listSellerReturnedOrders(storeId),
-    listSellerSettlementOrders(storeId),
+    listSellerPackingOrders(),
+    listSellerReturnedOrders(),
+    listSellerSettlementOrders(),
   ]);
   const packingOrders = orders.map((order) => {
     if (order.status !== "PLACED" && order.status !== "PACKING") {
@@ -102,35 +101,35 @@ export async function getSellerDashboard(sellerId: string) {
 }
 
 export async function advanceSellerPacking(orderId: string, sellerId: string, expectedStatus: "PLACED" | "PACKING") {
-  const storeId = await getSellerStore(sellerId);
-  if (!(await advanceSellerOrderPacking(orderId, storeId, sellerId, expectedStatus))) {
+  await requireSellerAccount(sellerId);
+  if (!(await advanceSellerOrderPacking(orderId, sellerId, expectedStatus))) {
     throw new SellerProductServiceError("ORDER_NOT_FOUND", "Order is not available for packing.");
   }
 }
 
 export async function confirmSellerReturnedOrder(orderId: string, sellerId: string) {
-  const storeId = await getSellerStore(sellerId);
-  if (!(await sellerReceiveReturnedOrder(orderId, sellerId, storeId))) {
+  await requireSellerAccount(sellerId);
+  if (!(await sellerReceiveReturnedOrder(orderId, sellerId))) {
     throw new SellerProductServiceError("ORDER_NOT_FOUND", "Returned order is not waiting for seller receipt.");
   }
 }
 
 export async function confirmSellerSettlement(orderId: string, sellerId: string) {
-  const storeId = await getSellerStore(sellerId);
-  if (!(await confirmSellerSettlementReceipt(orderId, storeId, sellerId))) {
+  await requireSellerAccount(sellerId);
+  if (!(await confirmSellerSettlementReceipt(orderId, sellerId))) {
     throw new SellerProductServiceError("ORDER_NOT_FOUND", "Seller settlement is not awaiting receipt.");
   }
 }
 
 export async function getSellerProductForEdit(productId: string, sellerId: string) {
-  const storeId = await getSellerStore(sellerId);
-  const product = await findSellerProduct(productId, sellerId, storeId);
+  await requireSellerAccount(sellerId);
+  const product = await findSellerProduct(productId);
   if (!product) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
   return product;
 }
 
 export async function submitSellerProduct(input: unknown, sellerId: string) {
-  const storeId = await getSellerStore(sellerId);
+  await requireSellerAccount(sellerId);
   const { payload, slug } = payloadFromInput(input);
   if (await findProductBySlug(slug) || await findPendingSubmissionBySlug(slug)) {
     throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
@@ -138,7 +137,6 @@ export async function submitSellerProduct(input: unknown, sellerId: string) {
   try {
     return await createNewProductSubmission({
       sellerId,
-      storeId,
       slug,
       payload,
     });
@@ -151,8 +149,8 @@ export async function submitSellerProduct(input: unknown, sellerId: string) {
 }
 
 export async function submitSellerProductEdit(productId: string, input: unknown, sellerId: string) {
-  const storeId = await getSellerStore(sellerId);
-  const product = await findSellerProduct(productId, sellerId, storeId);
+  await requireSellerAccount(sellerId);
+  const product = await findSellerProduct(productId);
   if (!product) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
   const { payload, slug } = payloadFromInput(input);
   if (await findProductBySlug(slug, productId) || await findPendingSubmissionBySlug(slug)) {
@@ -162,7 +160,6 @@ export async function submitSellerProductEdit(productId: string, input: unknown,
     const result = await createProductEditSubmission({
       productId,
       sellerId,
-      storeId,
       slug,
       payload,
     });
@@ -185,19 +182,19 @@ export async function toggleSellerProductStock(
   enabled: boolean,
   variantId?: string,
 ) {
-  const storeId = await getSellerStore(sellerId);
-  const success = await setSellerProductStock({ productId, sellerId, storeId, enabled, variantId });
+  await requireSellerAccount(sellerId);
+  const success = await setSellerProductStock({ productId, enabled, variantId });
   if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product or variant not found.");
 }
 
 export async function deleteSellerProduct(productId: string, sellerId: string) {
-  const storeId = await getSellerStore(sellerId);
-  const success = await softDeleteSellerProduct({ productId, sellerId, storeId });
+  await requireSellerAccount(sellerId);
+  const success = await softDeleteSellerProduct({ productId });
   if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
 }
 
 export async function deleteSellerNewSubmission(submissionId: string, sellerId: string) {
-  await getSellerStore(sellerId);
+  await requireSellerAccount(sellerId);
   if (!(await softDeleteNewSubmission(submissionId, sellerId))) {
     throw new SellerProductServiceError("SUBMISSION_NOT_FOUND", "Pending submission not found.");
   }

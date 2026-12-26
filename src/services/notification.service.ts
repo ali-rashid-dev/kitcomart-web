@@ -28,7 +28,7 @@ const STATUS_NOTIFICATION_CONFIG: Record<
   confirmed: {
     kind: "confirmed",
     title: (code) => `Order Confirmed #${code}`,
-    body: (code) => `Your order #${code} has been confirmed by the store.`,
+    body: (code) => `Your order #${code} has been confirmed.`,
   },
   packed: {
     kind: "packed",

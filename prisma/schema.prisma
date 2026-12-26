@@ -34,8 +34,6 @@ model User {
   updatedAt                  DateTime
   accounts                   Account[]
   sessions                   Session[]
-  storeId                    String?
-  store                      Store?              @relation(fields: [storeId], references: [id], onDelete: SetNull)
   profile                    UserProfile?
   cart                       Cart?
   orders                     Order[]
@@ -48,20 +46,6 @@ model User {
   riderSettlements           RiderSettlement[]
 
   @@map("user")
-}
-
-model Store {
-  id          String              @id @default(cuid())
-  name        String
-  users       User[]
-  products    Product[]
-  submissions ProductSubmission[]
-  orders      Order[]
-  settlements RiderSettlement[]
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-
-  @@map("store")
 }
 
 model AppSettings {
@@ -168,8 +152,6 @@ model Brand {
 
 model Product {
   id              String              @id @default(cuid())
-  storeId         String              @default("store_default")
-  store           Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
   sellerId        String?
   seller          User?               @relation("ProductSeller", fields: [sellerId], references: [id], onDelete: SetNull)
   name            String
@@ -194,7 +176,7 @@ model Product {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
-  @@index([storeId, isPublished, enabled, deletedAt])
+  @@index([isPublished, enabled, deletedAt])
   @@index([sellerId])
   @@index([brandId])
   @@index([categoryId])
@@ -206,8 +188,6 @@ model ProductSubmission {
   id              String                  @id @default(cuid())
   productId       String?
   product         Product?                @relation(fields: [productId], references: [id], onDelete: SetNull)
-  storeId         String                  @default("store_default")
-  store           Store                   @relation(fields: [storeId], references: [id], onDelete: Restrict)
   sellerId        String
   seller          User                    @relation("ProductSubmissionSeller", fields: [sellerId], references: [id], onDelete: Restrict)
   slug            String                  @db.Citext
@@ -222,7 +202,7 @@ model ProductSubmission {
   createdAt       DateTime                @default(now())
   updatedAt       DateTime                @updatedAt
 
-  @@index([storeId, status, submittedAt])
+  @@index([status, submittedAt])
   @@index([sellerId, submittedAt])
   @@index([productId, status])
   @@index([slug, status])
@@ -302,8 +282,6 @@ model Order {
   code             String      @unique
   userId           String
   user             User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  storeId          String      @default("store_default")
-  store            Store       @relation(fields: [storeId], references: [id], onDelete: Restrict)
   riderId          String?
   rider            User?       @relation("OrderRider", fields: [riderId], references: [id], onDelete: SetNull)
   status           OrderStatus @default(PLACED)
@@ -336,7 +314,6 @@ model Order {
 
   @@index([userId])
   @@index([status])
-  @@index([storeId, status])
   @@index([riderId, status])
   @@map("order")
 }
@@ -392,8 +369,6 @@ model RiderSettlement {
   order            Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
   riderId          String
   rider            User      @relation(fields: [riderId], references: [id], onDelete: Restrict)
-  storeId          String
-  store            Store     @relation(fields: [storeId], references: [id], onDelete: Restrict)
   cashCollected    Decimal   @default(0.00) @db.Decimal(10, 2)
   deliveryFeeKept  Decimal   @default(0.00) @db.Decimal(10, 2)
   sellerDue        Decimal   @default(0.00) @db.Decimal(10, 2)
@@ -404,7 +379,6 @@ model RiderSettlement {
   updatedAt        DateTime  @updatedAt
 
   @@index([riderId, createdAt])
-  @@index([storeId, createdAt])
   @@map("rider_settlement")
 }
 

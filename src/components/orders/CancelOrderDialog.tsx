@@ -48,7 +48,7 @@ export function CancelOrderDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel order {orderCode}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Cancelling is only possible until the basket leaves the store. This can&apos;t be
+            Cancelling is only possible before packing begins. This can&apos;t be
             undone — you can reorder the same items any time.
           </AlertDialogDescription>
         </AlertDialogHeader>

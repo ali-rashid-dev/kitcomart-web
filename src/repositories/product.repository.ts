@@ -14,7 +14,6 @@ const customerProductSelect = {
   name: true,
   slug: true,
   description: true,
-  storeId: true,
   price: true,
   salePrice: true,
   imageUrl: true,

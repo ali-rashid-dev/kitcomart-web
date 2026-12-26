@@ -30,15 +30,14 @@ export async function assignOrderToRider(orderId: string, riderId: string, admin
   return prisma.$transaction(async (tx) => {
     const rider = await tx.user.findFirst({
       where: { id: riderId, role: "RIDER", banned: false },
-      select: { id: true, storeId: true },
+      select: { id: true },
     });
-    if (!rider?.storeId) return false;
 
     const order = await tx.order.findFirst({
       where: { id: orderId, status: "PACKED" },
-      select: { id: true, status: true, riderId: true, storeId: true },
+      select: { id: true, status: true, riderId: true },
     });
-    if (!order || rider.storeId !== order.storeId) return false;
+    if (!rider || !order) return false;
 
     const updated = await tx.order.updateMany({
       where: { id: orderId, status: "PACKED", riderId: order.riderId },
@@ -258,7 +257,6 @@ export async function deliverRiderOrder(orderId: string, riderId: string) {
       data: {
         orderId,
         riderId,
-        storeId: order.storeId,
         cashCollected,
         deliveryFeeKept: order.deliveryFee,
         sellerDue,
@@ -329,7 +327,6 @@ export async function returnRiderOrder(
       data: {
         orderId,
         riderId,
-        storeId: order.storeId,
         cashCollected: cashCollectedCents / 100,
         deliveryFeeKept: 0,
         sellerDue: (sellerDueCents + sellerProfitCents) / 100,
@@ -356,15 +353,15 @@ export async function returnRiderOrder(
   });
 }
 
-export async function sellerReceiveReturnedOrder(orderId: string, sellerId: string, storeId: string) {
+export async function sellerReceiveReturnedOrder(orderId: string, sellerId: string) {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
-      where: { id: orderId, storeId, status: "RETURNED" },
+      where: { id: orderId, status: "RETURNED" },
       include: { items: { select: { id: true, variantId: true, quantity: true, verifiedQuantity: true, keptQuantity: true } } },
     });
     if (!order) return false;
     const updated = await tx.order.updateMany({
-      where: { id: orderId, storeId, status: "RETURNED" },
+      where: { id: orderId, status: "RETURNED" },
       data: { status: "RECEIVED_BY_SELLER" },
     });
     if (updated.count !== 1) return false;
@@ -382,25 +379,25 @@ export async function sellerReceiveReturnedOrder(orderId: string, sellerId: stri
   });
 }
 
-export async function listSellerSettlementOrders(storeId: string) {
+export async function listSellerSettlementOrders() {
   return prisma.riderSettlement.findMany({
-    where: { storeId, sellerReceivedAt: null },
+    where: { sellerReceivedAt: null },
     include: { order: { select: { id: true, code: true, createdAt: true } }, rider: { select: { name: true } } },
     orderBy: { createdAt: "asc" },
   });
 }
 
-export async function listSellerReturnedOrders(storeId: string) {
+export async function listSellerReturnedOrders() {
   return prisma.order.findMany({
-    where: { storeId, status: "RETURNED" },
+    where: { status: "RETURNED" },
     include: { items: { select: { id: true, name: true, quantity: true, verifiedQuantity: true, keptQuantity: true, unit: true } } },
     orderBy: { updatedAt: "asc" },
   });
 }
 
-export async function confirmSellerSettlementReceipt(orderId: string, storeId: string, sellerId: string) {
+export async function confirmSellerSettlementReceipt(orderId: string, sellerId: string) {
   const result = await prisma.riderSettlement.updateMany({
-    where: { orderId, storeId, sellerReceivedAt: null, order: { status: "DELIVERED" } },
+    where: { orderId, sellerReceivedAt: null, order: { status: "DELIVERED" } },
     data: { sellerReceivedAt: new Date() },
   });
   if (result.count === 1) {

@@ -37,7 +37,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 
 export const STATUS_HINT: Record<OrderStatus, string> = {
   placed: "We received your order and are processing it.",
-  packing: "The store is packing your order.",
+  packing: "Your order is being packed.",
   verifying: "Our rider is checking your items and will call you.",
   confirmed: "Store confirmed your order and items are being assigned.",
   packed: "Items have been picked and carefully packed for delivery.",

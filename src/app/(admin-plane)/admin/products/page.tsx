@@ -94,7 +94,7 @@ function DeleteConfirmDialog({
             <AlertTriangle className="h-5 w-5" /> Delete Product
           </DialogTitle>
           <DialogDescription className="pt-2 text-foreground">
-            Are you sure you want to delete <strong>"{product.name}"</strong>? This product will be permanently removed from your store catalog.
+            Are you sure you want to delete <strong>"{product.name}"</strong>? This product will be permanently removed from the catalog.
           </DialogDescription>
         </DialogHeader>
 

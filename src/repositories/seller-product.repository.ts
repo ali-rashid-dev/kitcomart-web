@@ -12,13 +12,13 @@ const productRelations = {
 export async function findSellerAccount(sellerId: string) {
   return prisma.user.findUnique({
     where: { id: sellerId },
-    select: { id: true, role: true, banned: true, storeId: true },
+    select: { id: true, role: true, banned: true },
   });
 }
 
-export async function listSellerPackingOrders(storeId: string) {
+export async function listSellerPackingOrders() {
   return prisma.order.findMany({
-    where: { storeId, status: { in: ["PLACED", "PACKING"] } },
+    where: { status: { in: ["PLACED", "PACKING"] } },
     select: {
       id: true,
       code: true,
@@ -30,17 +30,17 @@ export async function listSellerPackingOrders(storeId: string) {
   });
 }
 
-export async function advanceSellerOrderPacking(orderId: string, storeId: string, sellerId: string, expectedStatus: "PLACED" | "PACKING") {
+export async function advanceSellerOrderPacking(orderId: string, sellerId: string, expectedStatus: "PLACED" | "PACKING") {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
-      where: { id: orderId, storeId, status: expectedStatus },
+      where: { id: orderId, status: expectedStatus },
       select: { id: true, status: true },
     });
     if (!order) return false;
 
     const toStatus = order.status === "PLACED" ? "PACKING" : "PACKED";
     const result = await tx.order.updateMany({
-      where: { id: order.id, storeId, status: order.status },
+      where: { id: order.id, status: order.status },
       data: { status: toStatus },
     });
     if (result.count !== 1) return false;
@@ -59,9 +59,9 @@ export async function advanceSellerOrderPacking(orderId: string, storeId: string
   });
 }
 
-export async function listSellerProducts(sellerId: string, storeId: string) {
+export async function listSellerProducts() {
   return prisma.product.findMany({
-    where: { sellerId, storeId, deletedAt: null },
+    where: { deletedAt: null },
     include: {
       ...productRelations,
       submissions: {
@@ -90,9 +90,9 @@ export async function listSellerSubmissions(sellerId: string) {
   });
 }
 
-export async function findSellerProduct(productId: string, sellerId: string, storeId: string) {
+export async function findSellerProduct(productId: string) {
   return prisma.product.findFirst({
-    where: { id: productId, sellerId, storeId, deletedAt: null },
+    where: { id: productId, deletedAt: null },
     include: productRelations,
   });
 }
@@ -121,14 +121,12 @@ export async function findProductBySlug(slug: string, excludeId?: string) {
 
 export async function createNewProductSubmission(data: {
   sellerId: string;
-  storeId: string;
   slug: string;
   payload: Prisma.InputJsonValue;
 }) {
   return prisma.productSubmission.create({
     data: {
       sellerId: data.sellerId,
-      storeId: data.storeId,
       slug: data.slug,
       payload: data.payload,
     },
@@ -139,7 +137,6 @@ export async function createNewProductSubmission(data: {
 export async function createProductEditSubmission(data: {
   productId: string;
   sellerId: string;
-  storeId: string;
   slug: string;
   payload: Prisma.InputJsonValue;
 }) {
@@ -147,8 +144,6 @@ export async function createProductEditSubmission(data: {
     const product = await tx.product.findFirst({
       where: {
         id: data.productId,
-        sellerId: data.sellerId,
-        storeId: data.storeId,
         deletedAt: null,
       },
       select: { id: true },
@@ -167,7 +162,6 @@ export async function createProductEditSubmission(data: {
       data: {
         productId: data.productId,
         sellerId: data.sellerId,
-        storeId: data.storeId,
         slug: data.slug,
         payload: data.payload,
       },
@@ -178,16 +172,12 @@ export async function createProductEditSubmission(data: {
 
 export async function setSellerProductStock(data: {
   productId: string;
-  sellerId: string;
-  storeId: string;
   enabled: boolean;
   variantId?: string;
 }) {
   const product = await prisma.product.findFirst({
     where: {
       id: data.productId,
-      sellerId: data.sellerId,
-      storeId: data.storeId,
       deletedAt: null,
     },
     select: { id: true },
@@ -203,7 +193,7 @@ export async function setSellerProductStock(data: {
   }
 
   const result = await prisma.product.updateMany({
-    where: { id: product.id, sellerId: data.sellerId, storeId: data.storeId, deletedAt: null },
+    where: { id: product.id, deletedAt: null },
     data: { enabled: data.enabled },
   });
   return result.count === 1;
@@ -211,15 +201,11 @@ export async function setSellerProductStock(data: {
 
 export async function softDeleteSellerProduct(data: {
   productId: string;
-  sellerId: string;
-  storeId: string;
 }) {
   return prisma.$transaction(async (tx) => {
     const product = await tx.product.updateMany({
       where: {
         id: data.productId,
-        sellerId: data.sellerId,
-        storeId: data.storeId,
         deletedAt: null,
       },
       data: { deletedAt: new Date(), enabled: false },
@@ -229,7 +215,6 @@ export async function softDeleteSellerProduct(data: {
     await tx.productSubmission.updateMany({
       where: {
         productId: data.productId,
-        sellerId: data.sellerId,
         status: "PENDING",
         deletedAt: null,
       },
@@ -273,7 +258,7 @@ export async function approveProductSubmission(data: {
   return prisma.$transaction(async (tx) => {
     const submission = await tx.productSubmission.findFirst({
       where: { id: data.submissionId, status: "PENDING", deletedAt: null },
-      select: { id: true, productId: true, sellerId: true, storeId: true },
+      select: { id: true, productId: true, sellerId: true },
     });
     if (!submission) return null;
 
@@ -282,7 +267,6 @@ export async function approveProductSubmission(data: {
         id: submission.sellerId,
         role: "SELLER",
         banned: false,
-        storeId: submission.storeId,
       },
       select: { id: true },
     });
@@ -316,8 +300,6 @@ export async function approveProductSubmission(data: {
       ? await tx.product.findFirst({
           where: {
             id: submission.productId,
-            sellerId: submission.sellerId,
-            storeId: submission.storeId,
             deletedAt: null,
           },
           select: { id: true },
@@ -335,7 +317,6 @@ export async function approveProductSubmission(data: {
           data: {
             ...productData,
             sellerId: submission.sellerId,
-            storeId: submission.storeId,
           },
           select: { id: true },
         });

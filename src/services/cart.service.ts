@@ -52,13 +52,6 @@ export class InvalidQuantityError extends Error {
   }
 }
 
-export class MixedStoreCartError extends Error {
-  constructor() {
-    super("Your cart contains products from another store. Remove those items or clear the cart before adding products from this store.");
-    this.name = "MixedStoreCartError";
-  }
-}
-
 export interface CartLineItem {
   id: string;
   productId: string;
@@ -257,11 +250,7 @@ export async function addItemToCart(
   } else if (parsed.variantId) {
     throw new VariantUnavailableError("This product does not have selectable options.");
   }
-
   const cart = await getOrCreateCart(identifier);
-  if (cart.items.some((item) => item.product.storeId !== product.storeId)) {
-    throw new MixedStoreCartError();
-  }
   const existing = cart.items.find((item) => item.productId === parsed.productId && item.variantId === (variantId ?? null));
   if (existing && existing.quantity + parsed.quantity > 99) {
     throw new InvalidQuantityError("Maximum quantity per option is 99.");

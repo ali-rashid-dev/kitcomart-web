@@ -13,7 +13,6 @@ import {
   ProductDisabledError,
   VariantUnavailableError,
   InvalidQuantityError,
-  MixedStoreCartError,
   type CartDetails,
 } from "@/services/cart.service";
 import {
@@ -131,9 +130,6 @@ export async function addToCartAction(input: {
       return buildError("VARIANT_UNAVAILABLE", error.message);
     }
     if (error instanceof InvalidQuantityError) {
-      return buildError("VALIDATION_ERROR", error.message);
-    }
-    if (error instanceof MixedStoreCartError) {
       return buildError("VALIDATION_ERROR", error.message);
     }
     console.error("Failed to add item to cart:", error);

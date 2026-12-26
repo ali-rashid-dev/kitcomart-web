@@ -37,7 +37,7 @@ export function SellerProductControls({
         {enabled ? "Mark out of stock" : "Mark in stock"}
       </Button>
       <Button size="sm" variant="destructive" disabled={isPending} onClick={() => {
-        if (window.confirm("Delete this product from the store?")) {
+        if (window.confirm("Delete this product from the catalog?")) {
           run(() => deleteSellerProductAction(productId));
         }
       }}>

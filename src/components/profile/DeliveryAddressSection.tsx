@@ -38,7 +38,7 @@ export function DeliveryAddressSection({ form, editing, postalError, set }: Prop
           value={form.area}
           onChange={set("area")}
           disabled={!editing}
-          hint="Helps us pick the nearest store"
+          hint="Used for delivery"
         />
         <ProfileField
           label="City"
