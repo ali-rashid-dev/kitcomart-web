@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import Image from "next/image";
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import type { CategoryRecord } from "@/repositories/category.repository";
 import { slugify } from "@/validations/product";
 import { getBrandsAction } from "@/app/(admin-plane)/admin/brands/actions";
 import { getCategoriesAction } from "@/app/(admin-plane)/admin/categories/actions";
+import { getSupportedImageSrc } from "@/lib/image";
 import {
   createProductAction,
   getAdminProductAction,
@@ -65,12 +67,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const [pendingVariantUploads, setPendingVariantUploads] = useState(0);
   const pendingVariantUploadsRef = useRef(0);
   const pendingVariantUploadsByFieldRef = useRef(new Map<string, number>());
+  const [manuallyEditedVariantSkus, setManuallyEditedVariantSkus] = useState(() => new Set<string>());
 
   const {
     register,
     handleSubmit,
     control,
     setValue,
+    getValues,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ProductFormValues>({
@@ -89,14 +93,29 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       variants: [],
     },
   });
+  const productName = useWatch({ control, name: "name" });
   const { fields, append, remove } = useFieldArray({ control, name: "variants" });
-  const fieldsRef = useRef(fields);
-  useLayoutEffect(() => {
-    fieldsRef.current = fields;
-  }, [fields]);
+  useEffect(() => {
+    const existing = fields
+      .filter((field, index) => Boolean(getValues(`variants.${index}.sku`)?.trim()))
+      .map((field) => field.id);
+    if (existing.length) {
+      queueMicrotask(() => setManuallyEditedVariantSkus((current) => new Set([...current, ...existing])));
+    }
+  }, [fields, getValues]);
   const nameField = register("name", { required: "Product name is required", minLength: 2 });
   const variantsEnabled = useWatch({ control, name: "variantsEnabled" });
+  const productImageUrl = useWatch({ control, name: "imageUrl" });
+  const variantImageUrls = useWatch({ control, name: "variants" });
   const variantsEnabledField = register("variantsEnabled");
+
+  function updateGeneratedVariantSku(fieldId: string, index: number) {
+    if (manuallyEditedVariantSkus.has(fieldId)) return;
+    const weight = getValues(`variants.${index}.weight`)?.trim();
+    const color = getValues(`variants.${index}.color`)?.trim();
+    const sku = slugify([productName || "variant", weight, color].filter(Boolean).join(" ")).toUpperCase();
+    setValue(`variants.${index}.sku`, sku, { shouldDirty: true });
+  }
 
   function markVariantUploadSelected(fieldId: string, files: File[]) {
     if (files.length === 0) return;
@@ -308,20 +327,31 @@ export function ProductFormPage({ productId }: { productId?: string }) {
 
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="product-image">Image URL</Label>
-            <Input id="product-image" type="url" {...register("imageUrl")} placeholder="https://..." />
-            <UploadButton
-              endpoint="productImageUploader"
-              onClientUploadComplete={(result) => {
-                const file = result?.[0];
-                if (file?.serverData.imageUrl) {
-                  setValue("imageUrl", file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
-                  toast.success("Product image uploaded.");
-                }
-              }}
-              onUploadError={(error: Error) => {
-                toast.error(`Upload failed: ${error.message}`);
-              }}
-            />
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="relative size-28 overflow-hidden rounded-lg border bg-muted">
+                {getSupportedImageSrc(productImageUrl) ? (
+                  <Image src={getSupportedImageSrc(productImageUrl)!} alt="Product preview" fill sizes="112px" className="object-cover" />
+                ) : (
+                  <div className="grid size-full place-items-center text-xs text-muted-foreground">Preview</div>
+                )}
+              </div>
+              <div className="min-w-56 flex-1 space-y-2">
+                <Input id="product-image" type="url" {...register("imageUrl")} placeholder="https://..." />
+                <UploadButton
+                  endpoint="productImageUploader"
+                  onClientUploadComplete={(result) => {
+                    const file = result?.[0];
+                    if (file?.serverData.imageUrl) {
+                      setValue("imageUrl", file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
+                      toast.success("Product image uploaded.");
+                    }
+                  }}
+                  onUploadError={(error: Error) => {
+                    toast.error(`Upload failed: ${error.message}`);
+                  }}
+                />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -387,7 +417,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                 <div key={field.id} className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-2">
                     <Label htmlFor={`variant-sku-${index}`}>SKU *</Label>
-                    <Input id={`variant-sku-${index}`} {...register(`variants.${index}.sku`, { required: true })} placeholder="SKU-001" />
+                    <Input
+                      id={`variant-sku-${index}`}
+                      {...register(`variants.${index}.sku`, {
+                        required: true,
+                        onChange: () => setManuallyEditedVariantSkus((current) => new Set([...current, field.id])),
+                      })}
+                      placeholder="SKU-001"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor={`variant-purchase-price-${index}`}>Purchase price (Rs)</Label>
@@ -404,32 +441,49 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   {variantAttributeFields.map(([key, label]) => (
                     <div key={key} className="space-y-2">
                       <Label htmlFor={`variant-${key}-${index}`}>{label}</Label>
-                      <Input id={`variant-${key}-${index}`} {...register(`variants.${index}.${key}`)} placeholder={label} />
+                      <Input
+                        id={`variant-${key}-${index}`}
+                        {...register(`variants.${index}.${key}`, {
+                          onChange: () => updateGeneratedVariantSku(field.id, index),
+                        })}
+                        placeholder={label}
+                      />
                     </div>
                   ))}
                   <div className="space-y-2">
                     <Label htmlFor={`variant-image-${index}`}>Variant image URL</Label>
-                    <Input id={`variant-image-${index}`} type="url" {...register(`variants.${index}.imageUrl`)} placeholder="Optional" />
-                    <UploadButton
-                      key={`variant-image-upload-${index}`}
-                      endpoint="productImageUploader"
-                      disabled={isSubmitting}
-                      onChange={(files) => markVariantUploadSelected(field.id, files)}
-                      onClientUploadComplete={(result) => {
-                        markVariantUploadFinished(field.id);
-                        const currentIndex = fieldsRef.current.findIndex((currentField) => currentField.id === field.id);
-                        const file = result?.[0];
-                        if (file?.serverData.imageUrl && currentIndex !== -1) {
-                          setValue(`variants.${currentIndex}.imageUrl`, file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
-                          toast.success(`Variant ${currentIndex + 1} image uploaded.`);
-                        }
-                      }}
-                      onUploadError={(error: Error) => {
-                        markVariantUploadFinished(field.id);
-                        toast.error(`Upload failed: ${error.message}`);
-                      }}
-                      onUploadAborted={() => markVariantUploadFinished(field.id)}
-                    />
+                    <div className="flex items-start gap-3">
+                      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                        {getSupportedImageSrc(variantImageUrls?.[index]?.imageUrl) ? (
+                          <Image src={getSupportedImageSrc(variantImageUrls?.[index]?.imageUrl)!} alt={`Variant ${index + 1} preview`} fill sizes="80px" className="object-cover" />
+                        ) : (
+                          <div className="grid size-full place-items-center text-xs text-muted-foreground">Preview</div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <Input id={`variant-image-${index}`} type="url" {...register(`variants.${index}.imageUrl`)} placeholder="Optional" />
+                        <UploadButton
+                          key={`variant-image-upload-${index}`}
+                          endpoint="productImageUploader"
+                          disabled={isSubmitting}
+                          onChange={(files) => markVariantUploadSelected(field.id, files)}
+                          onClientUploadComplete={(result) => {
+                            markVariantUploadFinished(field.id);
+                            const currentIndex = fields.findIndex((currentField) => currentField.id === field.id);
+                            const file = result?.[0];
+                            if (file?.serverData.imageUrl && currentIndex !== -1) {
+                              setValue(`variants.${currentIndex}.imageUrl`, file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
+                              toast.success(`Variant ${currentIndex + 1} image uploaded.`);
+                            }
+                          }}
+                          onUploadError={(error: Error) => {
+                            markVariantUploadFinished(field.id);
+                            toast.error(`Upload failed: ${error.message}`);
+                          }}
+                          onUploadAborted={() => markVariantUploadFinished(field.id)}
+                        />
+                      </div>
+                    </div>
                   </div>
                   <label className="flex items-center gap-2 self-end pb-2 text-sm">
                     <input type="checkbox" {...register(`variants.${index}.isActive`)} className="size-4 accent-primary" />

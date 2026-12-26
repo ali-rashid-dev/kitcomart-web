@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -219,9 +220,9 @@
 
 @layer base {
   :root {
-    --font-sans-app: Arial, Helvetica, sans-serif;
-    --font-display-app: Georgia, "Times New Roman", serif;
-    --font-mono-app: "Courier New", monospace;
+    --font-sans-app: "Manrope", Arial, Helvetica, sans-serif;
+    --font-display-app: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-mono-app: "Geist Mono", "Courier New", monospace;
   }
 
   * {

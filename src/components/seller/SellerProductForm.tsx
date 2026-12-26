@@ -8,6 +8,10 @@ import {
   submitSellerProductAction,
   submitSellerProductEditAction,
 } from "@/app/(seller)/seller/actions";
+import { slugify } from "@/validations/product";
+import { UploadButton } from "@/lib/uploadthing";
+import Image from "next/image";
+import { getSupportedImageSrc } from "@/lib/image";
 
 export type SellerProductFormValues = {
   name: string;
@@ -28,6 +32,7 @@ type CatalogOption = { id: string; name: string };
 type VariantEditorValue = {
   id?: string;
   sku: string;
+  skuManuallyEdited: boolean;
   weight: string;
   color: string;
   legacyAttributes: Record<string, string>;
@@ -50,6 +55,7 @@ function toVariantEditor(variant: Record<string, unknown>): VariantEditorValue {
   return {
     id: typeof variant.id === "string" ? variant.id : undefined,
     sku: typeof variant.sku === "string" ? variant.sku : "",
+    skuManuallyEdited: typeof variant.sku === "string" && variant.sku.length > 0,
     weight: getAttribute(attributes, "weight"),
     color: getAttribute(attributes, "color"),
     legacyAttributes: Object.fromEntries(
@@ -82,6 +88,10 @@ export function SellerProductForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [variantsEnabled, setVariantsEnabled] = useState(initial?.variantsEnabled ?? false);
+  const [productName, setProductName] = useState(initial?.name ?? "");
+  const [productSlug, setProductSlug] = useState(initial?.slug ?? "");
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initial?.slug));
+  const [productImageUrl, setProductImageUrl] = useState(initial?.imageUrl ?? "");
   const [variants, setVariants] = useState<VariantEditorValue[]>(() =>
     (initial?.variants ?? []).map(toVariantEditor),
   );
@@ -95,6 +105,7 @@ export function SellerProductForm({
   function addVariant() {
     setVariants((current) => [...current, {
       sku: "",
+      skuManuallyEdited: false,
       weight: "",
       color: "",
       legacyAttributes: {},
@@ -104,6 +115,21 @@ export function SellerProductForm({
       imageUrl: "",
       isActive: true,
     }]);
+  }
+
+  function generatedVariantSku(weight: string, color: string) {
+    return slugify([productName || "variant", weight, color].filter(Boolean).join(" ")).toUpperCase();
+  }
+
+  function updateVariantOption(index: number, patch: Partial<VariantEditorValue>) {
+    setVariants((current) => current.map((variant, variantIndex) => {
+      if (variantIndex !== index) return variant;
+      const next = { ...variant, ...patch };
+      if (!next.skuManuallyEdited) {
+        next.sku = generatedVariantSku(next.weight, next.color);
+      }
+      return next;
+    }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -147,7 +173,7 @@ export function SellerProductForm({
       name: form.get("name"),
       slug: form.get("slug"),
       description: form.get("description"),
-      imageUrl: form.get("imageUrl"),
+      imageUrl: productImageUrl,
       categoryId: form.get("categoryId"),
       brandId: form.get("brandId"),
       enabled: form.get("enabled") === "on",
@@ -176,20 +202,55 @@ export function SellerProductForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-medium">
           Product name
-          <Input name="name" required maxLength={100} defaultValue={initial?.name} />
+          <Input
+            name="name"
+            required
+            maxLength={100}
+            value={productName}
+            onChange={(event) => {
+              setProductName(event.target.value);
+              if (!slugManuallyEdited) setProductSlug(slugify(event.target.value));
+            }}
+          />
         </label>
         <label className="space-y-1 text-sm font-medium">
           URL slug (optional)
-          <Input name="slug" defaultValue={initial?.slug} />
+          <Input
+            name="slug"
+            value={productSlug}
+            onChange={(event) => {
+              setSlugManuallyEdited(true);
+              setProductSlug(slugify(event.target.value));
+            }}
+          />
         </label>
         <label className="space-y-1 text-sm font-medium sm:col-span-2">
           Description
           <textarea name="description" maxLength={1000} defaultValue={initial?.description} className="min-h-24 w-full rounded-md border bg-background p-3" />
         </label>
-        <label className="space-y-1 text-sm font-medium">
-          Image URL
-          <Input name="imageUrl" type="url" defaultValue={initial?.imageUrl} />
-        </label>
+        <div className="space-y-2 text-sm font-medium">
+          <span>Product image</span>
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="relative size-28 overflow-hidden rounded-lg border bg-muted">
+              {getSupportedImageSrc(productImageUrl) ? (
+                <Image src={getSupportedImageSrc(productImageUrl)!} alt="Product preview" fill sizes="112px" className="object-cover" />
+              ) : (
+                <div className="grid size-full place-items-center text-xs text-muted-foreground">Preview</div>
+              )}
+            </div>
+            <div className="min-w-56 flex-1 space-y-2">
+              <Input name="imageUrl" type="url" value={productImageUrl} onChange={(event) => setProductImageUrl(event.target.value)} placeholder="Image URL" />
+              <UploadButton
+                endpoint="productImageUploader"
+                onClientUploadComplete={(result) => {
+                  const file = result?.[0];
+                  if (file?.serverData.imageUrl) setProductImageUrl(file.serverData.imageUrl);
+                }}
+                onUploadError={(error: Error) => setError(`Image upload failed: ${error.message}`)}
+              />
+            </div>
+          </div>
+        </div>
         <label className="space-y-1 text-sm font-medium">
           Category
           <select name="categoryId" defaultValue={initial?.categoryId ?? ""} className="h-10 w-full rounded-md border bg-background px-3">
@@ -242,8 +303,30 @@ export function SellerProductForm({
                 </Button>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm">SKU<Input value={variant.sku} onChange={(event) => updateVariant(index, { sku: event.target.value })} required /></label>
-                <label className="space-y-1 text-sm">Variant image URL<Input type="url" value={variant.imageUrl} onChange={(event) => updateVariant(index, { imageUrl: event.target.value })} /></label>
+                <label className="space-y-1 text-sm">SKU<Input value={variant.sku} onChange={(event) => setVariants((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, sku: event.target.value, skuManuallyEdited: true } : item))} required /></label>
+                <div className="space-y-2 text-sm">
+                  <span className="font-medium">Variant image</span>
+                  <div className="flex items-start gap-3">
+                    <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                      {getSupportedImageSrc(variant.imageUrl) ? (
+                        <Image src={getSupportedImageSrc(variant.imageUrl)!} alt={`Variant ${index + 1} preview`} fill sizes="80px" className="object-cover" />
+                      ) : (
+                        <div className="grid size-full place-items-center text-xs text-muted-foreground">Preview</div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Input type="url" value={variant.imageUrl} onChange={(event) => updateVariant(index, { imageUrl: event.target.value })} placeholder="Variant image URL" />
+                      <UploadButton
+                        endpoint="productImageUploader"
+                        onClientUploadComplete={(result) => {
+                          const file = result?.[0];
+                          if (file?.serverData.imageUrl) updateVariant(index, { imageUrl: file.serverData.imageUrl });
+                        }}
+                        onUploadError={(error: Error) => setError(`Variant image upload failed: ${error.message}`)}
+                      />
+                    </div>
+                  </div>
+                </div>
                 <label className="space-y-1 text-sm">Purchase price (Rs)<Input type="number" min="0" step="0.01" value={variant.purchasePrice} onChange={(event) => updateVariant(index, { purchasePrice: event.target.value })} required /></label>
                 <label className="space-y-1 text-sm">Sale price (Rs)<Input type="number" min="0.01" step="0.01" value={variant.salePrice} onChange={(event) => updateVariant(index, { salePrice: event.target.value })} required /></label>
                 <label className="space-y-1 text-sm">MRP (Rs)<Input type="number" min="0.01" step="0.01" value={variant.mrp} onChange={(event) => updateVariant(index, { mrp: event.target.value })} required /></label>
@@ -255,11 +338,11 @@ export function SellerProductForm({
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm">
                   Weight
-                  <Input value={variant.weight} onChange={(event) => updateVariant(index, { weight: event.target.value })} placeholder="e.g. 1 kg" />
+                  <Input value={variant.weight} onChange={(event) => updateVariantOption(index, { weight: event.target.value })} placeholder="e.g. 1 kg" />
                 </label>
                 <label className="space-y-1 text-sm">
                   Color
-                  <Input value={variant.color} onChange={(event) => updateVariant(index, { color: event.target.value })} placeholder="e.g. Red" />
+                  <Input value={variant.color} onChange={(event) => updateVariantOption(index, { color: event.target.value })} placeholder="e.g. Red" />
                 </label>
               </div>
             </div>

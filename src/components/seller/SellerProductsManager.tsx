@@ -1,14 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { PackageSearch, Search } from "lucide-react";
+import { MoreHorizontal, PackageSearch, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SellerProductControls } from "@/components/seller/SellerProductControls";
 import { getSupportedImageSrc } from "@/lib/image";
 import { formatCurrency } from "@/lib/currency";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { deleteSellerProductAction, toggleSellerProductStockAction } from "@/app/(seller)/seller/actions";
 
 const PAGE_SIZE = 12;
 
@@ -33,6 +40,7 @@ type ManagerProduct = {
 };
 
 export function SellerProductsManager({ products }: { products: ManagerProduct[] }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
@@ -114,49 +122,83 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
           <Button type="button" variant="outline" className="mt-4" onClick={() => { setQuery(""); setCategory("all"); setStatus("all"); }}>Clear filters</Button>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {paginated.map((product) => {
-            const image = getSupportedImageSrc(product.imageUrl);
-            const price = product.salePrice ?? product.price;
-            return (
-              <article key={product.id} className="overflow-hidden rounded-xl border bg-card">
-                <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-                  {image ? (
-                    <Image src={image} alt={product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="object-cover" />
-                  ) : (
-                    <div className="grid size-full place-items-center text-muted-foreground"><PackageSearch className="size-10" /></div>
-                  )}
-                  <div className="absolute left-3 top-3 flex gap-2">
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${product.isPublished ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}>
-                      {product.isPublished ? "Published" : "Not published"}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-3 p-4">
-                  <div>
-                    <h2 className="line-clamp-2 font-semibold">{product.name}</h2>
-                    <p className="mt-1 text-xs text-muted-foreground">{product.category?.name ?? "No category"}{product.brand ? ` · ${product.brand.name}` : ""}</p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="font-semibold">{formatCurrency(price)}</p>
-                    <span className={`text-xs font-medium ${product.enabled ? "text-green-700" : "text-destructive"}`}>{product.enabled ? "In stock" : "Out of stock"}</span>
-                  </div>
-                  {product.submissions.length > 0 && <p className="text-xs text-amber-700">Change pending verification</p>}
-                  {product.variantsEnabled && (
-                    <div className="space-y-2 border-t pt-3">
-                      {product.variants.map((variant) => (
-                        <SellerProductControls key={variant.id} productId={product.id} variantId={variant.id} variantLabel={variant.sku} enabled={variant.isActive} />
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2 border-t pt-3">
-                    <Link href={`/seller/products/${product.id}/edit`} className="inline-flex h-8 items-center rounded-md border border-border px-2.5 text-xs font-medium hover:bg-muted">Edit</Link>
-                    <SellerProductControls productId={product.id} enabled={product.enabled} />
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        <div className="overflow-x-auto rounded-xl border bg-card">
+          <table className="w-full min-w-[850px] text-sm">
+            <thead className="border-b bg-muted/40 text-left">
+              <tr>
+                <th className="px-4 py-3 font-medium">Product</th>
+                <th className="px-4 py-3 font-medium">Category / Brand</th>
+                <th className="px-4 py-3 font-medium">Price</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Variants</th>
+                <th className="px-4 py-3 text-right font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {paginated.map((product) => {
+                const image = getSupportedImageSrc(product.imageUrl);
+                const price = product.salePrice ?? product.price;
+                return (
+                  <tr key={product.id} className="align-middle">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                          {image ? <Image src={image} alt={product.name} fill sizes="56px" className="object-cover" /> : <div className="grid size-full place-items-center"><PackageSearch className="size-5 text-muted-foreground" /></div>}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="max-w-52 truncate font-medium">{product.name}</p>
+                          <p className="mt-1 max-w-52 truncate text-xs text-muted-foreground">{product.slug}</p>
+                          {product.submissions.length > 0 && <p className="mt-1 text-xs text-amber-700">Pending verification</p>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p>{product.category?.name ?? "No category"}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{product.brand?.name ?? "No brand"}</p>
+                    </td>
+                    <td className="px-4 py-3 font-medium">{formatCurrency(price)}</td>
+                    <td className="px-4 py-3">
+                      <div className="space-y-1">
+                        <p className={product.isPublished ? "text-green-700" : "text-muted-foreground"}>{product.isPublished ? "Published" : "Not published"}</p>
+                        <p className={product.enabled ? "text-green-700" : "text-destructive"}>{product.enabled ? "In stock" : "Out of stock"}</p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      {product.variantsEnabled ? (
+                        <div className="max-w-56 space-y-1">
+                          {product.variants.length === 0 ? <span className="text-muted-foreground">None</span> : product.variants.map((variant) => (
+                            <SellerProductControls key={variant.id} productId={product.id} variantId={variant.id} variantLabel={variant.sku} enabled={variant.isActive} />
+                          ))}
+                        </div>
+                      ) : <span className="text-muted-foreground">Simple</span>}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          className="inline-flex size-8 items-center justify-center rounded-md text-sm hover:bg-muted"
+                          aria-label={`Actions for ${product.name}`}
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => router.push(`/seller/products/${product.id}/edit`)}>Edit</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={async () => {
+                            const result = await toggleSellerProductStockAction(product.id, !product.enabled);
+                            if (result.success) window.location.reload();
+                          }}>{product.enabled ? "Mark out of stock" : "Mark in stock"}</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive" onSelect={async () => {
+                            if (!window.confirm("Delete this product from the catalog?")) return;
+                            const result = await deleteSellerProductAction(product.id);
+                            if (result.success) window.location.reload();
+                          }}>Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
       {filtered.length > PAGE_SIZE && (
