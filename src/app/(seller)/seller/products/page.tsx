@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { getSession } from "@/lib/authz";
 import { getSellerDashboard } from "@/services/seller-product.service";
-import { SellerProductControls } from "@/components/seller/SellerProductControls";
 import { SellerSubmissionControls } from "@/components/seller/SellerSubmissionControls";
-import { formatCurrency } from "@/lib/currency";
+import { SellerProductsManager } from "@/components/seller/SellerProductsManager";
 
 export default async function SellerProductsPage() {
   const session = await getSession();
@@ -21,44 +20,28 @@ export default async function SellerProductsPage() {
         <Link href="/seller/products/new" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Add product</Link>
       </header>
 
-      <section className="overflow-hidden rounded-xl border bg-card">
-        {products.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">No products yet. Submit your first product for review.</p>
-        ) : (
-          <div className="divide-y">
-            {products.map((product) => (
-              <article key={product.id} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0">
-                  <h2 className="font-semibold">{product.name}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {product.salePrice ? formatCurrency(Number(product.salePrice)) : formatCurrency(Number(product.price))}
-                    {" · "}{product.isPublished ? "Published" : "Not published"}
-                    {" · "}{product.enabled ? "In stock" : "Out of stock"}
-                    {product.submissions.length > 0 ? " · Change pending verification" : ""}
-                  </p>
-                  {product.variantsEnabled && (
-                    <div className="mt-3 space-y-2">
-                      {product.variants.map((variant) => (
-                        <SellerProductControls
-                          key={variant.id}
-                          productId={product.id}
-                          variantId={variant.id}
-                          variantLabel={variant.sku}
-                          enabled={variant.isActive}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  <Link href={`/seller/products/${product.id}/edit`} className="self-center text-sm font-medium text-primary">Edit product / variants</Link>
-                  <SellerProductControls productId={product.id} enabled={product.enabled} />
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      {products.length === 0 ? (
+        <section className="rounded-xl border bg-card p-8 text-center">
+          <p className="text-sm text-muted-foreground">No products yet. Submit your first product for review.</p>
+          <Link href="/seller/products/new" className="mt-4 inline-block text-sm font-semibold text-primary">Add product</Link>
+        </section>
+      ) : (
+        <SellerProductsManager products={products.map((product) => ({
+          id: product.id,
+          name: product.name,
+          slug: product.slug,
+          imageUrl: product.imageUrl,
+          price: product.price,
+          salePrice: product.salePrice,
+          enabled: product.enabled,
+          isPublished: product.isPublished,
+          variantsEnabled: product.variantsEnabled,
+          category: product.category,
+          brand: product.brand,
+          variants: product.variants,
+          submissions: product.submissions,
+        }))} />
+      )}
 
       {submissions.length > 0 && (
         <section id="submissions" className="scroll-mt-24 overflow-hidden rounded-xl border bg-card">
