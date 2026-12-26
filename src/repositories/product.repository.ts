@@ -267,6 +267,7 @@ export async function createProduct(data: {
   slug: string;
   description?: string | null;
   price: number | Prisma.Decimal;
+  purchasePrice?: number | Prisma.Decimal | null;
   salePrice?: number | Prisma.Decimal | null;
   imageUrl?: string | null;
   enabled?: boolean;
@@ -277,6 +278,7 @@ export async function createProduct(data: {
     sku: string;
     attributes: Record<string, string>;
     price: number;
+    purchasePrice?: number | null;
     salePrice?: number | null;
     imageUrl?: string | null;
     isActive: boolean;
@@ -288,6 +290,7 @@ export async function createProduct(data: {
       slug: data.slug,
       description: data.description ?? null,
       price: data.price,
+      purchasePrice: data.purchasePrice ?? null,
       salePrice: data.salePrice ?? null,
       imageUrl: data.imageUrl ?? null,
       enabled: data.enabled ?? true,
@@ -320,6 +323,7 @@ export async function updateProduct(
     slug?: string;
     description?: string | null;
     price?: number | Prisma.Decimal;
+    purchasePrice?: number | Prisma.Decimal | null;
     salePrice?: number | Prisma.Decimal | null;
     imageUrl?: string | null;
     enabled?: boolean;
@@ -331,6 +335,7 @@ export async function updateProduct(
       sku: string;
       attributes: Record<string, string>;
       price: number;
+      purchasePrice?: number | null;
       salePrice?: number | null;
       imageUrl?: string | null;
       isActive: boolean;
@@ -345,6 +350,7 @@ export async function updateProduct(
         ...(data.slug !== undefined && { slug: data.slug }),
         ...(data.description !== undefined && { description: data.description }),
         ...(data.price !== undefined && { price: data.price }),
+        ...(data.purchasePrice !== undefined && { purchasePrice: data.purchasePrice }),
         ...(data.salePrice !== undefined && { salePrice: data.salePrice }),
         ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
         ...(data.enabled !== undefined && { enabled: data.enabled }),
@@ -374,6 +380,7 @@ export async function updateProduct(
           attributes: variant.attributes,
           attributesKey: getVariantAttributesKey(variant.attributes),
           price: variant.price,
+          purchasePrice: variant.purchasePrice ?? null,
           salePrice: variant.salePrice ?? null,
           imageUrl: variant.imageUrl ?? null,
           isActive: variant.isActive,

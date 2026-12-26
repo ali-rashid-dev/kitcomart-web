@@ -25,11 +25,7 @@ import {
 
 const variantAttributeFields = [
   ["weight", "Weight"],
-  ["volume", "Volume"],
   ["color", "Color"],
-  ["size", "Size"],
-  ["flavor", "Flavor"],
-  ["packaging", "Packaging"],
 ] as const;
 
 type ProductFormValues = {
@@ -37,6 +33,7 @@ type ProductFormValues = {
   slug: string;
   description: string;
   price: number;
+  purchasePrice: number | null;
   salePrice: number | null;
   imageUrl: string;
   enabled: boolean;
@@ -47,12 +44,9 @@ type ProductFormValues = {
     id?: string;
     sku: string;
     weight: string;
-    volume: string;
     color: string;
-    size: string;
-    flavor: string;
-    packaging: string;
     price: number;
+    purchasePrice: number | null;
     salePrice: number | null;
     imageUrl: string;
     isActive: boolean;
@@ -84,6 +78,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       slug: "",
       description: "",
       price: 1,
+      purchasePrice: null,
       salePrice: null,
       imageUrl: "",
       enabled: true,
@@ -171,6 +166,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       slug: values.slug || undefined,
       description: values.description || null,
       price: Number(values.price),
+      purchasePrice: values.variantsEnabled ? null : values.purchasePrice,
       salePrice: values.salePrice === null || values.salePrice === 0 ? null : Number(values.salePrice),
       imageUrl: values.imageUrl || null,
       enabled: values.enabled,
@@ -188,6 +184,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
               })
             ),
             price: Number(variant.price),
+            purchasePrice: variant.purchasePrice === null ? null : Number(variant.purchasePrice),
             salePrice: variant.salePrice ? Number(variant.salePrice) : null,
             imageUrl: variant.imageUrl || null,
             isActive: variant.isActive,
@@ -341,12 +338,9 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     append({
                       sku: "",
                       weight: "",
-                      volume: "",
                       color: "",
-                      size: "",
-                      flavor: "",
-                      packaging: "",
                       price: 1,
+                      purchasePrice: null,
                       salePrice: null,
                       imageUrl: "",
                       isActive: true,
@@ -359,22 +353,28 @@ export function ProductFormPage({ productId }: { productId?: string }) {
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="product-price">Base price (Rs) *</Label>
-              <Input id="product-price" type="number" min="1" step="0.01" {...register("price", { valueAsNumber: true, min: 1 })} />
+          {!variantsEnabled && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="product-purchase-price">Purchase price (Rs)</Label>
+                <Input id="product-purchase-price" type="number" min="0" step="0.01" {...register("purchasePrice", { setValueAs: (value) => value === "" ? null : Number(value) })} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="product-sale-price">Sale price (Rs)</Label>
+                <Input
+                  id="product-sale-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  {...register("salePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="product-price">MRP (Rs) *</Label>
+                <Input id="product-price" type="number" min="1" step="0.01" {...register("price", { valueAsNumber: true, min: 1 })} />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="product-sale-price">Sale price (Rs)</Label>
-              <Input
-                id="product-sale-price"
-                type="number"
-                min="0"
-                step="0.01"
-                {...register("salePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
-              />
-            </div>
-          </div>
+          )}
 
           {variantsEnabled && (
             <div className="space-y-3">
@@ -385,7 +385,15 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     <Input id={`variant-sku-${index}`} {...register(`variants.${index}.sku`, { required: true })} placeholder="SKU-001" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor={`variant-price-${index}`}>Price (Rs) *</Label>
+                    <Label htmlFor={`variant-purchase-price-${index}`}>Purchase price (Rs)</Label>
+                    <Input id={`variant-purchase-price-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.purchasePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`variant-sale-${index}`}>Sale price (Rs)</Label>
+                    <Input id={`variant-sale-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.salePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`variant-price-${index}`}>MRP (Rs) *</Label>
                     <Input id={`variant-price-${index}`} type="number" min="1" step="0.01" {...register(`variants.${index}.price`, { valueAsNumber: true, min: 1 })} />
                   </div>
                   {variantAttributeFields.map(([key, label]) => (
@@ -394,10 +402,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                       <Input id={`variant-${key}-${index}`} {...register(`variants.${index}.${key}`)} placeholder={label} />
                     </div>
                   ))}
-                  <div className="space-y-2">
-                    <Label htmlFor={`variant-sale-${index}`}>Sale price (Rs)</Label>
-                    <Input id={`variant-sale-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.salePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
-                  </div>
                   <div className="space-y-2">
                     <Label htmlFor={`variant-image-${index}`}>Variant image URL</Label>
                     <Input id={`variant-image-${index}`} type="url" {...register(`variants.${index}.imageUrl`)} placeholder="Optional" />
@@ -439,12 +443,9 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                 onClick={() => append({
                   sku: "",
                   weight: "",
-                  volume: "",
                   color: "",
-                  size: "",
-                  flavor: "",
-                  packaging: "",
                   price: 1,
+                  purchasePrice: null,
                   salePrice: null,
                   imageUrl: "",
                   isActive: true,
@@ -486,6 +487,7 @@ function toFormValues(product: SerializedProduct): ProductFormValues {
     slug: product.slug,
     description: product.description ?? "",
     price: product.price,
+    purchasePrice: product.purchasePrice,
     salePrice: product.salePrice,
     imageUrl: product.imageUrl ?? "",
     enabled: product.enabled,
@@ -496,12 +498,9 @@ function toFormValues(product: SerializedProduct): ProductFormValues {
       id: variant.id,
       sku: variant.sku,
       weight: getVariantAttribute(variant.attributes, "weight"),
-      volume: getVariantAttribute(variant.attributes, "volume"),
       color: getVariantAttribute(variant.attributes, "color"),
-      size: getVariantAttribute(variant.attributes, "size"),
-      flavor: getVariantAttribute(variant.attributes, "flavor"),
-      packaging: getVariantAttribute(variant.attributes, "packaging"),
       price: variant.price,
+      purchasePrice: variant.purchasePrice,
       salePrice: variant.salePrice,
       imageUrl: variant.imageUrl ?? "",
       isActive: variant.isActive,

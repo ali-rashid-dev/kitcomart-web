@@ -28,7 +28,8 @@ type CatalogOption = { id: string; name: string };
 type VariantEditorValue = {
   id?: string;
   sku: string;
-  attributesText: string;
+  weight: string;
+  color: string;
   purchasePrice: string;
   salePrice: string;
   mrp: string;
@@ -36,14 +37,20 @@ type VariantEditorValue = {
   isActive: boolean;
 };
 
-function toVariantEditor(variant: Record<string, unknown>, index: number): VariantEditorValue {
+function getAttribute(attributes: Record<string, unknown>, name: string) {
+  const entry = Object.entries(attributes).find(([key]) => key.toLowerCase() === name);
+  return typeof entry?.[1] === "string" ? entry[1] : "";
+}
+
+function toVariantEditor(variant: Record<string, unknown>): VariantEditorValue {
   const attributes = typeof variant.attributes === "object" && variant.attributes !== null
     ? variant.attributes as Record<string, unknown>
     : {};
   return {
     id: typeof variant.id === "string" ? variant.id : undefined,
     sku: typeof variant.sku === "string" ? variant.sku : "",
-    attributesText: Object.keys(attributes).length > 0 ? JSON.stringify(attributes, null, 2) : `{\n  "Size": "${index === 0 ? "Default" : ""}"\n}`,
+    weight: getAttribute(attributes, "weight"),
+    color: getAttribute(attributes, "color"),
     purchasePrice: variant.purchasePrice === undefined ? "" : String(variant.purchasePrice),
     salePrice: variant.salePrice === undefined ? "" : String(variant.salePrice),
     mrp: variant.mrp === undefined ? "" : String(variant.mrp),
@@ -80,7 +87,8 @@ export function SellerProductForm({
   function addVariant() {
     setVariants((current) => [...current, {
       sku: "",
-      attributesText: '{\n  "Size": ""\n}',
+      weight: "",
+      color: "",
       purchasePrice: "",
       salePrice: "",
       mrp: "",
@@ -102,15 +110,14 @@ export function SellerProductForm({
       }
       try {
         variantInput = variants.map((variant) => {
-          const attributes = JSON.parse(variant.attributesText);
-          if (
-            typeof attributes !== "object" ||
-            attributes === null ||
-            Array.isArray(attributes) ||
-            Object.keys(attributes).length === 0 ||
-            Object.values(attributes).some((value) => typeof value !== "string" || value.trim() === "")
-          ) {
-            throw new Error("Variant attributes must be a JSON object with non-empty text values.");
+          const attributes = Object.fromEntries(
+            [
+              ["Weight", variant.weight.trim()],
+              ["Color", variant.color.trim()],
+            ].filter(([, value]) => value),
+          );
+          if (Object.keys(attributes).length === 0) {
+            throw new Error("Enter a weight or color for each variant.");
           }
           return {
             ...(variant.id ? { id: variant.id } : {}),
@@ -124,9 +131,7 @@ export function SellerProductForm({
           };
         });
       } catch (caught) {
-        setError(caught instanceof SyntaxError
-          ? "Enter each variant attributes value as valid JSON."
-          : caught instanceof Error ? caught.message : "Enter valid variant details.");
+        setError(caught instanceof Error ? caught.message : "Enter valid variant details.");
         return;
       }
     }
@@ -241,15 +246,16 @@ export function SellerProductForm({
                   Active
                 </label>
               </div>
-              <label className="block space-y-1 text-sm">
-                Attributes (JSON)
-                <textarea
-                  value={variant.attributesText}
-                  onChange={(event) => updateVariant(index, { attributesText: event.target.value })}
-                  className="min-h-24 w-full rounded-md border bg-background p-3 font-mono text-xs"
-                  required
-                />
-              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm">
+                  Weight
+                  <Input value={variant.weight} onChange={(event) => updateVariant(index, { weight: event.target.value })} placeholder="e.g. 1 kg" />
+                </label>
+                <label className="space-y-1 text-sm">
+                  Color
+                  <Input value={variant.color} onChange={(event) => updateVariant(index, { color: event.target.value })} placeholder="e.g. Red" />
+                </label>
+              </div>
             </div>
           ))}
           <Button type="button" variant="outline" onClick={addVariant}>Add variant</Button>
