@@ -102,7 +102,7 @@ export default async function SellerDashboardPage() {
 
       <section className="overflow-hidden rounded-xl border bg-card">
         <div className="flex items-center justify-between border-b p-5">
-          <h2 className="font-semibold">Your products</h2>
+          <h2 className="font-semibold">All your products</h2>
           <Link href="/seller/products/new" className="text-sm font-semibold text-primary">Create product</Link>
         </div>
         {products.length === 0 ? (

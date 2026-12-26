@@ -25,6 +25,32 @@ export type SellerProductFormValues = {
 };
 
 type CatalogOption = { id: string; name: string };
+type VariantEditorValue = {
+  id?: string;
+  sku: string;
+  attributesText: string;
+  purchasePrice: string;
+  salePrice: string;
+  mrp: string;
+  imageUrl: string;
+  isActive: boolean;
+};
+
+function toVariantEditor(variant: Record<string, unknown>, index: number): VariantEditorValue {
+  const attributes = typeof variant.attributes === "object" && variant.attributes !== null
+    ? variant.attributes as Record<string, unknown>
+    : {};
+  return {
+    id: typeof variant.id === "string" ? variant.id : undefined,
+    sku: typeof variant.sku === "string" ? variant.sku : "",
+    attributesText: Object.keys(attributes).length > 0 ? JSON.stringify(attributes, null, 2) : `{\n  "Size": "${index === 0 ? "Default" : ""}"\n}`,
+    purchasePrice: variant.purchasePrice === undefined ? "" : String(variant.purchasePrice),
+    salePrice: variant.salePrice === undefined ? "" : String(variant.salePrice),
+    mrp: variant.mrp === undefined ? "" : String(variant.mrp),
+    imageUrl: typeof variant.imageUrl === "string" ? variant.imageUrl : "",
+    isActive: variant.isActive !== false,
+  };
+}
 
 export function SellerProductForm({
   productId,
@@ -40,24 +66,72 @@ export function SellerProductForm({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [variantsEnabled, setVariantsEnabled] = useState(initial?.variantsEnabled ?? false);
+  const [variants, setVariants] = useState<VariantEditorValue[]>(() =>
+    (initial?.variants ?? []).map(toVariantEditor),
+  );
+
+  function updateVariant(index: number, patch: Partial<VariantEditorValue>) {
+    setVariants((current) => current.map((variant, variantIndex) =>
+      variantIndex === index ? { ...variant, ...patch } : variant,
+    ));
+  }
+
+  function addVariant() {
+    setVariants((current) => [...current, {
+      sku: "",
+      attributesText: '{\n  "Size": ""\n}',
+      purchasePrice: "",
+      salePrice: "",
+      mrp: "",
+      imageUrl: "",
+      isActive: true,
+    }]);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     const form = new FormData(event.currentTarget);
-    const variantsEnabled = form.get("variantsEnabled") === "on";
-    let variants: unknown[] = [];
+
+    let variantInput: unknown[] = [];
     if (variantsEnabled) {
+      if (variants.length === 0) {
+        setError("Add at least one variant.");
+        return;
+      }
       try {
-        const parsed = JSON.parse(String(form.get("variants") ?? "[]")) as unknown;
-        if (!Array.isArray(parsed)) throw new Error("Variants must be a JSON array.");
-        variants = parsed;
-      } catch {
-        setError("Enter variants as a valid JSON array.");
+        variantInput = variants.map((variant) => {
+          const attributes = JSON.parse(variant.attributesText);
+          if (
+            typeof attributes !== "object" ||
+            attributes === null ||
+            Array.isArray(attributes) ||
+            Object.keys(attributes).length === 0 ||
+            Object.values(attributes).some((value) => typeof value !== "string" || value.trim() === "")
+          ) {
+            throw new Error("Variant attributes must be a JSON object with non-empty text values.");
+          }
+          return {
+            ...(variant.id ? { id: variant.id } : {}),
+            sku: variant.sku,
+            attributes,
+            purchasePrice: variant.purchasePrice,
+            salePrice: variant.salePrice,
+            mrp: variant.mrp,
+            imageUrl: variant.imageUrl || null,
+            isActive: variant.isActive,
+          };
+        });
+      } catch (caught) {
+        setError(caught instanceof SyntaxError
+          ? "Enter each variant attributes value as valid JSON."
+          : caught instanceof Error ? caught.message : "Enter valid variant details.");
         return;
       }
     }
 
+    const firstVariant = variantsEnabled ? variantInput[0] as Record<string, unknown> | undefined : undefined;
     const input = {
       name: form.get("name"),
       slug: form.get("slug"),
@@ -67,10 +141,10 @@ export function SellerProductForm({
       brandId: form.get("brandId"),
       enabled: form.get("enabled") === "on",
       variantsEnabled,
-      purchasePrice: form.get("purchasePrice"),
-      salePrice: form.get("salePrice"),
-      mrp: form.get("mrp"),
-      variants,
+      purchasePrice: variantsEnabled ? firstVariant?.purchasePrice : form.get("purchasePrice"),
+      salePrice: variantsEnabled ? firstVariant?.salePrice : form.get("salePrice"),
+      mrp: variantsEnabled ? firstVariant?.mrp : form.get("mrp"),
+      variants: variantInput,
     };
 
     startTransition(async () => {
@@ -125,27 +199,62 @@ export function SellerProductForm({
         </label>
       </div>
 
-      <fieldset className="space-y-4 rounded-lg border p-4">
-        <legend className="px-1 text-sm font-semibold">Price (Rs)</legend>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <label className="space-y-1 text-sm">Purchase price<Input name="purchasePrice" type="number" min="0" step="0.01" required defaultValue={initial?.purchasePrice} /></label>
-          <label className="space-y-1 text-sm">Sale price<Input name="salePrice" type="number" min="0.01" step="0.01" required defaultValue={initial?.salePrice} /></label>
-          <label className="space-y-1 text-sm">MRP<Input name="mrp" type="number" min="0.01" step="0.01" required defaultValue={initial?.mrp} /></label>
-        </div>
-      </fieldset>
+      {!variantsEnabled && (
+        <fieldset className="space-y-4 rounded-lg border p-4">
+          <legend className="px-1 text-sm font-semibold">Price (Rs)</legend>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="space-y-1 text-sm">Purchase price<Input name="purchasePrice" type="number" min="0" step="0.01" required defaultValue={initial?.purchasePrice} /></label>
+            <label className="space-y-1 text-sm">Sale price<Input name="salePrice" type="number" min="0.01" step="0.01" required defaultValue={initial?.salePrice} /></label>
+            <label className="space-y-1 text-sm">MRP<Input name="mrp" type="number" min="0.01" step="0.01" required defaultValue={initial?.mrp} /></label>
+          </div>
+        </fieldset>
+      )}
 
       <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" name="variantsEnabled" defaultChecked={initial?.variantsEnabled} />
+        <input
+          type="checkbox"
+          checked={variantsEnabled}
+          onChange={(event) => setVariantsEnabled(event.target.checked)}
+        />
         This product has variants
       </label>
-      <label className="block space-y-1 text-sm font-medium">
-        Variant data (JSON array; include SKU, attributes, purchasePrice, salePrice, MRP)
-        <textarea
-          name="variants"
-          defaultValue={JSON.stringify(initial?.variants ?? [], null, 2)}
-          className="min-h-40 w-full rounded-md border bg-background p-3 font-mono text-xs"
-        />
-      </label>
+
+      {variantsEnabled && (
+        <fieldset className="space-y-4 rounded-lg border p-4">
+          <legend className="px-1 text-sm font-semibold">Variants</legend>
+          {variants.map((variant, index) => (
+            <div key={variant.id ?? index} className="space-y-3 rounded-lg border bg-background p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">Variant {index + 1}</h3>
+                <Button type="button" variant="outline" onClick={() => setVariants((current) => current.filter((_, variantIndex) => variantIndex !== index))}>
+                  Remove
+                </Button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm">SKU<Input value={variant.sku} onChange={(event) => updateVariant(index, { sku: event.target.value })} required /></label>
+                <label className="space-y-1 text-sm">Variant image URL<Input type="url" value={variant.imageUrl} onChange={(event) => updateVariant(index, { imageUrl: event.target.value })} /></label>
+                <label className="space-y-1 text-sm">Purchase price (Rs)<Input type="number" min="0" step="0.01" value={variant.purchasePrice} onChange={(event) => updateVariant(index, { purchasePrice: event.target.value })} required /></label>
+                <label className="space-y-1 text-sm">Sale price (Rs)<Input type="number" min="0.01" step="0.01" value={variant.salePrice} onChange={(event) => updateVariant(index, { salePrice: event.target.value })} required /></label>
+                <label className="space-y-1 text-sm">MRP (Rs)<Input type="number" min="0.01" step="0.01" value={variant.mrp} onChange={(event) => updateVariant(index, { mrp: event.target.value })} required /></label>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                  <input type="checkbox" checked={variant.isActive} onChange={(event) => updateVariant(index, { isActive: event.target.checked })} />
+                  Active
+                </label>
+              </div>
+              <label className="block space-y-1 text-sm">
+                Attributes (JSON)
+                <textarea
+                  value={variant.attributesText}
+                  onChange={(event) => updateVariant(index, { attributesText: event.target.value })}
+                  className="min-h-24 w-full rounded-md border bg-background p-3 font-mono text-xs"
+                  required
+                />
+              </label>
+            </div>
+          ))}
+          <Button type="button" variant="outline" onClick={addVariant}>Add variant</Button>
+        </fieldset>
+      )}
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-3">
