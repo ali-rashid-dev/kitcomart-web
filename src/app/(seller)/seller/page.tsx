@@ -23,7 +23,10 @@ export default async function SellerDashboardPage() {
         <div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Products</p><p className="mt-2 text-2xl font-semibold">{products.length}</p></div>
         <div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Published</p><p className="mt-2 text-2xl font-semibold">{products.filter((product) => product.isPublished).length}</p></div>
         <div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Orders to pack</p><p className="mt-2 text-2xl font-semibold">{orders.length}</p></div>
-        <div className="rounded-xl border bg-card p-5"><p className="text-sm text-muted-foreground">Pending reviews</p><p className="mt-2 text-2xl font-semibold">{pendingSubmissions}</p></div>
+        <Link href="/seller/products#submissions" className="rounded-xl border bg-card p-5 transition hover:border-primary">
+          <p className="text-sm text-muted-foreground">Pending reviews</p>
+          <p className="mt-2 text-2xl font-semibold">{pendingSubmissions}</p>
+        </Link>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">

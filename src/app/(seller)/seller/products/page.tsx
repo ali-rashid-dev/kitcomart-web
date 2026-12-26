@@ -2,12 +2,13 @@ import Link from "next/link";
 import { getSession } from "@/lib/authz";
 import { getSellerDashboard } from "@/services/seller-product.service";
 import { SellerProductControls } from "@/components/seller/SellerProductControls";
+import { SellerSubmissionControls } from "@/components/seller/SellerSubmissionControls";
 import { formatCurrency } from "@/lib/currency";
 
 export default async function SellerProductsPage() {
   const session = await getSession();
   if (!session?.user) return null;
-  const { products } = await getSellerDashboard(session.user.id);
+  const { products, submissions } = await getSellerDashboard(session.user.id);
 
   return (
     <>
@@ -58,6 +59,41 @@ export default async function SellerProductsPage() {
           </div>
         )}
       </section>
+
+      {submissions.length > 0 && (
+        <section id="submissions" className="scroll-mt-24 overflow-hidden rounded-xl border bg-card">
+          <div className="border-b p-5">
+            <h2 className="font-semibold">Product submissions</h2>
+            <p className="mt-1 text-sm text-muted-foreground">New and edit submissions awaiting or completing review.</p>
+          </div>
+          <div className="divide-y">
+            {submissions.map((submission) => (
+              <article key={submission.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="font-medium">{submission.product?.name ? `Edit: ${submission.product.name}` : submission.slug}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Submitted {submission.submittedAt.toLocaleString()}</p>
+                  {submission.rejectionReason && (
+                    <p className="mt-1 text-xs text-destructive">Reason: {submission.rejectionReason}</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-4 text-sm">
+                  <span className={submission.status === "APPROVED" ? "text-green-700" : submission.status === "REJECTED" ? "text-destructive" : "text-muted-foreground"}>
+                    {submission.status}
+                  </span>
+                  {submission.product?.id && (
+                    <Link href={`/seller/products/${submission.product.id}/edit`} className="font-medium text-primary">
+                      Open product
+                    </Link>
+                  )}
+                  {!submission.product && submission.status === "PENDING" && (
+                    <SellerSubmissionControls submissionId={submission.id} />
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

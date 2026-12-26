@@ -85,7 +85,7 @@ export async function listSellerSubmissions(sellerId: string) {
       status: true,
       rejectionReason: true,
       submittedAt: true,
-      product: { select: { name: true } },
+      product: { select: { id: true, name: true } },
     },
   });
 }
