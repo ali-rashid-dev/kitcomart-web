@@ -39,7 +39,7 @@ export const STATUS_HINT: Record<OrderStatus, string> = {
   placed: "We received your order and are processing it.",
   packing: "Your order is being packed.",
   verifying: "Our rider is checking your items and will call you.",
-  confirmed: "Store confirmed your order and items are being assigned.",
+  confirmed: "Your order is confirmed and items are being assigned.",
   packed: "Items have been picked and carefully packed for delivery.",
   out_for_delivery: "Your basket is on its way to your address.",
   delivered: "Your order has been delivered safely to your address.",
