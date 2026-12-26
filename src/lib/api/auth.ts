@@ -9,7 +9,7 @@ export type ApiCustomer = {
 
 export async function getOptionalCustomer(
   headers: Headers,
-  allowedRoles: readonly Role[] = ["CUSTOMER"],
+  allowedRoles: readonly Role[] = ["CUSTOMER", "ADMIN", "SELLER", "RIDER"],
 ): Promise<ApiCustomer | null> {
   const session = await auth.api.getSession({ headers });
   const userId = session?.user?.id;
@@ -17,7 +17,7 @@ export async function getOptionalCustomer(
 
   const access = await getCustomerApiAccessRepository(userId);
   if (!access || access.banned || !allowedRoles.includes(access.role)) {
-    throw new ApiError(403, "FORBIDDEN", "This account cannot access customer resources.");
+    throw new ApiError(403, "FORBIDDEN", "This account cannot access account resources.");
   }
 
   return { userId: access.id };

@@ -62,7 +62,7 @@ function buildError(
 
 async function getCartIdentifier(): Promise<{ userId?: string; sessionToken?: string }> {
   const requestHeaders = await headers();
-  const customer = await getOptionalCustomer(requestHeaders, ["CUSTOMER", "SELLER", "ADMIN"]);
+  const customer = await getOptionalCustomer(requestHeaders);
 
   if (customer) {
     return { userId: customer.userId };
