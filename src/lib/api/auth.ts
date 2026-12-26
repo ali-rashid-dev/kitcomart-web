@@ -1,18 +1,22 @@
 import { auth } from "@/lib/auth";
 import { ApiError } from "@/lib/api/http";
 import { getCustomerApiAccessRepository } from "@/repositories/customer.repository";
+import type { Role } from "@/generated/prisma/client";
 
 export type ApiCustomer = {
   userId: string;
 };
 
-export async function getOptionalCustomer(headers: Headers): Promise<ApiCustomer | null> {
+export async function getOptionalCustomer(
+  headers: Headers,
+  allowedRoles: readonly Role[] = ["CUSTOMER"],
+): Promise<ApiCustomer | null> {
   const session = await auth.api.getSession({ headers });
   const userId = session?.user?.id;
   if (!userId) return null;
 
   const access = await getCustomerApiAccessRepository(userId);
-  if (!access || access.banned || access.role !== "CUSTOMER") {
+  if (!access || access.banned || !allowedRoles.includes(access.role)) {
     throw new ApiError(403, "FORBIDDEN", "This account cannot access customer resources.");
   }
 
