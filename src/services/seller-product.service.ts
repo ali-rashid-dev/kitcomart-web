@@ -18,6 +18,7 @@ import {
   listSellerSubmissions,
   listSellerProducts,
   listSellerPackingOrders,
+  listReferencedSellerImageUrls,
   rejectProductSubmission,
   setSellerProductStock,
   softDeleteNewSubmission,
@@ -194,10 +195,12 @@ export async function deleteSellerProduct(productId: string, sellerId: string) {
   if (!product) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
   const success = await softDeleteSellerProduct({ productId });
   if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
-  await deleteUploadThingFiles([
+  const referencedUrls = await listReferencedSellerImageUrls();
+  const candidates = getUnreferencedUploadThingFiles([
     product.imageUrl,
     ...product.variants.map((variant) => variant.imageUrl),
-  ]);
+  ], referencedUrls);
+  await deleteUploadThingFiles(candidates);
 }
 
 export async function deleteSellerNewSubmission(submissionId: string, sellerId: string) {
@@ -244,10 +247,12 @@ export async function reviewProductSubmission(
       slug: payload.slug,
     });
     if (!result) throw new SellerProductServiceError("SUBMISSION_NOT_FOUND", "Submission or seller account is no longer eligible.");
+    const referencedUrls = await listReferencedSellerImageUrls();
     await deleteUploadThingFiles(
       getUnreferencedUploadThingFiles(result.obsoleteImageUrls, [
         payload.imageUrl,
         ...payload.variants.map((variant) => variant.imageUrl),
+        ...referencedUrls,
       ]),
     );
     return result;

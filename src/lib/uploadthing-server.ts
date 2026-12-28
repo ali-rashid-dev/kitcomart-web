@@ -93,17 +93,18 @@ export async function deleteUploadThingFiles(fileUrlOrKeys: (string | null | und
 
   if (uniqueKeys.length === 0) return false;
 
-  try {
-    const response = await utapi.deleteFiles(uniqueKeys);
-    if (!response.success) {
-      console.error(`[UploadThing] Failed to delete file keys:`, uniqueKeys, response);
-      return false;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await utapi.deleteFiles(uniqueKeys);
+      if (response.success) {
+        console.log(`[UploadThing] Deleted file keys:`, uniqueKeys, response);
+        return true;
+      }
+      console.error(`[UploadThing] Failed to delete file keys (attempt ${attempt}/3):`, uniqueKeys, response);
+    } catch (error) {
+      console.error(`[UploadThing] Failed to delete file keys (attempt ${attempt}/3):`, uniqueKeys, error);
     }
-
-    console.log(`[UploadThing] Deleted file keys:`, uniqueKeys, response);
-    return true;
-  } catch (error) {
-    console.error(`[UploadThing] Failed to delete file keys:`, keys, error);
-    return false;
   }
+
+  return false;
 }

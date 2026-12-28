@@ -97,6 +97,39 @@ export async function findSellerProduct(productId: string) {
   });
 }
 
+export async function listReferencedSellerImageUrls() {
+  const [products, submissions] = await Promise.all([
+    prisma.product.findMany({
+      where: { deletedAt: null },
+      select: { imageUrl: true, variants: { select: { imageUrl: true } } },
+    }),
+    prisma.productSubmission.findMany({
+      where: { status: "PENDING", deletedAt: null },
+      select: { payload: true },
+    }),
+  ]);
+
+  const urls = products.flatMap((product) => [
+    product.imageUrl,
+    ...product.variants.map((variant) => variant.imageUrl),
+  ]);
+
+  for (const submission of submissions) {
+    if (!submission.payload || typeof submission.payload !== "object" || Array.isArray(submission.payload)) continue;
+    const payload = submission.payload as { imageUrl?: unknown; variants?: unknown };
+    if (typeof payload.imageUrl === "string") urls.push(payload.imageUrl);
+    if (Array.isArray(payload.variants)) {
+      for (const variant of payload.variants) {
+        if (variant && typeof variant === "object" && "imageUrl" in variant && typeof variant.imageUrl === "string") {
+          urls.push(variant.imageUrl);
+        }
+      }
+    }
+  }
+
+  return urls.filter((url): url is string => typeof url === "string");
+}
+
 export async function findPendingSubmissionBySlug(slug: string, excludeId?: string) {
   return prisma.productSubmission.findFirst({
     where: {
