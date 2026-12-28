@@ -302,10 +302,18 @@ export async function approveProductSubmission(data: {
             id: submission.productId,
             deletedAt: null,
           },
-          select: { id: true },
+          select: {
+            id: true,
+            imageUrl: true,
+            variants: { select: { imageUrl: true } },
+          },
         })
       : null;
     if (submission.productId && !product) return null;
+    const obsoleteImageUrls = [
+      product?.imageUrl,
+      ...(product?.variants.map((variant) => variant.imageUrl) ?? []),
+    ];
 
     const publishedProduct = product
       ? await tx.product.update({
@@ -371,7 +379,7 @@ export async function approveProductSubmission(data: {
       throw new Error("PRODUCT_SUBMISSION_NO_LONGER_ELIGIBLE");
     }
 
-    return { productId: publishedProduct.id };
+    return { productId: publishedProduct.id, obsoleteImageUrls };
   });
 }
 

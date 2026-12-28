@@ -7,7 +7,7 @@ import { deleteUploadThingFile } from "@/lib/uploadthing-server";
 
 const f = createUploadthing();
 
-const auth = async (req: Request) => {
+const auth = async (req: Request, allowSeller = false) => {
   try {
     const session = await getSession();
     
@@ -17,10 +17,15 @@ const auth = async (req: Request) => {
 
     const dbUser = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { role: true },
+      select: { role: true, banned: true },
     });
 
-    if (!dbUser || dbUser.role !== "ADMIN") {
+    if (
+      !dbUser ||
+      dbUser.banned ||
+      dbUser.role !== "ADMIN" &&
+      !(allowSeller && dbUser.role === "SELLER")
+    ) {
       return null;
     }
 
@@ -46,7 +51,7 @@ export const ourFileRouter = {
     // Set permissions and file types for this FileRoute
     .middleware(async ({ req }) => {
       // This code runs on your server before upload
-      const user = await auth(req);
+      const user = await auth(req, true);
 
       // If you throw, the user will not be able to upload
       if (!user) throw new UploadThingError("Unauthorized");
@@ -71,7 +76,7 @@ export const ourFileRouter = {
     },
   })
     .middleware(async ({ req }) => {
-      const user = await auth(req);
+      const user = await auth(req, true);
       if (!user) throw new UploadThingError("Unauthorized");
       return { userId: user.id };
     })

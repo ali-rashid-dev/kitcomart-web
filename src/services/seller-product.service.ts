@@ -25,6 +25,7 @@ import {
 } from "@/repositories/seller-product.repository";
 import { sellerProductPayloadSchema, sellerProductSubmissionSchema, type SellerProductPayload } from "@/validations/seller-product";
 import { slugify } from "@/validations/product";
+import { deleteUploadThingFiles, getUnreferencedUploadThingFiles } from "@/lib/uploadthing-server";
 
 export class SellerProductServiceError extends Error {
   constructor(
@@ -189,8 +190,14 @@ export async function toggleSellerProductStock(
 
 export async function deleteSellerProduct(productId: string, sellerId: string) {
   await requireSellerAccount(sellerId);
+  const product = await findSellerProduct(productId);
+  if (!product) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
   const success = await softDeleteSellerProduct({ productId });
   if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
+  await deleteUploadThingFiles([
+    product.imageUrl,
+    ...product.variants.map((variant) => variant.imageUrl),
+  ]);
 }
 
 export async function deleteSellerNewSubmission(submissionId: string, sellerId: string) {
@@ -237,6 +244,12 @@ export async function reviewProductSubmission(
       slug: payload.slug,
     });
     if (!result) throw new SellerProductServiceError("SUBMISSION_NOT_FOUND", "Submission or seller account is no longer eligible.");
+    await deleteUploadThingFiles(
+      getUnreferencedUploadThingFiles(result.obsoleteImageUrls, [
+        payload.imageUrl,
+        ...payload.variants.map((variant) => variant.imageUrl),
+      ]),
+    );
     return result;
   } catch (error) {
     if (isUniqueConflict(error)) {

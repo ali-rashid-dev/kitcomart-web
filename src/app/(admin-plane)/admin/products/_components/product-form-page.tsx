@@ -389,24 +389,27 @@ export function ProductFormPage({ productId }: { productId?: string }) {
           </div>
 
           {!variantsEnabled && (
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="product-purchase-price">Purchase price (Rs)</Label>
-                <Input id="product-purchase-price" type="number" min="0" step="0.01" {...register("purchasePrice", { setValueAs: (value) => value === "" ? null : Number(value) })} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="product-sale-price">Sale price (Rs)</Label>
-                <Input
-                  id="product-sale-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  {...register("salePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="product-price">MRP (Rs) *</Label>
-                <Input id="product-price" type="number" min="1" step="0.01" {...register("price", { valueAsNumber: true, min: 1 })} />
+            <div className="rounded-lg border border-border bg-muted/20 p-4">
+              <h3 className="mb-3 text-sm font-semibold">Base product pricing</h3>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="product-purchase-price">Purchase price (Rs)</Label>
+                  <Input id="product-purchase-price" type="number" min="0" step="0.01" {...register("purchasePrice", { setValueAs: (value) => value === "" ? null : Number(value) })} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="product-sale-price">Sale price (Rs)</Label>
+                  <Input
+                    id="product-sale-price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    {...register("salePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="product-price">MRP (Rs) *</Label>
+                  <Input id="product-price" type="number" min="1" step="0.01" {...register("price", { valueAsNumber: true, min: 1 })} />
+                </div>
               </div>
             </div>
           )}
@@ -414,85 +417,92 @@ export function ProductFormPage({ productId }: { productId?: string }) {
           {variantsEnabled && (
             <div className="space-y-3">
               {fields.map((field, index) => (
-                <div key={field.id} className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="space-y-2">
-                    <Label htmlFor={`variant-sku-${index}`}>SKU *</Label>
-                    <Input
-                      id={`variant-sku-${index}`}
-                      {...register(`variants.${index}.sku`, {
-                        required: true,
-                        onChange: () => setManuallyEditedVariantSkus((current) => new Set([...current, field.id])),
-                      })}
-                      placeholder="SKU-001"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`variant-purchase-price-${index}`}>Purchase price (Rs)</Label>
-                    <Input id={`variant-purchase-price-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.purchasePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`variant-sale-${index}`}>Sale price (Rs)</Label>
-                    <Input id={`variant-sale-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.salePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`variant-price-${index}`}>MRP (Rs) *</Label>
-                    <Input id={`variant-price-${index}`} type="number" min="1" step="0.01" {...register(`variants.${index}.price`, { valueAsNumber: true, min: 1 })} />
-                  </div>
-                  {variantAttributeFields.map(([key, label]) => (
-                    <div key={key} className="space-y-2">
-                      <Label htmlFor={`variant-${key}-${index}`}>{label}</Label>
-                      <Input
-                        id={`variant-${key}-${index}`}
-                        {...register(`variants.${index}.${key}`, {
-                          onChange: () => updateGeneratedVariantSku(field.id, index),
-                        })}
-                        placeholder={label}
-                      />
-                    </div>
-                  ))}
-                  <div className="space-y-2">
-                    <Label htmlFor={`variant-image-${index}`}>Variant image URL</Label>
-                    <div className="flex items-start gap-3">
-                      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
-                        {getSupportedImageSrc(variantImageUrls?.[index]?.imageUrl) ? (
-                          <Image src={getSupportedImageSrc(variantImageUrls?.[index]?.imageUrl)!} alt={`Variant ${index + 1} preview`} fill sizes="80px" className="object-cover" />
-                        ) : (
-                          <div className="grid size-full place-items-center text-xs text-muted-foreground">Preview</div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <Input id={`variant-image-${index}`} type="url" {...register(`variants.${index}.imageUrl`)} placeholder="Optional" />
-                        <UploadButton
-                          key={`variant-image-upload-${index}`}
-                          endpoint="productImageUploader"
-                          disabled={isSubmitting}
-                          onChange={(files) => markVariantUploadSelected(field.id, files)}
-                          onClientUploadComplete={(result) => {
-                            markVariantUploadFinished(field.id);
-                            const currentIndex = fields.findIndex((currentField) => currentField.id === field.id);
-                            const file = result?.[0];
-                            if (file?.serverData.imageUrl && currentIndex !== -1) {
-                              setValue(`variants.${currentIndex}.imageUrl`, file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
-                              toast.success(`Variant ${currentIndex + 1} image uploaded.`);
-                            }
-                          }}
-                          onUploadError={(error: Error) => {
-                            markVariantUploadFinished(field.id);
-                            toast.error(`Upload failed: ${error.message}`);
-                          }}
-                          onUploadAborted={() => markVariantUploadFinished(field.id)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <label className="flex items-center gap-2 self-end pb-2 text-sm">
-                    <input type="checkbox" {...register(`variants.${index}.isActive`)} className="size-4 accent-primary" />
-                    Active
-                  </label>
-                  <div className="flex items-end justify-end">
+                <div key={field.id} className="rounded-lg border border-border bg-muted/10 p-4">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-semibold">Variant {index + 1}</h3>
                     <Button type="button" variant="ghost" size="sm" onClick={() => remove(index)} aria-label={`Remove variant ${index + 1}`}>
                       <Trash2 className="mr-2 size-4" /> Remove
                     </Button>
+                  </div>
+                  <div className="grid gap-4 xl:grid-cols-[1fr_1fr_1fr]">
+                    <div className="space-y-2">
+                      <Label htmlFor={`variant-sku-${index}`}>SKU *</Label>
+                      <Input
+                        id={`variant-sku-${index}`}
+                        {...register(`variants.${index}.sku`, {
+                          required: true,
+                          onChange: () => setManuallyEditedVariantSkus((current) => new Set([...current, field.id])),
+                        })}
+                        placeholder="SKU-001"
+                      />
+                    </div>
+                    {variantAttributeFields.map(([key, label]) => (
+                      <div key={key} className="space-y-2">
+                        <Label htmlFor={`variant-${key}-${index}`}>{label}</Label>
+                        <Input
+                          id={`variant-${key}-${index}`}
+                          {...register(`variants.${index}.${key}`, {
+                            onChange: () => updateGeneratedVariantSku(field.id, index),
+                          })}
+                          placeholder={label}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div className="space-y-2">
+                      <Label htmlFor={`variant-purchase-price-${index}`}>Purchase price (Rs)</Label>
+                      <Input id={`variant-purchase-price-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.purchasePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`variant-sale-${index}`}>Sale price (Rs)</Label>
+                      <Input id={`variant-sale-${index}`} type="number" min="0" step="0.01" {...register(`variants.${index}.salePrice`, { setValueAs: (value) => value === "" ? null : Number(value) })} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`variant-price-${index}`}>MRP (Rs) *</Label>
+                      <Input id={`variant-price-${index}`} type="number" min="1" step="0.01" {...register(`variants.${index}.price`, { valueAsNumber: true, min: 1 })} />
+                    </div>
+                  </div>
+                  <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+                    <div className="space-y-2">
+                      <Label htmlFor={`variant-image-${index}`}>Variant image URL</Label>
+                      <div className="flex items-start gap-3">
+                        <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                          {getSupportedImageSrc(variantImageUrls?.[index]?.imageUrl) ? (
+                            <Image src={getSupportedImageSrc(variantImageUrls?.[index]?.imageUrl)!} alt={`Variant ${index + 1} preview`} fill sizes="80px" className="object-cover" />
+                          ) : (
+                            <div className="grid size-full place-items-center text-xs text-muted-foreground">Preview</div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <Input id={`variant-image-${index}`} type="url" {...register(`variants.${index}.imageUrl`)} placeholder="Optional" />
+                          <UploadButton
+                            key={`variant-image-upload-${index}`}
+                            endpoint="productImageUploader"
+                            disabled={isSubmitting}
+                            onChange={(files) => markVariantUploadSelected(field.id, files)}
+                            onClientUploadComplete={(result) => {
+                              markVariantUploadFinished(field.id);
+                              const currentIndex = fields.findIndex((currentField) => currentField.id === field.id);
+                              const file = result?.[0];
+                              if (file?.serverData.imageUrl && currentIndex !== -1) {
+                                setValue(`variants.${currentIndex}.imageUrl`, file.serverData.imageUrl, { shouldDirty: true, shouldValidate: true });
+                                toast.success(`Variant ${currentIndex + 1} image uploaded.`);
+                              }
+                            }}
+                            onUploadError={(error: Error) => {
+                              markVariantUploadFinished(field.id);
+                              toast.error(`Upload failed: ${error.message}`);
+                            }}
+                            onUploadAborted={() => markVariantUploadFinished(field.id)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 pb-2 text-sm">
+                      <input type="checkbox" {...register(`variants.${index}.isActive`)} className="size-4 accent-primary" />
+                      Active
+                    </label>
                   </div>
                 </div>
               ))}

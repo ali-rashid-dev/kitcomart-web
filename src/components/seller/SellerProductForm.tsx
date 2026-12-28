@@ -228,6 +228,25 @@ export function SellerProductForm({
           Description
           <textarea name="description" maxLength={1000} defaultValue={initial?.description} className="min-h-24 w-full rounded-md border bg-background p-3" />
         </label>
+
+        <label className="space-y-1 text-sm font-medium">
+          Category
+          <select name="categoryId" defaultValue={initial?.categoryId ?? ""} className="h-10 w-full rounded-md border bg-background px-3">
+            <option value="">No category</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm font-medium">
+          Brand
+          <select name="brandId" defaultValue={initial?.brandId ?? ""} className="h-10 w-full rounded-md border bg-background px-3">
+            <option value="">No brand</option>
+            {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" name="enabled" defaultChecked={initial?.enabled ?? true} />
+          In stock
+        </label>
         <div className="space-y-2 text-sm font-medium">
           <span>Product image</span>
           <div className="flex flex-wrap items-start gap-3">
@@ -251,24 +270,6 @@ export function SellerProductForm({
             </div>
           </div>
         </div>
-        <label className="space-y-1 text-sm font-medium">
-          Category
-          <select name="categoryId" defaultValue={initial?.categoryId ?? ""} className="h-10 w-full rounded-md border bg-background px-3">
-            <option value="">No category</option>
-            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select>
-        </label>
-        <label className="space-y-1 text-sm font-medium">
-          Brand
-          <select name="brandId" defaultValue={initial?.brandId ?? ""} className="h-10 w-full rounded-md border bg-background px-3">
-            <option value="">No brand</option>
-            {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input type="checkbox" name="enabled" defaultChecked={initial?.enabled ?? true} />
-          In stock
-        </label>
       </div>
 
       {!variantsEnabled && (
@@ -304,7 +305,25 @@ export function SellerProductForm({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm">SKU<Input value={variant.sku} onChange={(event) => setVariants((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, sku: event.target.value, skuManuallyEdited: true } : item))} required /></label>
-                <div className="space-y-2 text-sm">
+                <label className="space-y-1 text-sm">Purchase price (Rs)<Input type="number" min="0" step="0.01" value={variant.purchasePrice} onChange={(event) => updateVariant(index, { purchasePrice: event.target.value })} required /></label>
+                <label className="space-y-1 text-sm">Sale price (Rs)<Input type="number" min="0.01" step="0.01" value={variant.salePrice} onChange={(event) => updateVariant(index, { salePrice: event.target.value })} required /></label>
+                <label className="space-y-1 text-sm">MRP (Rs)<Input type="number" min="0.01" step="0.01" value={variant.mrp} onChange={(event) => updateVariant(index, { mrp: event.target.value })} required /></label>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                  <input type="checkbox" checked={variant.isActive} onChange={(event) => updateVariant(index, { isActive: event.target.checked })} />
+                  Active
+                </label>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm">
+                  Weight
+                  <Input value={variant.weight} onChange={(event) => updateVariantOption(index, { weight: event.target.value })} placeholder="e.g. 1 kg" />
+                </label>
+                <label className="space-y-1 text-sm">
+                  Color
+                  <Input value={variant.color} onChange={(event) => updateVariantOption(index, { color: event.target.value })} placeholder="e.g. Red" />
+                </label>
+              </div>
+              <div className="space-y-2 text-sm">
                   <span className="font-medium">Variant image</span>
                   <div className="flex items-start gap-3">
                     <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
@@ -327,24 +346,6 @@ export function SellerProductForm({
                     </div>
                   </div>
                 </div>
-                <label className="space-y-1 text-sm">Purchase price (Rs)<Input type="number" min="0" step="0.01" value={variant.purchasePrice} onChange={(event) => updateVariant(index, { purchasePrice: event.target.value })} required /></label>
-                <label className="space-y-1 text-sm">Sale price (Rs)<Input type="number" min="0.01" step="0.01" value={variant.salePrice} onChange={(event) => updateVariant(index, { salePrice: event.target.value })} required /></label>
-                <label className="space-y-1 text-sm">MRP (Rs)<Input type="number" min="0.01" step="0.01" value={variant.mrp} onChange={(event) => updateVariant(index, { mrp: event.target.value })} required /></label>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm">
-                  <input type="checkbox" checked={variant.isActive} onChange={(event) => updateVariant(index, { isActive: event.target.checked })} />
-                  Active
-                </label>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm">
-                  Weight
-                  <Input value={variant.weight} onChange={(event) => updateVariantOption(index, { weight: event.target.value })} placeholder="e.g. 1 kg" />
-                </label>
-                <label className="space-y-1 text-sm">
-                  Color
-                  <Input value={variant.color} onChange={(event) => updateVariantOption(index, { color: event.target.value })} placeholder="e.g. Red" />
-                </label>
-              </div>
             </div>
           ))}
           <Button type="button" variant="outline" onClick={addVariant}>Add variant</Button>
