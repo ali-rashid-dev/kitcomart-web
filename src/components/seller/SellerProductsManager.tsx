@@ -181,12 +181,12 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
                           <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => router.push(`/seller/products/${product.id}/edit`)}>Edit</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={async () => {
+                          <DropdownMenuItem onClick={() => router.push(`/seller/products/${product.id}/edit`)}>Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={async () => {
                             const result = await toggleSellerProductStockAction(product.id, !product.enabled);
                             if (result.success) window.location.reload();
                           }}>{product.enabled ? "Mark out of stock" : "Mark in stock"}</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive" onSelect={async () => {
+                          <DropdownMenuItem className="text-destructive" onClick={async () => {
                             if (!window.confirm("Delete this product from the catalog?")) return;
                             const result = await deleteSellerProductAction(product.id);
                             if (result.success) window.location.reload();
