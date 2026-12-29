@@ -90,62 +90,62 @@ export function SellerProductForm({
   return (
     <form onSubmit={submit} className="space-y-5 rounded-xl border bg-card p-5">
       <fieldset disabled={isPending} className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1 text-sm">
-          <span>Name</span>
-          <Input value={values.name} onChange={(event) => update("name", event.target.value)} required />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span>URL slug</span>
-          <Input value={values.slug} onChange={(event) => update("slug", event.target.value)} />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span>Retail price</span>
-          <Input type="number" min="0.01" step="0.01" value={values.mrp} onChange={(event) => update("mrp", Number(event.target.value))} required />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span>Sale price</span>
-          <Input type="number" min="0.01" step="0.01" value={values.salePrice} onChange={(event) => update("salePrice", Number(event.target.value))} required />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span>Purchase price</span>
-          <Input type="number" min="0" step="0.01" value={values.purchasePrice ?? ""} onChange={(event) => update("purchasePrice", event.target.value === "" ? null : Number(event.target.value))} required />
-        </label>
-        <div className="space-y-1 text-sm">
-          <span>Product image</span>
-          <ProductImageField
-            value={values.imageUrl}
-            onChange={(value) => update("imageUrl", value)}
-            disabled={isPending}
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-sm">
+            <span>Name</span>
+            <Input value={values.name} onChange={(event) => update("name", event.target.value)} required />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>URL slug</span>
+            <Input value={values.slug} onChange={(event) => update("slug", event.target.value)} />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>Retail price</span>
+            <Input type="number" min="0.01" step="0.01" value={values.mrp} onChange={(event) => update("mrp", Number(event.target.value))} required />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>Sale price</span>
+            <Input type="number" min="0.01" step="0.01" value={values.salePrice} onChange={(event) => update("salePrice", Number(event.target.value))} required />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>Purchase price</span>
+            <Input type="number" min="0" step="0.01" value={values.purchasePrice ?? ""} onChange={(event) => update("purchasePrice", event.target.value === "" ? null : Number(event.target.value))} required />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>Category</span>
+            <select value={values.categoryId} onChange={(event) => update("categoryId", event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
+              <option value="">No category</option>
+              {categories.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>Brand</span>
+            <select value={values.brandId} onChange={(event) => update("brandId", event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
+              <option value="">No brand</option>
+              {brands.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+            </select>
+          </label>
+          <div className="space-y-1 text-sm">
+            <span>Product image</span>
+            <ProductImageField
+              value={values.imageUrl}
+              onChange={(value) => update("imageUrl", value)}
+              disabled={isPending}
+            />
+          </div>
+          <label className="space-y-1 text-sm sm:col-span-2">
+            <span>Description</span>
+            <textarea value={values.description} onChange={(event) => update("description", event.target.value)} className="min-h-28 w-full rounded-md border bg-background p-3" />
+          </label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" checked={values.enabled} onChange={(event) => update("enabled", event.target.checked)} />
+            Active
+          </label>
         </div>
-        <label className="space-y-1 text-sm">
-          <span>Category</span>
-          <select value={values.categoryId} onChange={(event) => update("categoryId", event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
-            <option value="">No category</option>
-            {categories.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-          </select>
-        </label>
-        <label className="space-y-1 text-sm">
-          <span>Brand</span>
-          <select value={values.brandId} onChange={(event) => update("brandId", event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
-            <option value="">No brand</option>
-            {brands.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-          </select>
-        </label>
-      </div>
-      <label className="space-y-1 text-sm">
-        <span>Description</span>
-        <textarea value={values.description} onChange={(event) => update("description", event.target.value)} className="min-h-28 w-full rounded-md border bg-background p-3" />
-      </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={values.enabled} onChange={(event) => update("enabled", event.target.checked)} />
-        Active
-      </label>
-      {submissionError && <p role="alert" className="text-sm text-destructive">{submissionError}</p>}
-      <div className="flex justify-end">
-        <Button type="submit" disabled={isPending}>{isPending ? "Submitting..." : "Submit for approval"}</Button>
-      </div>
+        {submissionError && <p role="alert" className="text-sm text-destructive">{submissionError}</p>}
+        <div className="flex justify-end">
+          <Button type="submit" disabled={isPending}>{isPending ? "Submitting..." : "Submit for approval"}</Button>
+        </div>
       </fieldset>
     </form>
   );

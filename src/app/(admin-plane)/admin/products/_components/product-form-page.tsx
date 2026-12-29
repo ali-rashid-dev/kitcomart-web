@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { ArrowLeft, DollarSign, ImageIcon, Package } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -173,15 +173,8 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           <fieldset disabled={referenceLoading || productLoading || !productReady} className="space-y-5">
-            <section className="overflow-hidden rounded-xl border bg-card">
-              <div className="flex items-center gap-3 border-b px-5 py-4">
-                <Package className="size-5 text-primary" />
-                <div>
-                  <h2 className="font-semibold">Product details</h2>
-                  <p className="text-sm text-muted-foreground">Name and organize the product in your catalog.</p>
-                </div>
-              </div>
-              <div className="grid gap-5 p-5 sm:grid-cols-2">
+            <section className="rounded-xl border bg-card p-5">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Label htmlFor="name">Product name <span className="text-destructive">*</span></Label>
                   <Input
@@ -209,7 +202,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                       setValue("slug", event.target.value);
                     }}
                   />
-                  <p className="mt-1 text-xs text-muted-foreground">Generated from the name unless you edit it.</p>
                   {errors.slug && <p className="mt-1 text-sm text-destructive">{errors.slug.message}</p>}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -236,24 +228,8 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     placeholder="Describe the product, size, ingredients, or important details..."
                     className="min-h-28 w-full rounded-md border bg-background p-3"
                   />
-                  <div className="mt-1 flex justify-between gap-3 text-xs text-muted-foreground">
-                    <span>Keep useful information concise for customers.</span>
-                    <span>{watch("description").length}/1000</span>
-                  </div>
                   {errors.description && <p className="mt-1 text-sm text-destructive">{errors.description.message}</p>}
                 </div>
-              </div>
-            </section>
-
-            <section className="overflow-hidden rounded-xl border bg-card">
-              <div className="flex items-center gap-3 border-b px-5 py-4">
-                <DollarSign className="size-5 text-primary" />
-                <div>
-                  <h2 className="font-semibold">Pricing</h2>
-                  <p className="text-sm text-muted-foreground">Set the retail, sale, and purchase prices.</p>
-                </div>
-              </div>
-              <div className="grid gap-5 p-5 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="price">Retail price (Rs) <span className="text-destructive">*</span></Label>
                   <Input
@@ -294,18 +270,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   />
                   {errors.purchasePrice && <p className="mt-1 text-sm text-destructive">{errors.purchasePrice.message}</p>}
                 </div>
-              </div>
-            </section>
-
-            <section className="overflow-hidden rounded-xl border bg-card">
-              <div className="flex items-center gap-3 border-b px-5 py-4">
-                <ImageIcon className="size-5 text-primary" />
-                <div>
-                  <h2 className="font-semibold">Image and visibility</h2>
-                  <p className="text-sm text-muted-foreground">Add a clear product image and choose where it appears.</p>
-                </div>
-              </div>
-              <div className="grid gap-5 p-5 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="imageUrl">Product image</Label>
                   <ProductImageField
@@ -314,14 +278,11 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     disabled={referenceLoading || productLoading || !productReady}
                   />
                 </div>
-                <div className="rounded-lg border bg-muted/30 p-4">
+                <div className="flex items-end">
                   <label className="flex items-start gap-3">
                     <input type="checkbox" {...register("enabled")} className="mt-1 size-4" />
                     <span>
                       <span className="font-medium">Active product</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">
-                        Active products can appear in storefront listings and searches.
-                      </span>
                     </span>
                   </label>
                 </div>
