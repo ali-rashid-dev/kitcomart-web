@@ -173,8 +173,12 @@ export async function submitSellerProductEdit(productId: string, input: unknown,
       if (!updated) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
       if (product.imageUrl && product.imageUrl !== payload.imageUrl) {
         const referencedUrls = await listReferencedSellerImageUrls();
+        const currentReferencedUrls = await listReferencedSellerImageUrls();
         await deleteUploadThingFiles(
-          getUnreferencedUploadThingFiles([product.imageUrl], referencedUrls),
+          getUnreferencedUploadThingFiles([product.imageUrl], [
+            ...referencedUrls,
+            ...currentReferencedUrls,
+          ]),
         );
       }
       return { id: updated.id };
