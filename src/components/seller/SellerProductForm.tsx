@@ -9,6 +9,7 @@ import {
   submitSellerProductEditAction,
 } from "@/app/(seller)/seller/actions";
 import { slugify } from "@/validations/product";
+import { ProductImageField } from "@/components/products/ProductImageField";
 
 export type SellerProductFormValues = {
   name: string;
@@ -110,10 +111,14 @@ export function SellerProductForm({
           <span>Purchase price</span>
           <Input type="number" min="0" step="0.01" value={values.purchasePrice ?? ""} onChange={(event) => update("purchasePrice", event.target.value === "" ? null : Number(event.target.value))} required />
         </label>
-        <label className="space-y-1 text-sm">
-          <span>Image URL</span>
-          <Input type="url" value={values.imageUrl} onChange={(event) => update("imageUrl", event.target.value)} />
-        </label>
+        <div className="space-y-1 text-sm">
+          <span>Product image</span>
+          <ProductImageField
+            value={values.imageUrl}
+            onChange={(value) => update("imageUrl", value)}
+            disabled={isPending}
+          />
+        </div>
         <label className="space-y-1 text-sm">
           <span>Category</span>
           <select value={values.categoryId} onChange={(event) => update("categoryId", event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">

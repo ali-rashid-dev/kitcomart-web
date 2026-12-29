@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ProductImageField } from "@/components/products/ProductImageField";
 import type { BrandRecord } from "@/repositories/brand.repository";
 import type { CategoryRecord } from "@/repositories/category.repository";
 import { slugify } from "@/validations/product";
@@ -178,7 +179,11 @@ export function ProductFormPage({ productId }: { productId?: string }) {
           </div>
           <div>
             <Label htmlFor="imageUrl">Image URL</Label>
-            <Input id="imageUrl" type="url" {...register("imageUrl")} />
+            <ProductImageField
+              value={watch("imageUrl")}
+              onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
+              disabled={referenceLoading || productLoading || !productReady}
+            />
           </div>
           <div>
             <Label htmlFor="brandId">Brand</Label>
