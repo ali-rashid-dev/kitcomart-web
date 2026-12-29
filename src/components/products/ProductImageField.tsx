@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { ImageIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,7 +23,8 @@ export function ProductImageField({
     <div className="flex items-center gap-3">
       <div className={`relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border bg-muted ${variant === "dashed" ? "border-2 border-dashed border-border bg-background" : ""}`}>
         {imageSrc ? (
-          <Image src={imageSrc} alt="Product image preview" fill className="object-cover" unoptimized />
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageSrc} alt="Product image preview" className="size-full object-cover" />
         ) : (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <ImageIcon className="size-5" />
@@ -63,6 +63,8 @@ export function ProductImageField({
           if (uploadedUrl) {
             onChange(uploadedUrl);
             toast.success("Product image uploaded.");
+          } else {
+            toast.error("Upload completed, but the image URL was not returned.");
           }
         }}
         onUploadError={(error: Error) => {
