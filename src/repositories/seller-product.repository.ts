@@ -1,12 +1,10 @@
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type { SellerProductPayload } from "@/validations/seller-product";
-import { getVariantAttributesKey } from "@/repositories/product.repository";
 
 const productRelations = {
   brand: true,
   category: true,
-  variants: { orderBy: { createdAt: "asc" as const } },
 };
 
 export async function findSellerAccount(sellerId: string) {
@@ -101,7 +99,7 @@ export async function listReferencedSellerImageUrls() {
   const [products, submissions] = await Promise.all([
     prisma.product.findMany({
       where: { deletedAt: null },
-      select: { imageUrl: true, variants: { select: { imageUrl: true } } },
+      select: { imageUrl: true },
     }),
     prisma.productSubmission.findMany({
       where: { status: "PENDING", deletedAt: null },
@@ -109,22 +107,12 @@ export async function listReferencedSellerImageUrls() {
     }),
   ]);
 
-  const urls = products.flatMap((product) => [
-    product.imageUrl,
-    ...product.variants.map((variant) => variant.imageUrl),
-  ]);
+  const urls = products.map((product) => product.imageUrl);
 
   for (const submission of submissions) {
     if (!submission.payload || typeof submission.payload !== "object" || Array.isArray(submission.payload)) continue;
-    const payload = submission.payload as { imageUrl?: unknown; variants?: unknown };
+    const payload = submission.payload as { imageUrl?: unknown };
     if (typeof payload.imageUrl === "string") urls.push(payload.imageUrl);
-    if (Array.isArray(payload.variants)) {
-      for (const variant of payload.variants) {
-        if (variant && typeof variant === "object" && "imageUrl" in variant && typeof variant.imageUrl === "string") {
-          urls.push(variant.imageUrl);
-        }
-      }
-    }
   }
 
   return urls.filter((url): url is string => typeof url === "string");
@@ -206,7 +194,6 @@ export async function createProductEditSubmission(data: {
 export async function setSellerProductStock(data: {
   productId: string;
   enabled: boolean;
-  variantId?: string;
 }) {
   const product = await prisma.product.findFirst({
     where: {
@@ -216,14 +203,6 @@ export async function setSellerProductStock(data: {
     select: { id: true },
   });
   if (!product) return false;
-
-  if (data.variantId) {
-    const result = await prisma.productVariant.updateMany({
-      where: { id: data.variantId, productId: product.id },
-      data: { isActive: data.enabled },
-    });
-    return result.count === 1;
-  }
 
   const result = await prisma.product.updateMany({
     where: { id: product.id, deletedAt: null },
@@ -324,7 +303,6 @@ export async function approveProductSubmission(data: {
       enabled: data.payload.enabled,
       isPublished: true,
       deletedAt: null,
-      variantsEnabled: data.payload.variantsEnabled,
       brandId: data.payload.brandId,
       categoryId: data.payload.categoryId,
     };
@@ -338,15 +316,11 @@ export async function approveProductSubmission(data: {
           select: {
             id: true,
             imageUrl: true,
-            variants: { select: { imageUrl: true } },
           },
         })
       : null;
     if (submission.productId && !product) return null;
-    const obsoleteImageUrls = [
-      product?.imageUrl,
-      ...(product?.variants.map((variant) => variant.imageUrl) ?? []),
-    ];
+    const obsoleteImageUrls = [product?.imageUrl];
 
     const publishedProduct = product
       ? await tx.product.update({
@@ -361,43 +335,6 @@ export async function approveProductSubmission(data: {
           },
           select: { id: true },
         });
-
-    if (data.payload.variantsEnabled) {
-      const submittedIds = data.payload.variants.flatMap((variant) => variant.id ? [variant.id] : []);
-      const existingVariants = await tx.productVariant.findMany({
-        where: { productId: publishedProduct.id },
-        select: { id: true },
-      });
-      if (submittedIds.some((id) => !existingVariants.some((variant) => variant.id === id))) return null;
-      await tx.productVariant.deleteMany({
-        where: { productId: publishedProduct.id, id: { notIn: submittedIds } },
-      });
-      for (const variant of existingVariants.filter((candidate) => submittedIds.includes(candidate.id))) {
-        await tx.productVariant.update({
-          where: { id: variant.id },
-          data: { sku: `__approval_${variant.id}_${Date.now()}`, attributesKey: `__approval_${variant.id}_${Date.now()}` },
-        });
-      }
-      for (const variant of data.payload.variants) {
-        const data = {
-          sku: variant.sku,
-          attributes: variant.attributes,
-          attributesKey: getVariantAttributesKey(variant.attributes),
-          price: variant.mrp,
-          salePrice: variant.salePrice < variant.mrp ? variant.salePrice : null,
-          purchasePrice: variant.purchasePrice,
-          imageUrl: variant.imageUrl,
-          isActive: variant.isActive,
-        };
-        if (variant.id) {
-          await tx.productVariant.update({ where: { id: variant.id }, data });
-        } else {
-          await tx.productVariant.create({ data: { productId: publishedProduct.id, ...data } });
-        }
-      }
-    } else {
-      await tx.productVariant.deleteMany({ where: { productId: publishedProduct.id } });
-    }
 
     const approved = await tx.productSubmission.updateMany({
       where: { id: submission.id, status: "APPROVED", deletedAt: null },

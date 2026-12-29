@@ -16,7 +16,7 @@ export function CartItemList({
         <CartItem
           key={line.id}
           line={line}
-          {...(pending[getCartLineKey(line.productId, line.variantId)] ? { pending: pending[getCartLineKey(line.productId, line.variantId)] } : {})}
+          {...(pending[getCartLineKey(line.productId)] ? { pending: pending[getCartLineKey(line.productId)] } : {})}
         />
       ))}
     </ul>

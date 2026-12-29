@@ -38,13 +38,6 @@ export class ProductDisabledError extends Error {
   }
 }
 
-export class VariantUnavailableError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "VariantUnavailableError";
-  }
-}
-
 export class InvalidQuantityError extends Error {
   constructor(message: string) {
     super(message);
@@ -55,9 +48,6 @@ export class InvalidQuantityError extends Error {
 export interface CartLineItem {
   id: string;
   productId: string;
-  variantId: string | null;
-  sku: string | null;
-  attributes: Record<string, string>;
   name: string;
   slug: string;
   price: number;
@@ -141,11 +131,8 @@ function mapCartToDetails(
   fees: { deliveryFee: number; serviceCharge: number },
 ): CartDetails {
   const lines: CartLineItem[] = cart.items.map((item) => {
-    const priceNum = Number(item.variant?.price ?? item.product.price);
-    const variantSale = item.variant?.salePrice;
-    const salePriceNum = variantSale !== null && variantSale !== undefined
-      ? Number(variantSale)
-      : item.variant ? null : item.product.salePrice !== null ? Number(item.product.salePrice) : null;
+    const priceNum = Number(item.product.price);
+    const salePriceNum = item.product.salePrice !== null ? Number(item.product.salePrice) : null;
     const hasSale = salePriceNum !== null && salePriceNum > 0 && salePriceNum < priceNum;
     const effectivePrice = hasSale ? salePriceNum : priceNum;
     const discountPercent = hasSale ? Math.round(((priceNum - salePriceNum) / priceNum) * 100) : 0;
@@ -155,19 +142,11 @@ function mapCartToDetails(
       item.product.enabled &&
       item.product.isPublished &&
       item.product.deletedAt === null &&
-      (!item.product.brand || item.product.brand.enabled) &&
-      (!item.product.variantsEnabled || Boolean(item.variant?.isActive));
-    const attributes = item.variant?.attributes && typeof item.variant.attributes === "object" && !Array.isArray(item.variant.attributes)
-      ? Object.fromEntries(Object.entries(item.variant.attributes).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
-      : {};
-    const attributeLabel = Object.entries(attributes).map(([key, value]) => `${key}: ${value}`).join(" · ");
+      (!item.product.brand || item.product.brand.enabled);
 
     return {
       id: item.id,
       productId: item.productId,
-      variantId: item.variantId,
-      sku: item.variant?.sku ?? null,
-      attributes,
       name: item.product.name,
       slug: item.product.slug,
       price: priceNum,
@@ -176,8 +155,8 @@ function mapCartToDetails(
       discountPercent,
       originalTotal,
       quantity: item.quantity,
-      unit: attributeLabel || (item.product.category?.name ? `1 ${item.product.category.name.toLowerCase()}` : "1 pack"),
-      image: item.variant?.imageUrl || item.product.imageUrl || "🛒",
+      unit: item.product.category?.name ? `1 ${item.product.category.name.toLowerCase()}` : "1 pack",
+      image: item.product.imageUrl || "🛒",
       maxQuantity: 99,
       total: lineTotal,
       enabled: isProductEnabled,
@@ -240,22 +219,12 @@ export async function addItemToCart(
   if (!product.enabled || (product.brand && !product.brand.enabled)) {
     throw new ProductDisabledError(product.name);
   }
-  let variantId: string | undefined;
-  if (product.variantsEnabled) {
-    const variant = product.variants.find((candidate) => candidate.id === parsed.variantId);
-    if (!variant || !variant.isActive) {
-      throw new VariantUnavailableError("Select an active product option.");
-    }
-    variantId = variant.id;
-  } else if (parsed.variantId) {
-    throw new VariantUnavailableError("This product does not have selectable options.");
-  }
   const cart = await getOrCreateCart(identifier);
-  const existing = cart.items.find((item) => item.productId === parsed.productId && item.variantId === (variantId ?? null));
+  const existing = cart.items.find((item) => item.productId === parsed.productId);
   if (existing && existing.quantity + parsed.quantity > 99) {
     throw new InvalidQuantityError("Maximum quantity per option is 99.");
   }
-  await upsertCartItem(cart.id, parsed.productId, parsed.quantity, variantId);
+  await upsertCartItem(cart.id, parsed.productId, parsed.quantity);
 
   return getCartDetails(identifier);
 }
@@ -267,17 +236,11 @@ export async function updateItemQuantity(
   const parsed = updateCartQuantitySchema.parse(input);
 
   const cart = await getOrCreateCart(identifier);
-  const item = cart.items.find((line) => line.productId === parsed.productId && line.variantId === (parsed.variantId ?? null));
+  const item = cart.items.find((line) => line.productId === parsed.productId);
   if (!item && parsed.quantity > 0) {
     throw new ProductNotFoundError(parsed.productId);
   }
-  if (parsed.variantId && !item?.variant) {
-    throw new VariantUnavailableError("This product option is no longer available.");
-  }
-  if (item?.variant && !item.variant.isActive) {
-    throw new VariantUnavailableError("This product option is no longer available.");
-  }
-  await updateCartItemQuantity(cart.id, parsed.productId, parsed.quantity, parsed.variantId);
+  await updateCartItemQuantity(cart.id, parsed.productId, parsed.quantity);
 
   return getCartDetails(identifier);
 }
@@ -285,12 +248,11 @@ export async function updateItemQuantity(
 export async function removeItemFromCart(
   identifier: { userId?: string; sessionToken?: string },
   productId: string,
-  variantId?: string
 ): Promise<CartDetails> {
-  const parsed = removeFromCartSchema.parse({ productId, variantId });
+  const parsed = removeFromCartSchema.parse({ productId });
 
   const cart = await getOrCreateCart(identifier);
-  await removeCartItem(cart.id, parsed.productId, parsed.variantId);
+  await removeCartItem(cart.id, parsed.productId);
 
   return getCartDetails(identifier);
 }

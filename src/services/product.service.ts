@@ -37,13 +37,6 @@ export class ProductSlugConflictError extends Error {
   }
 }
 
-export class ProductVariantConflictError extends Error {
-  constructor() {
-    super("A variant SKU or attribute combination already exists.");
-    this.name = "ProductVariantConflictError";
-  }
-}
-
 export class ProductNotFoundError extends Error {
   constructor(id: string) {
     super(`Product "${id}" was not found.`);
@@ -165,8 +158,6 @@ export async function createProductService(
       salePrice: input.salePrice ?? null,
       imageUrl: input.imageUrl ?? null,
       enabled: input.enabled ?? true,
-      variantsEnabled: input.variantsEnabled ?? false,
-      variants: input.variants,
       brandId: input.brandId ?? null,
       categoryId: input.categoryId ?? null,
     });
@@ -180,9 +171,6 @@ export async function createProductService(
       const target = "meta" in err && typeof err.meta === "object" && err.meta !== null && "target" in err.meta
         ? err.meta.target
         : undefined;
-      if (Array.isArray(target) && target.some((field) => String(field).includes("sku") || String(field).includes("attributesKey"))) {
-        throw new ProductVariantConflictError();
-      }
       throw new ProductSlugConflictError(slug);
     }
     throw err;
@@ -219,8 +207,6 @@ export async function updateProductService(
       ...(input.salePrice !== undefined && { salePrice: input.salePrice }),
       ...(input.imageUrl !== undefined && { imageUrl: input.imageUrl }),
       ...(input.enabled !== undefined && { enabled: input.enabled }),
-      ...(input.variantsEnabled !== undefined && { variantsEnabled: input.variantsEnabled }),
-      ...(input.variants !== undefined && { variants: input.variants }),
       ...(input.brandId !== undefined && { brandId: input.brandId }),
       ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
     });
@@ -234,9 +220,6 @@ export async function updateProductService(
       const target = "meta" in err && typeof err.meta === "object" && err.meta !== null && "target" in err.meta
         ? err.meta.target
         : undefined;
-      if (Array.isArray(target) && target.some((field) => String(field).includes("sku") || String(field).includes("attributesKey"))) {
-        throw new ProductVariantConflictError();
-      }
       throw new ProductSlugConflictError(finalSlug ?? existing.slug);
     }
     throw err;
@@ -246,22 +229,10 @@ export async function updateProductService(
   if (input.imageUrl !== undefined && input.imageUrl !== existing.imageUrl) {
     obsoleteImageUrls.push(existing.imageUrl);
   }
-  if (input.variants !== undefined) {
-    for (const oldVariant of existing.variants) {
-      const nextVariant = input.variants.find((variant) => variant.id === oldVariant.id);
-      if (
-        !nextVariant ||
-        (nextVariant.imageUrl ?? null) !== oldVariant.imageUrl
-      ) {
-        obsoleteImageUrls.push(oldVariant.imageUrl);
-      }
-    }
-  }
   if (obsoleteImageUrls.length) {
     await deleteUploadThingFiles(
       getUnreferencedUploadThingFiles(obsoleteImageUrls, [
         updatedProduct.imageUrl,
-        ...updatedProduct.variants.map((variant) => variant.imageUrl),
       ]),
     );
   }
@@ -279,7 +250,6 @@ export async function deleteProductService(id: string): Promise<ProductWithBrand
 
   await deleteUploadThingFiles([
     existing.imageUrl,
-    ...existing.variants.map((variant) => variant.imageUrl),
   ]);
 
   return deletedProduct;

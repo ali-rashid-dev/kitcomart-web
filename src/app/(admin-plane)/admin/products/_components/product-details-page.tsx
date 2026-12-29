@@ -97,7 +97,7 @@ export default function ProductDetailsPage({ productId }: { productId: string })
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
             <Badge variant={product.enabled ? "default" : "secondary"}>{product.enabled ? "Active" : "Inactive"}</Badge>
-            <Badge variant="outline">{product.variantsEnabled ? "Product with variants" : "Simple product"}</Badge>
+            <Badge variant="outline">Simple product</Badge>
             <span className="font-mono text-sm text-muted-foreground">{product.slug}</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -122,33 +122,6 @@ export default function ProductDetailsPage({ productId }: { productId: string })
         </div>
       </section>
 
-      {product.variantsEnabled && (
-        <section className="space-y-3 rounded-xl border border-border bg-card p-5">
-          <h2 className="font-semibold">Variants</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
-                <tr>
-                  <th className="py-2 pr-4">SKU</th>
-                  <th className="py-2 pr-4">Options</th>
-                  <th className="py-2 pr-4">Price</th>
-                  <th className="py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {product.variants.map((variant) => (
-                  <tr key={variant.id}>
-                    <td className="py-3 pr-4 font-mono">{variant.sku}</td>
-                    <td className="py-3 pr-4">{Object.entries(variant.attributes).map(([key, value]) => `${key}: ${value}`).join(" · ")}</td>
-                    <td className="py-3 pr-4">{formatCurrency(variant.salePrice ?? variant.price)}</td>
-                    <td className="py-3">{variant.isActive ? "Active" : "Inactive"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

@@ -27,7 +27,7 @@ Optional query: `search` (case-insensitive substring on category name, up to 100
 | `search` | Case-insensitive product name/description substring, up to 100 characters. |
 | `category` | Category ID. |
 | `brand` | Brand ID. |
-| `minPrice`, `maxPrice` | Inclusive regular-price bounds; at most two decimal places. Variant products match if any active variant's regular price is in range. |
+| `minPrice`, `maxPrice` | Inclusive regular-price bounds; at most two decimal places. |
 | `sort` | `newest` (default), `name_asc`, `price_asc`, or `price_desc`. Price sorting uses the parent product's regular catalog price. |
 | `page` | One-based page, default `1`, maximum `10000`. |
 | `limit` | Page size, default `20`, maximum `100`. |
@@ -36,6 +36,6 @@ Response data is an array of product DTOs. `meta.pagination` contains `page`, `l
 
 ## GET `/api/v1/products/{slug}`
 
-Returns one active customer-visible product by slug, including active variants. A disabled product, disabled brand, or missing slug returns `404 PRODUCT_NOT_FOUND`.
+Returns one active customer-visible simple product by slug. A disabled product, disabled brand, or missing slug returns `404 PRODUCT_NOT_FOUND`.
 
-Product DTOs include stable product/variant IDs, slug, name, description, regular and effective price strings, `currency`, image URLs, category and brand summaries, variant attribute maps, availability, and ISO timestamps. Exact stock quantities and raw Prisma records are not exposed.
+Product DTOs include stable product IDs, slug, name, description, regular and effective price strings, `currency`, image URLs, category and brand summaries, availability, and ISO timestamps. Exact stock quantities and raw Prisma records are not exposed.

@@ -25,20 +25,9 @@ export default async function EditSellerProductPage({ params }: { params: Promis
     categoryId: product.categoryId ?? "",
     brandId: product.brandId ?? "",
     enabled: product.enabled,
-    variantsEnabled: product.variantsEnabled,
     purchasePrice: Number(product.purchasePrice ?? 0),
     salePrice: Number(product.salePrice ?? product.price),
     mrp: Number(product.price),
-    variants: product.variants.map((variant) => ({
-      id: variant.id,
-      sku: variant.sku,
-      attributes: variant.attributes,
-      purchasePrice: variant.purchasePrice === null ? null : Number(variant.purchasePrice),
-      salePrice: Number(variant.salePrice ?? variant.price),
-      mrp: Number(variant.price),
-      imageUrl: variant.imageUrl ?? "",
-      isActive: variant.isActive,
-    })),
   };
   const [categories, brands] = await Promise.all([
     prisma.category.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { sortOrder: "asc" } }),

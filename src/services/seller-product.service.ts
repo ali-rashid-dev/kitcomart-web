@@ -52,13 +52,6 @@ function payloadFromInput(input: unknown): { payload: SellerProductPayload; slug
   }
   const product = parsed.data;
   const slug = product.slug || slugify(product.name);
-  const firstVariant = product.variants[0];
-  const purchasePrice = product.variantsEnabled ? firstVariant?.purchasePrice : product.purchasePrice;
-  const salePrice = product.variantsEnabled ? firstVariant?.salePrice : product.salePrice;
-  const mrp = product.variantsEnabled ? firstVariant?.mrp : product.mrp;
-  if (purchasePrice === undefined || salePrice === undefined || mrp === undefined) {
-    throw new SellerProductServiceError("PAYLOAD_INVALID", "Purchase price, sale price, and MRP are required.");
-  }
   const optionalText = (value: string | null | undefined) => value?.trim() || null;
   const payload = sellerProductPayloadSchema.parse({
     name: product.name,
@@ -68,14 +61,9 @@ function payloadFromInput(input: unknown): { payload: SellerProductPayload; slug
     categoryId: optionalText(product.categoryId),
     brandId: optionalText(product.brandId),
     enabled: product.enabled,
-    variantsEnabled: product.variantsEnabled,
-    purchasePrice,
-    salePrice,
-    mrp,
-    variants: product.variants.map((variant) => ({
-      ...variant,
-      imageUrl: optionalText(variant.imageUrl),
-    })),
+    purchasePrice: product.purchasePrice,
+    salePrice: product.salePrice,
+    mrp: product.mrp,
   });
   return { payload, slug };
 }
@@ -182,11 +170,10 @@ export async function toggleSellerProductStock(
   productId: string,
   sellerId: string,
   enabled: boolean,
-  variantId?: string,
 ) {
   await requireSellerAccount(sellerId);
-  const success = await setSellerProductStock({ productId, enabled, variantId });
-  if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product or variant not found.");
+  const success = await setSellerProductStock({ productId, enabled });
+  if (!success) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
 }
 
 export async function deleteSellerProduct(productId: string, sellerId: string) {
@@ -198,7 +185,6 @@ export async function deleteSellerProduct(productId: string, sellerId: string) {
   const referencedUrls = await listReferencedSellerImageUrls();
   const candidates = getUnreferencedUploadThingFiles([
     product.imageUrl,
-    ...product.variants.map((variant) => variant.imageUrl),
   ], referencedUrls);
   await deleteUploadThingFiles(candidates);
 }
@@ -251,7 +237,6 @@ export async function reviewProductSubmission(
     await deleteUploadThingFiles(
       getUnreferencedUploadThingFiles(result.obsoleteImageUrls, [
         payload.imageUrl,
-        ...payload.variants.map((variant) => variant.imageUrl),
         ...referencedUrls,
       ]),
     );

@@ -15,25 +15,18 @@ import {
 } from "../validations/order";
 
 describe("Order Module Service & Utilities", () => {
-  it("only treats active variants as orderable", () => {
+  it("only treats enabled, published, non-deleted products as orderable", () => {
     const items = [
-      { quantity: 2, product: { enabled: true, variantsEnabled: true }, variant: { isActive: true } },
-      { quantity: 3, product: { enabled: true, variantsEnabled: true }, variant: { isActive: true } },
-      { quantity: 1, product: { enabled: true, variantsEnabled: true }, variant: { isActive: false } },
-      { quantity: 1, product: { enabled: true, variantsEnabled: false }, variant: null },
+      { quantity: 2, product: { enabled: true, isPublished: true, deletedAt: null } },
+      { quantity: 3, product: { enabled: true, isPublished: true, deletedAt: null } },
+      { quantity: 1, product: { enabled: false, isPublished: true, deletedAt: null } },
+      { quantity: 1, product: { enabled: true, isPublished: false, deletedAt: null } },
     ];
     const orderable = filterOrderableCartItems(items);
 
-    assert.equal(orderable.length, 3);
+    assert.equal(orderable.length, 2);
     assert.equal(orderable[0]?.quantity, 2);
-    assert.equal(orderable[0]?.variant?.isActive, true);
-    assert.equal(orderable[0]?.product.variantsEnabled, true);
     assert.equal(orderable[1]?.quantity, 3);
-    assert.equal(orderable[1]?.variant?.isActive, true);
-    assert.equal(orderable[1]?.product.variantsEnabled, true);
-    assert.equal(orderable[2]?.quantity, 1);
-    assert.equal(orderable[2]?.variant, null);
-    assert.equal(orderable[2]?.product.variantsEnabled, false);
   });
 
   it("sets delivery deadline from the configured target", () => {

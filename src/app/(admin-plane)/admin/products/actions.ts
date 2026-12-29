@@ -11,7 +11,6 @@ import {
   deleteProductService,
   toggleProductStatusService,
   ProductSlugConflictError,
-  ProductVariantConflictError,
   ProductNotFoundError,
   type PaginatedProducts,
 } from "@/services/product.service";
@@ -35,25 +34,13 @@ import type { ProductWithBrandAndCategory } from "@/repositories/product.reposit
  * from Server Components / Server Actions to Client Components.
  * This helper converts it to a plain `number`.
  */
-/** Prisma's Decimal serialized to a plain number for the client boundary. */
-export type SerializedProductVariant = Omit<
-  ProductWithBrandAndCategory["variants"][number],
-  "price" | "salePrice" | "attributes" | "purchasePrice"
-> & {
-  price: number;
-  salePrice: number | null;
-  purchasePrice: number | null;
-  attributes: Record<string, string>;
-};
-
 export type SerializedProduct = Omit<
   ProductWithBrandAndCategory,
-  "price" | "salePrice" | "variants" | "purchasePrice"
+  "price" | "salePrice" | "purchasePrice"
 > & {
   price: number;
   salePrice: number | null;
   purchasePrice: number | null;
-  variants: SerializedProductVariant[];
 };
 
 /** Paginated list with price already serialized. */
@@ -65,15 +52,6 @@ function serializeProduct(p: ProductWithBrandAndCategory): SerializedProduct {
     price: Number(p.price),
     salePrice: p.salePrice !== null && p.salePrice !== undefined ? Number(p.salePrice) : null,
     purchasePrice: p.purchasePrice !== null ? Number(p.purchasePrice) : null,
-    variants: p.variants.map((variant) => ({
-      ...variant,
-      price: Number(variant.price),
-      salePrice: variant.salePrice !== null ? Number(variant.salePrice) : null,
-      purchasePrice: variant.purchasePrice !== null ? Number(variant.purchasePrice) : null,
-      attributes: variant.attributes && typeof variant.attributes === "object" && !Array.isArray(variant.attributes)
-        ? Object.fromEntries(Object.entries(variant.attributes).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
-        : {},
-    })),
   };
 }
 
@@ -115,9 +93,6 @@ const requireProductAdmin = () =>
 
 function handleServiceError(error: unknown): ProductActionResult<never> {
   if (error instanceof ProductSlugConflictError) {
-    return buildError("PRODUCT_ALREADY_EXISTS", error.message);
-  }
-  if (error instanceof ProductVariantConflictError) {
     return buildError("PRODUCT_ALREADY_EXISTS", error.message);
   }
   if (error instanceof ProductNotFoundError) {

@@ -18,8 +18,8 @@ import {
 
 export type PendingKind = "update" | "remove";
 
-export function getCartLineKey(productId: string, variantId?: string | null): string {
-  return `${productId}:${variantId ?? "simple"}`;
+export function getCartLineKey(productId: string): string {
+  return productId;
 }
 
 const initialState: CartState = {
@@ -94,11 +94,11 @@ export const cartStore = {
     }
   },
 
-  async add(productId: string, quantity = 1, variantId?: string) {
-    const key = getCartLineKey(productId, variantId);
+  async add(productId: string, quantity = 1) {
+    const key = getCartLineKey(productId);
     // Optimistic item count update if item exists
     updateState((prev) => {
-      const existing = prev.lines.find((l) => getCartLineKey(l.productId, l.variantId) === key);
+      const existing = prev.lines.find((l) => getCartLineKey(l.productId) === key);
       if (existing) {
         return {
           ...prev,
@@ -108,7 +108,7 @@ export const cartStore = {
       return { ...prev };
     });
 
-    const res = await addToCartAction({ productId, variantId, quantity });
+    const res = await addToCartAction({ productId, quantity });
 
     if (res.success) {
       updateState(() => ({
@@ -127,18 +127,18 @@ export const cartStore = {
     }
   },
 
-  async updateQuantity(productId: string, quantity: number, variantId?: string | null) {
+  async updateQuantity(productId: string, quantity: number) {
     if (quantity <= 0) {
-      return this.remove(productId, variantId);
+      return this.remove(productId);
     }
 
-    const key = getCartLineKey(productId, variantId);
+    const key = getCartLineKey(productId);
     updateState((prev) => ({
       ...prev,
       pending: { ...prev.pending, [key]: "update" },
     }));
 
-    const res = await updateCartQuantityAction({ productId, variantId: variantId ?? undefined, quantity });
+    const res = await updateCartQuantityAction({ productId, quantity });
 
     if (res.success) {
       updateState(() => ({
@@ -156,14 +156,14 @@ export const cartStore = {
     }
   },
 
-  async remove(productId: string, variantId?: string | null) {
-    const key = getCartLineKey(productId, variantId);
+  async remove(productId: string) {
+    const key = getCartLineKey(productId);
     updateState((prev) => ({
       ...prev,
       pending: { ...prev.pending, [key]: "remove" },
     }));
 
-    const res = await removeFromCartAction(productId, variantId ?? undefined);
+    const res = await removeFromCartAction(productId);
 
     if (res.success) {
       updateState(() => ({

@@ -15,7 +15,7 @@ export { EmptyCartError };
 import type { OrderStatus as PrismaOrderStatus } from "@/generated/prisma/client";
 import { OrderStatus as PrismaOrderStatusEnum } from "@/generated/prisma/enums";
 import { findCartByIdentifier } from "@/repositories/cart.repository";
-import { addItemToCart, InvalidQuantityError, VariantUnavailableError } from "@/services/cart.service";
+import { addItemToCart, InvalidQuantityError } from "@/services/cart.service";
 import {
   placeOrderSchema,
   getAdminOrdersSchema,
@@ -64,12 +64,8 @@ export function mapPrismaOrderToDomainOrder(dbOrder: OrderWithItems): Order {
     const originalPrice = item.originalPrice != null ? Number(item.originalPrice) : price;
     return {
       productId: item.productId,
-      variantId: item.variantId,
       name: item.name,
       sku: item.sku,
-      variantAttributes: item.variantAttributes && typeof item.variantAttributes === "object" && !Array.isArray(item.variantAttributes)
-        ? Object.fromEntries(Object.entries(item.variantAttributes).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
-        : {},
       price,
       originalPrice,
       quantity: item.verifiedQuantity ?? item.quantity,
@@ -143,13 +139,6 @@ export async function placeOrder(
     throw new EmptyCartError();
   }
 
-  if (cart.items.some((item) =>
-    item.product.variantsEnabled &&
-    !item.variant?.isActive
-  )) {
-    throw new Error("One or more selected options are no longer available.");
-  }
-
   const validItems = filterOrderableCartItems(cart.items);
 
   if (validItems.length === 0) {
@@ -196,16 +185,15 @@ export async function reorderUserOrder(
 
   let itemCount = 0;
   for (const item of order.items) {
-    if (item.product && item.product.enabled && (!item.product.variantsEnabled || item.variantId)) {
+    if (item.product && item.product.enabled) {
       try {
         await addItemToCart({ userId }, {
           productId: item.productId,
-          variantId: item.variantId ?? undefined,
           quantity: item.quantity,
         });
         itemCount += item.quantity;
       } catch (error) {
-        if (!(error instanceof VariantUnavailableError) && !(error instanceof InvalidQuantityError)) throw error;
+        if (!(error instanceof InvalidQuantityError)) throw error;
       }
     }
   }

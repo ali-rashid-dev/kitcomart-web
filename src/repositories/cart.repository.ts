@@ -5,7 +5,6 @@ export type CartWithItems = Prisma.CartGetPayload<{
   include: {
     items: {
       include: {
-        variant: true;
         product: {
           include: {
             brand: true;
@@ -19,7 +18,6 @@ export type CartWithItems = Prisma.CartGetPayload<{
 
 export type CartItemWithProduct = Prisma.CartItemGetPayload<{
   include: {
-    variant: true;
     product: {
       include: {
         brand: true;
@@ -30,7 +28,6 @@ export type CartItemWithProduct = Prisma.CartItemGetPayload<{
 }>;
 
 const cartItemInclude = {
-  variant: true,
   product: { include: { brand: true, category: true } },
 };
 
@@ -77,10 +74,9 @@ export async function upsertCartItem(
   cartId: string,
   productId: string,
   quantityDelta: number,
-  variantId?: string
 ): Promise<CartItemWithProduct | null> {
   const existing = await prisma.cartItem.findFirst({
-    where: { cartId, productId, variantId: variantId ?? null },
+    where: { cartId, productId },
   });
 
   if (existing) {
@@ -102,7 +98,6 @@ export async function upsertCartItem(
       data: {
         cartId,
         productId,
-        ...(variantId ? { variantId } : {}),
         quantity: quantityDelta,
       },
       include: cartItemInclude,
@@ -114,10 +109,9 @@ export async function updateCartItemQuantity(
   cartId: string,
   productId: string,
   newQuantity: number,
-  variantId?: string
 ): Promise<CartItemWithProduct | null> {
   const existing = await prisma.cartItem.findFirst({
-    where: { cartId, productId, variantId: variantId ?? null },
+    where: { cartId, productId },
   });
 
   if (!existing) {
@@ -126,7 +120,6 @@ export async function updateCartItemQuantity(
       data: {
         cartId,
         productId,
-        ...(variantId ? { variantId } : {}),
         quantity: newQuantity,
       },
       include: cartItemInclude,
@@ -150,10 +143,9 @@ export async function updateCartItemQuantity(
 export async function removeCartItem(
   cartId: string,
   productId: string,
-  variantId?: string
 ): Promise<boolean> {
   const existing = await prisma.cartItem.findFirst({
-    where: { cartId, productId, variantId: variantId ?? null },
+    where: { cartId, productId },
   });
 
   if (!existing) return false;
@@ -189,7 +181,7 @@ export async function mergeCarts(
   }
 
   for (const item of guestCart.items) {
-    await upsertCartItem(userCartId, item.productId, item.quantity, item.variantId ?? undefined);
+    await upsertCartItem(userCartId, item.productId, item.quantity);
   }
 
   await prisma.cart.delete({ where: { id: guestCartId } }).catch(() => {});

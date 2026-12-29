@@ -3,7 +3,6 @@ import {
   InvalidQuantityError,
   ProductDisabledError,
   ProductNotFoundError,
-  VariantUnavailableError,
 } from "@/services/cart.service";
 import { ApiError } from "@/lib/api/http";
 import { z } from "zod";
@@ -45,9 +44,6 @@ export function throwCartApiError(error: unknown): never {
   }
   if (error instanceof ProductDisabledError) {
     throw new ApiError(409, "PRODUCT_UNAVAILABLE", error.message);
-  }
-  if (error instanceof VariantUnavailableError) {
-    throw new ApiError(409, "VARIANT_UNAVAILABLE", error.message);
   }
   if (error instanceof InvalidQuantityError) {
     throw new ApiError(400, "VALIDATION_ERROR", error.message);

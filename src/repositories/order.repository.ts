@@ -46,7 +46,6 @@ export async function createOrderInDb(params: {
           include: {
             items: {
               include: {
-                variant: true,
                 product: {
                   include: {
                     brand: true,
@@ -59,13 +58,6 @@ export async function createOrderInDb(params: {
         });
 
         const txItems = txCart?.items ?? [];
-        const invalidVariant = txItems.find((item) =>
-          item.product.variantsEnabled &&
-          !item.variant?.isActive
-        );
-        if (invalidVariant) {
-          throw new Error("One or more selected options are no longer available.");
-        }
         const validItems = filterOrderableCartItems(txItems);
 
         if (validItems.length === 0) {
@@ -76,10 +68,8 @@ export async function createOrderInDb(params: {
         if (!settings) throw new Error("Default app settings are missing.");
 
         const rawSubtotal = validItems.reduce((sum, item) => {
-          const priceNum = Number(item.variant?.price ?? item.product.price);
-          const salePriceNum = item.variant?.salePrice !== null && item.variant?.salePrice !== undefined
-            ? Number(item.variant.salePrice)
-            : item.variant ? null : item.product.salePrice !== null ? Number(item.product.salePrice) : null;
+          const priceNum = Number(item.product.price);
+          const salePriceNum = item.product.salePrice !== null ? Number(item.product.salePrice) : null;
           const effectivePrice = salePriceNum !== null && salePriceNum > 0 && salePriceNum < priceNum ? salePriceNum : priceNum;
           return sum + effectivePrice * item.quantity;
         }, 0);
@@ -120,31 +110,22 @@ export async function createOrderInDb(params: {
             },
             items: {
               create: validItems.map((item) => {
-                const originalPriceNum = Number(item.variant?.price ?? item.product.price);
-                const salePriceNum = item.variant?.salePrice !== null && item.variant?.salePrice !== undefined
-                  ? Number(item.variant.salePrice)
-                  : item.variant ? null : item.product.salePrice !== null ? Number(item.product.salePrice) : null;
+                const originalPriceNum = Number(item.product.price);
+                const salePriceNum = item.product.salePrice !== null ? Number(item.product.salePrice) : null;
                 const effectivePrice = salePriceNum !== null && salePriceNum > 0 && salePriceNum < originalPriceNum ? salePriceNum : originalPriceNum;
                 const categoryName = item.product.category?.name;
-                const attributes = item.variant?.attributes && typeof item.variant.attributes === "object" && !Array.isArray(item.variant.attributes)
-                  ? Object.fromEntries(Object.entries(item.variant.attributes).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
-                  : {};
-                const attributesLabel = Object.entries(attributes).map(([key, value]) => `${key}: ${value}`).join(" · ");
-                const unit = attributesLabel || (categoryName ? `1 ${categoryName.toLowerCase()}` : "1 pack");
+                const unit = categoryName ? `1 ${categoryName.toLowerCase()}` : "1 pack";
                 return {
                   productId: item.productId,
-                  ...(item.variantId ? { variantId: item.variantId } : {}),
                   name: item.product.name,
-                  sku: item.variant?.sku ?? null,
-                  variantAttributes: item.variant ? attributes : undefined,
                   price: effectivePrice,
                   originalPrice: originalPriceNum,
-                  purchasePrice: item.variant?.purchasePrice ?? item.product.purchasePrice,
+                  purchasePrice: item.product.purchasePrice,
                   quantity: item.quantity,
                   verifiedQuantity: null,
                   keptQuantity: 0,
                   unit,
-                  imageUrl: item.variant?.imageUrl ?? item.product.imageUrl ?? null,
+                  imageUrl: item.product.imageUrl ?? null,
                 };
               }),
             },

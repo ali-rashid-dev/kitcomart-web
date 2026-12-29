@@ -16,7 +16,7 @@ The app is a Next.js 16 App Router TypeScript application using React 19, Prisma
 | Catalog | `src/repositories/product.repository.ts`: `listCustomerProducts`, `findCustomerProductBySlug`, `countCustomerProducts`; `src/repositories/category.repository.ts`: `listCustomerCategories`; `src/repositories/brand.repository.ts`: `listCustomerBrands`; `src/repositories/ad-banner.repository.ts`: `getActiveAdBanners`. |
 | Catalog services | `src/services/product.service.ts`: `getCustomerProducts`, `getCustomerProductBySlug`, `getCustomerProductsCount`; `src/services/brand.service.ts`: `getEnabledBrands`. |
 | Cart | `src/app/(app)/cart/actions.ts`, `src/services/cart.service.ts`, `src/repositories/cart.repository.ts`; helper `handleGuestCartTransfer` exists but current auth pages do not call it. |
-| Checkout/orders | `src/app/(app)/checkout/actions.ts`, `src/services/order.service.ts`, `src/repositories/order.repository.ts`, `src/validations/order.ts`. Order creation is transactional and conditionally decrements variant stock. |
+| Checkout/orders | `src/app/(app)/checkout/actions.ts`, `src/services/order.service.ts`, `src/repositories/order.repository.ts`, `src/validations/order.ts`. Order creation is transactional and simple-product prices are snapshotted to order items. |
 | Profile/notifications | `src/app/(app)/profile/actions.ts`, `src/services/profile.service.ts`, `src/app/(app)/notification/actions.ts`, `src/services/notification.service.ts`. |
 | Existing tests | Node's built-in `node:test` through `tsx`; pure validation tests and database-backed service integration tests coexist. |
 
@@ -37,7 +37,7 @@ The versioned API currently covers public health and catalog reads plus authenti
 - Mobile cart endpoints require an authenticated customer session and use the existing cart service. Guest-cart credentials are intentionally not exposed until a scoped, expiring, revocable native credential design is implemented.
 - Web guest carts use an HTTP-only `blinkmart_cart_id` cookie containing a UUID, stored raw in `Cart.sessionToken`. The cookie has a 30-day lifetime; the database cart itself has no expiration field. A token is not accepted as a cart ID alone by design, but there is no separate scoped native credential, hash-at-rest strategy, or revocation mechanism.
 - `handleGuestCartTransfer` looks up the guest cart by token and merges through `mergeCarts`. The merge loops item-by-item, does not revalidate stock/quantity, is not transactional, and deletes the guest cart after processing. It has no call site in current signup/login.
-- Checkout requires an authenticated user. Server totals are calculated in order creation. Variant stock is rechecked and decremented transactionally; simple products have no stock field. Order placement has no idempotency key/record, so client retries can create duplicate orders.
+- Checkout requires an authenticated user. Server totals are calculated in order creation. Simple products have no stock field. Order placement has no idempotency key/record, so client retries can create duplicate orders.
 - `UserProfile` stores one delivery address. Orders preserve an address snapshot. Multiple saved addresses need a schema/API design before implementation.
 - Notifications are persisted in-app records. There is no device token or push-provider model.
 - `Order` has no payment method, payment status, or payment-provider reference. The order input currently captures delivery/address fields; do not infer online payment support from storefront copy.

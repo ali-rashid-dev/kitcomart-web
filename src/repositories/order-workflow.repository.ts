@@ -187,7 +187,7 @@ export async function cancelRiderOrder(orderId: string, riderId: string, reason:
         customerCalledAt: { not: null },
         status: { in: ["VERIFYING", "CONFIRMED"] },
       },
-      include: { items: { select: { variantId: true, quantity: true, verifiedQuantity: true } } },
+      include: { items: { select: { quantity: true, verifiedQuantity: true } } },
     });
     if (!order) return false;
 
@@ -371,7 +371,7 @@ export async function sellerReceiveReturnedOrder(orderId: string, sellerId: stri
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: { id: orderId, status: "RETURNED" },
-      include: { items: { select: { id: true, variantId: true, quantity: true, verifiedQuantity: true, keptQuantity: true } } },
+      include: { items: { select: { id: true, quantity: true, verifiedQuantity: true, keptQuantity: true } } },
     });
     if (!order) return false;
     const updated = await tx.order.updateMany({

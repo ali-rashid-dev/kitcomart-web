@@ -57,7 +57,6 @@ export function CartItem({
               {line.name}
             </Link>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">{line.unit}</p>
-            {line.sku && <p className="text-[10px] font-mono text-muted-foreground">SKU: {line.sku}</p>}
             <p className="mt-1 text-sm font-semibold text-foreground">
               {formatPrice(line.effectivePrice ?? line.price)}
             </p>
@@ -79,7 +78,7 @@ export function CartItem({
           <div className="flex items-center gap-2">
             <QuantitySelector
               value={line.quantity}
-              onChange={(next) => void cartStore.updateQuantity(line.productId, next, line.variantId)}
+              onChange={(next) => void cartStore.updateQuantity(line.productId, next)}
               disabled={updating || removing}
               max={line.maxQuantity}
               label={line.name}
@@ -97,7 +96,7 @@ export function CartItem({
 
           <button
             type="button"
-            onClick={() => void cartStore.remove(line.productId, line.variantId)}
+            onClick={() => void cartStore.remove(line.productId)}
             disabled={removing || updating}
             aria-label={`Remove ${line.name} from cart`}
             className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-60"

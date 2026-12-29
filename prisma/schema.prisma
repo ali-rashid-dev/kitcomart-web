@@ -164,14 +164,12 @@ model Product {
   enabled         Boolean             @default(true)
   isPublished     Boolean             @default(true)
   deletedAt       DateTime?
-  variantsEnabled Boolean             @default(false)
   brandId         String?
   brand           Brand?              @relation(fields: [brandId], references: [id], onDelete: SetNull)
   categoryId      String?
   category        Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   cartItems       CartItem[]
   orderItems      OrderItem[]
-  variants        ProductVariant[]
   submissions     ProductSubmission[]
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
@@ -209,29 +207,6 @@ model ProductSubmission {
   @@map("product_submission")
 }
 
-model ProductVariant {
-  id            String      @id @default(cuid())
-  productId     String
-  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku           String      @unique
-  attributes    Json
-  attributesKey String
-  price         Decimal     @db.Decimal(10, 2)
-  salePrice     Decimal?    @db.Decimal(10, 2)
-  purchasePrice Decimal?    @db.Decimal(10, 2)
-  imageUrl      String?
-  isActive      Boolean     @default(true)
-  cartItems     CartItem[]
-  orderItems    OrderItem[]
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-
-  @@unique([id, productId])
-  @@unique([productId, attributesKey])
-  @@index([productId, isActive])
-  @@map("product_variant")
-}
-
 model Cart {
   id           String     @id @default(cuid())
   userId       String?    @unique
@@ -252,13 +227,11 @@ model CartItem {
   cart      Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
   productId String
   product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variantId String?
-  variant   ProductVariant? @relation(fields: [variantId, productId], references: [id, productId], onDelete: Cascade)
   quantity  Int             @default(1)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
-  @@unique([cartId, productId, variantId])
+  @@unique([cartId, productId])
   @@index([cartId])
   @@index([productId])
   @@map("cart_item")
@@ -324,11 +297,8 @@ model OrderItem {
   order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId         String
   product           Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
-  variantId         String?
-  variant           ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   name              String
   sku               String?
-  variantAttributes Json?
   price             Decimal         @db.Decimal(10, 2)
   originalPrice     Decimal?        @db.Decimal(10, 2)
   purchasePrice     Decimal?        @db.Decimal(10, 2)

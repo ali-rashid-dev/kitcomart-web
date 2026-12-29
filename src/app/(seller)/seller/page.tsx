@@ -32,7 +32,7 @@ export default async function SellerDashboardPage() {
       <section className="grid gap-4 sm:grid-cols-2">
         <Link href="/seller/products" className="rounded-xl border bg-card p-5 transition hover:border-primary">
           <h2 className="font-semibold">Manage products</h2>
-          <p className="mt-2 text-sm text-muted-foreground">View, edit, and submit all your products and variants.</p>
+          <p className="mt-2 text-sm text-muted-foreground">View, edit, and submit simple products.</p>
         </Link>
         <Link href="/seller/orders" className="rounded-xl border bg-card p-5 transition hover:border-primary">
           <h2 className="font-semibold">Manage orders</h2>

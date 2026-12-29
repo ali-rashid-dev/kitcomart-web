@@ -376,7 +376,7 @@ export default function CheckoutPage() {
                   <div className="min-w-0 pr-2">
                     <p className="truncate font-medium text-foreground">{line.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {line.unit}{line.sku ? ` · ${line.sku}` : ""}
+                      {line.unit}
                       <br />
                       Qty: {line.quantity} × {formatPrice(line.effectivePrice ?? line.price)}
                     </p>

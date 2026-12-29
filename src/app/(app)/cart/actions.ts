@@ -11,7 +11,6 @@ import {
   clearUserCart,
   ProductNotFoundError,
   ProductDisabledError,
-  VariantUnavailableError,
   InvalidQuantityError,
   type CartDetails,
 } from "@/services/cart.service";
@@ -30,7 +29,6 @@ export type CartActionErrorCode =
   | "VALIDATION_ERROR"
   | "PRODUCT_NOT_FOUND"
   | "PRODUCT_DISABLED"
-  | "VARIANT_UNAVAILABLE"
   | "DATABASE_ERROR"
   | "UNKNOWN_ERROR";
 
@@ -100,7 +98,6 @@ export async function getCartAction(): Promise<CartActionResult<CartDetails>> {
 
 export async function addToCartAction(input: {
   productId: string;
-  variantId?: string;
   quantity?: number;
 }): Promise<CartActionResult<CartDetails>> {
   try {
@@ -126,9 +123,6 @@ export async function addToCartAction(input: {
     if (error instanceof ProductDisabledError) {
       return buildError("PRODUCT_DISABLED", error.message);
     }
-    if (error instanceof VariantUnavailableError) {
-      return buildError("VARIANT_UNAVAILABLE", error.message);
-    }
     if (error instanceof InvalidQuantityError) {
       return buildError("VALIDATION_ERROR", error.message);
     }
@@ -139,7 +133,6 @@ export async function addToCartAction(input: {
 
 export async function updateCartQuantityAction(input: {
   productId: string;
-  variantId?: string;
   quantity: number;
 }): Promise<CartActionResult<CartDetails>> {
   try {
@@ -162,9 +155,6 @@ export async function updateCartQuantityAction(input: {
     if (error instanceof ProductNotFoundError) {
       return buildError("PRODUCT_NOT_FOUND", "Cart item was not found.");
     }
-    if (error instanceof VariantUnavailableError) {
-      return buildError("VARIANT_UNAVAILABLE", error.message);
-    }
     if (error instanceof InvalidQuantityError) {
       return buildError("VALIDATION_ERROR", error.message);
     }
@@ -175,16 +165,15 @@ export async function updateCartQuantityAction(input: {
 
 export async function removeFromCartAction(
   productId: string,
-  variantId?: string
 ): Promise<CartActionResult<CartDetails>> {
   try {
-    const parsed = removeFromCartSchema.safeParse({ productId, variantId });
+    const parsed = removeFromCartSchema.safeParse({ productId });
     if (!parsed.success) {
       return buildError("VALIDATION_ERROR", "Invalid product ID.");
     }
 
     const identifier = await getCartIdentifier();
-    const cart = await removeItemFromCart(identifier, parsed.data.productId, parsed.data.variantId);
+    const cart = await removeItemFromCart(identifier, parsed.data.productId);
     return { success: true, data: cart };
   } catch (error) {
     if (error instanceof ApiError) {

@@ -15,7 +15,7 @@ export default async function SellerProductsPage() {
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">Seller catalog</p>
           <h1 className="mt-1 font-display text-3xl">Products</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Manage all assigned products and variants. New products and changes remain subject to admin approval.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Manage simple products. New products and changes remain subject to admin approval.</p>
         </div>
         <Link href="/seller/products/new" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Add product</Link>
       </header>
@@ -35,10 +35,8 @@ export default async function SellerProductsPage() {
           salePrice: product.salePrice === null ? null : Number(product.salePrice),
           enabled: product.enabled,
           isPublished: product.isPublished,
-          variantsEnabled: product.variantsEnabled,
           category: product.category,
           brand: product.brand,
-          variants: product.variants,
           submissions: product.submissions,
         }))} />
       )}

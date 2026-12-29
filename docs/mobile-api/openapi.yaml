@@ -188,7 +188,7 @@ paths:
     post:
       operationId: addCartItem
       tags: [Cart]
-      summary: Add a product or variant to the cart
+      summary: Add a simple product to the cart
       requestBody:
         required: true
         content:
@@ -401,8 +401,6 @@ components:
       properties:
         productId:
           type: string
-        variantId:
-          type: string
         quantity:
           type: integer
           minimum: 1
@@ -414,8 +412,6 @@ components:
       properties:
         productId:
           type: string
-        variantId:
-          type: string
         quantity:
           type: integer
           minimum: 0
@@ -426,24 +422,14 @@ components:
       properties:
         productId:
           type: string
-        variantId:
-          type: string
     CartLine:
       type: object
-      required: [id, productId, variantId, sku, attributes, name, slug, price, salePrice, effectivePrice, discountPercent, originalTotal, quantity, unit, image, maxQuantity, total, enabled]
+      required: [id, productId, name, slug, price, salePrice, effectivePrice, discountPercent, originalTotal, quantity, unit, image, maxQuantity, total, enabled]
       properties:
         id:
           type: string
         productId:
           type: string
-        variantId:
-          type: [string, "null"]
-        sku:
-          type: [string, "null"]
-        attributes:
-          type: object
-          additionalProperties:
-            type: string
         name:
           type: string
         slug:
@@ -533,11 +519,9 @@ components:
         - effectivePrice
         - currency
         - imageUrl
-        - variantsEnabled
         - availability
         - category
         - brand
-        - variants
         - createdAt
         - updatedAt
       properties:
@@ -562,8 +546,6 @@ components:
           const: PKR
         imageUrl:
           type: [string, "null"]
-        variantsEnabled:
-          type: boolean
         availability:
           type: string
           enum: [available, unavailable, untracked]
@@ -575,10 +557,6 @@ components:
           oneOf:
             - $ref: "#/components/schemas/BrandSummary"
             - type: "null"
-        variants:
-          type: array
-          items:
-            $ref: "#/components/schemas/ProductVariant"
         createdAt:
           type: string
           format: date-time
@@ -603,30 +581,6 @@ components:
           type: string
         name:
           type: string
-    ProductVariant:
-      type: object
-      required: [id, sku, attributes, price, salePrice, effectivePrice, imageUrl, available]
-      properties:
-        id:
-          type: string
-        sku:
-          type: string
-        attributes:
-          type: object
-          additionalProperties:
-            type: string
-        price:
-          $ref: "#/components/schemas/Price"
-        salePrice:
-          oneOf:
-            - $ref: "#/components/schemas/Price"
-            - type: "null"
-        effectivePrice:
-          $ref: "#/components/schemas/Price"
-        imageUrl:
-          type: [string, "null"]
-        available:
-          type: boolean
     Price:
       type: string
       pattern: "^\\d+\\.\\d{2}$"
@@ -665,7 +619,7 @@ components:
           properties:
             code:
               type: string
-              enum: [VALIDATION_ERROR, UNAUTHORIZED, PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, VARIANT_UNAVAILABLE, INTERNAL_ERROR]
+              enum: [VALIDATION_ERROR, UNAUTHORIZED, PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, INTERNAL_ERROR]
             message:
               type: string
             details:

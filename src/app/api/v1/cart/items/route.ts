@@ -42,7 +42,7 @@ export function DELETE(request: Request) {
     const identity = await getCartIdentity(request);
     const input = await parseCartBody(request, removeFromCartSchema);
     try {
-      const cart = await removeItemFromCart(identity, input.productId, input.variantId);
+      const cart = await removeItemFromCart(identity, input.productId);
       return { data: cart };
     } catch (error) {
       throwCartApiError(error);

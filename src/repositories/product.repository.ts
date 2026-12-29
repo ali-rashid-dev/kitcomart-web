@@ -5,7 +5,6 @@ export type ProductWithBrandAndCategory = Prisma.ProductGetPayload<{
   include: {
     brand: true;
     category: true;
-    variants: true;
   };
 }>;
 
@@ -18,30 +17,12 @@ const customerProductSelect = {
   salePrice: true,
   imageUrl: true,
   enabled: true,
-  variantsEnabled: true,
   brandId: true,
   brand: true,
   categoryId: true,
   category: true,
   createdAt: true,
   updatedAt: true,
-  variants: {
-    where: { isActive: true },
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      productId: true,
-      sku: true,
-      attributes: true,
-      attributesKey: true,
-      price: true,
-      salePrice: true,
-      imageUrl: true,
-      isActive: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  },
 } satisfies Prisma.ProductSelect;
 
 export type CustomerProductWithBrandAndCategory = Prisma.ProductGetPayload<{
@@ -51,7 +32,6 @@ export type CustomerProductWithBrandAndCategory = Prisma.ProductGetPayload<{
 const productRelations = {
   brand: true,
   category: true,
-  variants: { orderBy: { createdAt: "asc" as const } },
 };
 
 // ──────────────────────────────────────────────────────────
@@ -106,14 +86,7 @@ function buildCustomerProductWhere(params: CustomerProductQuery = {}): Prisma.Pr
       ...(params.categoryId ? [{ categoryId: params.categoryId }] : []),
       ...(params.brandId ? [{ brandId: params.brandId }] : []),
       ...(searchValue ? [searchPredicate] : []),
-      ...(priceRange
-        ? [{
-            OR: [
-              { variantsEnabled: false, price: priceRange },
-              { variantsEnabled: true, variants: { some: { isActive: true, price: priceRange } } },
-            ],
-          }]
-        : []),
+      ...(priceRange ? [{ price: priceRange }] : []),
     ],
   };
 }
@@ -271,18 +244,8 @@ export async function createProduct(data: {
   salePrice?: number | Prisma.Decimal | null;
   imageUrl?: string | null;
   enabled?: boolean;
-  variantsEnabled?: boolean;
   brandId?: string | null;
   categoryId?: string | null;
-  variants?: Array<{
-    sku: string;
-    attributes: Record<string, string>;
-    price: number;
-    purchasePrice?: number | null;
-    salePrice?: number | null;
-    imageUrl?: string | null;
-    isActive: boolean;
-  }>;
 }): Promise<ProductWithBrandAndCategory> {
   return prisma.product.create({
     data: {
@@ -294,26 +257,11 @@ export async function createProduct(data: {
       salePrice: data.salePrice ?? null,
       imageUrl: data.imageUrl ?? null,
       enabled: data.enabled ?? true,
-      variantsEnabled: data.variantsEnabled ?? false,
       brandId: data.brandId ?? null,
       categoryId: data.categoryId ?? null,
-      variants: {
-        create: (data.variants ?? []).map((variant) => ({
-          ...variant,
-          attributesKey: getVariantAttributesKey(variant.attributes),
-        })),
-      },
     },
     include: productRelations,
   });
-}
-
-export function getVariantAttributesKey(attributes: Record<string, string>): string {
-  return JSON.stringify(
-    Object.entries(attributes)
-      .map(([key, value]) => [key.trim().toLowerCase(), value.trim().toLowerCase()] as const)
-      .sort(([a], [b]) => a.localeCompare(b))
-  );
 }
 
 export async function updateProduct(
@@ -327,23 +275,11 @@ export async function updateProduct(
     salePrice?: number | Prisma.Decimal | null;
     imageUrl?: string | null;
     enabled?: boolean;
-    variantsEnabled?: boolean;
     brandId?: string | null;
     categoryId?: string | null;
-    variants?: Array<{
-      id?: string;
-      sku: string;
-      attributes: Record<string, string>;
-      price: number;
-      purchasePrice?: number | null;
-      salePrice?: number | null;
-      imageUrl?: string | null;
-      isActive: boolean;
-    }>;
   }
 ): Promise<ProductWithBrandAndCategory> {
-  return prisma.$transaction(async (tx) => {
-    await tx.product.update({
+  return prisma.product.update({
       where: { id },
       data: {
         ...(data.name !== undefined && { name: data.name }),
@@ -354,58 +290,11 @@ export async function updateProduct(
         ...(data.salePrice !== undefined && { salePrice: data.salePrice }),
         ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
         ...(data.enabled !== undefined && { enabled: data.enabled }),
-        ...(data.variantsEnabled !== undefined && { variantsEnabled: data.variantsEnabled }),
         ...(data.brandId !== undefined && { brandId: data.brandId }),
         ...(data.categoryId !== undefined && { categoryId: data.categoryId }),
       },
+      include: productRelations,
     });
-    if (data.variants !== undefined) {
-      const retainedIds = data.variants.flatMap((variant) => variant.id ? [variant.id] : []);
-      const existingVariants = retainedIds.length
-        ? await tx.productVariant.findMany({
-            where: { id: { in: retainedIds }, productId: id },
-            select: { id: true, purchasePrice: true },
-          })
-        : [];
-      await tx.productVariant.deleteMany({
-        where: { productId: id, ...(retainedIds.length ? { id: { notIn: retainedIds } } : {}) },
-      });
-      for (const variantId of retainedIds) {
-        const temporaryValue = `__editing_${variantId}_${Date.now()}`;
-        const updated = await tx.productVariant.updateMany({
-          where: { id: variantId, productId: id },
-          data: { sku: temporaryValue, attributesKey: temporaryValue },
-        });
-        if (updated.count !== 1) {
-          throw new Error("A variant being edited does not belong to this product.");
-        }
-      }
-      for (const variant of data.variants) {
-        const existingPurchasePrice = existingVariants.find((existing) => existing.id === variant.id)?.purchasePrice;
-        const variantData = {
-          sku: variant.sku,
-          attributes: variant.attributes,
-          attributesKey: getVariantAttributesKey(variant.attributes),
-          price: variant.price,
-          purchasePrice: variant.purchasePrice === undefined
-            ? existingPurchasePrice ?? null
-            : variant.purchasePrice,
-          salePrice: variant.salePrice ?? null,
-          imageUrl: variant.imageUrl ?? null,
-          isActive: variant.isActive,
-        };
-        if (variant.id) {
-          await tx.productVariant.updateMany({
-            where: { id: variant.id, productId: id },
-            data: variantData,
-          });
-        } else {
-          await tx.productVariant.create({ data: { ...variantData, productId: id } });
-        }
-      }
-    }
-    return tx.product.findUniqueOrThrow({ where: { id }, include: productRelations });
-  });
 }
 
 export async function deleteProduct(id: string): Promise<ProductWithBrandAndCategory> {

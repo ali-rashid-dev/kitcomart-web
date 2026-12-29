@@ -459,12 +459,9 @@ export default function AdminProductsPage() {
                 </tr>
               ) : (
                 products.map((prod) => {
-                  const sku = prod.variants[0]?.sku ?? `SKU-${prod.id.slice(-6).toUpperCase()}`;
-                  const lowestVariant = prod.variantsEnabled
-                    ? prod.variants.filter((variant) => variant.isActive).sort((a, b) => (a.salePrice ?? a.price) - (b.salePrice ?? b.price))[0]
-                    : undefined;
-                  const listedPrice = lowestVariant?.salePrice ?? lowestVariant?.price ?? prod.salePrice ?? prod.price;
-                  const listedOriginalPrice = lowestVariant?.price ?? prod.price;
+                  const sku = `SKU-${prod.id.slice(-6).toUpperCase()}`;
+                  const listedPrice = prod.salePrice ?? prod.price;
+                  const listedOriginalPrice = prod.price;
 
                   return (
                     <tr
@@ -524,7 +521,6 @@ export default function AdminProductsPage() {
 
                       {/* Price */}
                       <td className="px-4 py-3 text-foreground">
-                        {prod.variantsEnabled && <span className="mr-1 text-[10px] text-muted-foreground">From</span>}
                         {Number(listedPrice) < Number(listedOriginalPrice) ? (
                           <div className="flex flex-col">
                             <div className="flex items-center gap-1.5">

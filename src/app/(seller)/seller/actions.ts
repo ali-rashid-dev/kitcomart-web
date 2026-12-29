@@ -83,12 +83,6 @@ export async function getSellerDashboardAction() {
           price: Number(product.price),
           salePrice: product.salePrice === null ? null : Number(product.salePrice),
           purchasePrice: product.purchasePrice === null ? null : Number(product.purchasePrice),
-          variantsEnabled: product.variantsEnabled,
-          variants: product.variants.map((variant) => ({
-            id: variant.id,
-            sku: variant.sku,
-            enabled: variant.isActive,
-          })),
           pendingEdit: product.submissions[0] !== undefined,
           updatedAt: product.updatedAt.toISOString(),
         })),
@@ -123,20 +117,9 @@ export async function getSellerProductForEditAction(productId: string) {
         categoryId: product.categoryId ?? "",
         brandId: product.brandId ?? "",
         enabled: product.enabled,
-        variantsEnabled: product.variantsEnabled,
         purchasePrice: Number(product.purchasePrice ?? 0),
         salePrice: Number(product.salePrice ?? product.price),
         mrp: Number(product.price),
-        variants: product.variants.map((variant) => ({
-          id: variant.id,
-          sku: variant.sku,
-          attributes: variant.attributes,
-          purchasePrice: Number(variant.purchasePrice ?? 0),
-          salePrice: Number(variant.salePrice ?? variant.price),
-          mrp: Number(variant.price),
-          imageUrl: variant.imageUrl ?? "",
-          isActive: variant.isActive,
-        })),
       },
     };
   } catch (error) {
@@ -174,18 +157,16 @@ export async function submitSellerProductEditAction(productId: string, input: un
 export async function toggleSellerProductStockAction(
   productId: string,
   enabled: boolean,
-  variantId?: string,
 ) {
   const authResult = await sellerSession();
   if (isAuthError(authResult)) return authResult;
-  const parsed = z.object({ productId: idSchema, enabled: z.boolean(), variantId: idSchema.optional() }).safeParse({
+  const parsed = z.object({ productId: idSchema, enabled: z.boolean() }).safeParse({
     productId,
     enabled,
-    variantId,
   });
   if (!parsed.success) return buildError("VALIDATION_ERROR", "Invalid stock update.");
   try {
-    await toggleSellerProductStock(parsed.data.productId, authResult.userId, parsed.data.enabled, parsed.data.variantId);
+    await toggleSellerProductStock(parsed.data.productId, authResult.userId, parsed.data.enabled);
     revalidatePath("/seller");
     revalidatePath("/products");
     return { success: true as const, data: null };

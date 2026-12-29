@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { MoreHorizontal, PackageSearch, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SellerProductControls } from "@/components/seller/SellerProductControls";
 import { getSupportedImageSrc } from "@/lib/image";
 import { formatCurrency } from "@/lib/currency";
 import {
@@ -28,14 +27,8 @@ type ManagerProduct = {
   salePrice: number | null;
   enabled: boolean;
   isPublished: boolean;
-  variantsEnabled: boolean;
   category: { id: string; name: string } | null;
   brand: { id: string; name: string } | null;
-  variants: Array<{
-    id: string;
-    sku: string;
-    isActive: boolean;
-  }>;
   submissions: Array<{ id: string }>;
 };
 
@@ -130,7 +123,7 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
                 <th className="px-4 py-3 font-medium">Category / Brand</th>
                 <th className="px-4 py-3 font-medium">Price</th>
                 <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Variants</th>
+                <th className="px-4 py-3 font-medium">Type</th>
                 <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
@@ -163,15 +156,7 @@ export function SellerProductsManager({ products }: { products: ManagerProduct[]
                         <p className={product.enabled ? "text-green-700" : "text-destructive"}>{product.enabled ? "In stock" : "Out of stock"}</p>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      {product.variantsEnabled ? (
-                        <div className="max-w-56 space-y-1">
-                          {product.variants.length === 0 ? <span className="text-muted-foreground">None</span> : product.variants.map((variant) => (
-                            <SellerProductControls key={variant.id} productId={product.id} variantId={variant.id} variantLabel={variant.sku} enabled={variant.isActive} />
-                          ))}
-                        </div>
-                      ) : <span className="text-muted-foreground">Simple</span>}
-                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">Simple</td>
                     <td className="px-4 py-3 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger

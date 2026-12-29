@@ -34,16 +34,13 @@ export function filterOrderableCartItems<T extends {
     enabled: boolean;
     isPublished?: boolean;
     deletedAt?: Date | null;
-    variantsEnabled?: boolean;
     brand?: { enabled?: boolean } | null;
   };
-  variant?: { isActive: boolean } | null;
 }>(items: T[]): T[] {
   return items.filter((item) =>
     item.product.enabled &&
     item.product.isPublished !== false &&
     !item.product.deletedAt &&
-    (!item.product.brand || item.product.brand.enabled) &&
-    (!item.product.variantsEnabled || Boolean(item.variant?.isActive))
+    (!item.product.brand || item.product.brand.enabled)
   );
 }

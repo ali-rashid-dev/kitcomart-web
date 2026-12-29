@@ -35,7 +35,7 @@ Validation errors return `400`; unauthenticated cart requests return `401`; miss
 
 ## Currency and availability
 
-Catalog response prices are decimal strings with exactly two fractional digits and `currency` is `PKR` where included. `price` is the product's regular catalog price; each variant carries its own `price`, `salePrice`, and `effectivePrice`. Variant `available` values reflect active status and positive variant stock. Product availability for a variant product reflects whether at least one active variant has stock. Simple product availability is `untracked` because the current schema has no simple-product stock field.
+Catalog response prices are decimal strings with exactly two fractional digits and `currency` is `PKR` where included. `price` is the product's regular catalog price and `effectivePrice` is the current sale price when applicable. Simple product availability is `untracked` because the current schema has no simple-product stock field.
 
 Cart response price and total fields in `CartDetails` and its lines are JSON numbers, as returned by the cart endpoints. `salePrice` is nullable when no sale price is set; the other price and total fields are numbers. Cart values do not use the catalog's decimal-string format.
 

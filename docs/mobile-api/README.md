@@ -21,7 +21,7 @@ This documentation describes the implemented `/api/v1` foundation, catalog, and 
 | GET | `/api/v1/products` | Public product search/filter/sort/page. |
 | GET | `/api/v1/products/{slug}` | Public active product detail by slug. |
 | GET | `/api/v1/cart` | Get the authenticated customer's cart. |
-| POST | `/api/v1/cart/items` | Add a product or selected variant to the cart. |
+| POST | `/api/v1/cart/items` | Add a simple product to the cart. |
 | PATCH | `/api/v1/cart/items` | Set a cart item's quantity. |
 | DELETE | `/api/v1/cart/items` | Remove a cart item. |
 
@@ -30,8 +30,8 @@ Cart endpoints require an authenticated customer session. The mobile app forward
 ## Notable limitations
 
 - Catalog prices are serialized as two-decimal strings with `currency: "PKR"`; clients must not calculate authoritative totals.
-- Product list `minPrice`/`maxPrice` filters and price sorting use regular catalog prices. For variant products, filtering matches an active variant's regular price; sale prices are returned separately.
-- Variant stock counts are not exposed. Variant availability is a boolean. Simple products have no stock field, so availability is returned as `untracked` rather than invented.
+- Product list `minPrice`/`maxPrice` filters and price sorting use regular catalog prices. Sale prices are returned separately.
+- Simple products have no stock field, so availability is returned as `untracked` rather than invented.
 - Categories are a small ordered taxonomy and currently return all matching active categories; category pagination is not implemented.
 - No shared rate-limit store is configured. Add deployment-backed rate limiting before production traffic rather than relying on per-process memory.
 - The existing `/api/db-health` route returns raw database error messages; it is not part of this versioned API and should not be exposed publicly without a separate hardening change.
