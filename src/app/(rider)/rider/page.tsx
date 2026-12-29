@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/authz";
+import Link from "next/link";
 import { listRiderOrders } from "@/repositories/order-workflow.repository";
 import { formatCurrency } from "@/lib/currency";
 import { RiderOrderControls } from "@/components/rider/RiderOrderControls";
@@ -28,7 +29,14 @@ export default async function RiderDashboardPage() {
         ) : orders.map((order) => (
           <article key={order.id} className="rounded-xl border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><h3 className="font-semibold">Order {order.code}</h3><p className="mt-1 text-sm text-muted-foreground">{order.status.replaceAll("_", " ")}</p></div>
+              <div>
+                <h3 className="font-semibold">
+                  <Link href={`/rider/orders/${order.id}`} className="hover:text-primary hover:underline">
+                    Order {order.code}
+                  </Link>
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">{order.status.replaceAll("_", " ")}</p>
+              </div>
               <p className="font-semibold">{formatCurrency(Number(order.total))}</p>
             </div>
             <p className="mt-4 text-sm">{order.fullName} · <a href={`tel:${order.phone}`} className="text-primary underline">{order.phone}</a></p>

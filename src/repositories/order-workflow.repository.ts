@@ -74,6 +74,20 @@ export async function listRiderOrders(riderId: string) {
   });
 }
 
+export async function getRiderOrder(orderId: string, riderId: string) {
+  return prisma.order.findFirst({
+    where: {
+      id: orderId,
+      riderId,
+      status: { in: ["PACKED", "VERIFYING", "CONFIRMED", "OUT_FOR_DELIVERY", "RETURNED"] },
+    },
+    include: {
+      ...orderInclude,
+      riderSettlement: true,
+    },
+  });
+}
+
 export async function recordRiderCustomerCall(orderId: string, riderId: string) {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
