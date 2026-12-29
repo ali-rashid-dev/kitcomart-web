@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ImageIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,12 @@ export function ProductImageField({
   disabled?: boolean;
   variant?: "default" | "dashed";
 }) {
-  const imageSrc = getSupportedImageSrc(value);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const imageSrc = localPreview ?? getSupportedImageSrc(value);
+
+  useEffect(() => () => {
+    if (localPreview?.startsWith("blob:")) URL.revokeObjectURL(localPreview);
+  }, [localPreview]);
 
   return (
     <div className="flex items-center gap-3">
@@ -37,7 +43,10 @@ export function ProductImageField({
             size="icon"
             variant="destructive"
             className="absolute right-2 top-2 size-8"
-            onClick={() => onChange("")}
+            onClick={() => {
+              setLocalPreview(null);
+              onChange("");
+            }}
             disabled={disabled}
             aria-label="Remove product image"
           >
@@ -54,13 +63,39 @@ export function ProductImageField({
           button: "h-9 rounded-[10px] bg-secondary px-3 text-xs text-secondary-foreground hover:bg-secondary/90",
           allowedContent: "hidden",
         }}
-        content={{ button: "Upload image" }}
+        content={{
+          button: ({ isUploading, uploadProgress }) =>
+            isUploading ? `Uploading ${Math.round(uploadProgress)}%` : "Upload image",
+        }}
+        onBeforeUploadBegin={(files) => {
+          if (localPreview?.startsWith("blob:")) URL.revokeObjectURL(localPreview);
+          setLocalPreview(URL.createObjectURL(files[0]));
+          return files;
+        }}
         onClientUploadComplete={(res) => {
+          const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
+          let serverImageUrl: string | undefined;
+          if (typeof rawServerData === "string") {
+            try {
+              const parsed = JSON.parse(rawServerData) as { imageUrl?: unknown };
+              if (typeof parsed.imageUrl === "string") serverImageUrl = parsed.imageUrl;
+            } catch {
+              serverImageUrl = undefined;
+            }
+          } else if (
+            rawServerData &&
+            typeof rawServerData === "object" &&
+            "imageUrl" in rawServerData &&
+            typeof rawServerData.imageUrl === "string"
+          ) {
+            serverImageUrl = rawServerData.imageUrl;
+          }
           const uploadedUrl =
-            res?.[0]?.serverData?.imageUrl ??
+            serverImageUrl ??
             res?.[0]?.ufsUrl ??
             res?.[0]?.url;
           if (uploadedUrl) {
+            setLocalPreview(uploadedUrl);
             onChange(uploadedUrl);
             toast.success("Product image uploaded.");
           } else {
@@ -68,6 +103,7 @@ export function ProductImageField({
           }
         }}
         onUploadError={(error: Error) => {
+          setLocalPreview(null);
           toast.error(`Upload failed: ${error.message}`);
         }}
       />

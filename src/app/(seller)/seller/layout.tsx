@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { SellerSidebar } from "@/components/seller/SellerSidebar";
+import { Toaster } from "@/components/ui/sonner";
 
 export default async function SellerLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -27,6 +28,7 @@ export default async function SellerLayout({ children }: Readonly<{ children: Re
         <SellerSidebar />
         <main className="min-w-0 flex-1 space-y-6 px-4 py-8">{children}</main>
       </div>
+      <Toaster richColors position="top-right" />
     </div>
   );
 }
