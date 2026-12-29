@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, DollarSign, ImageIcon, Package } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,16 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const [slugEdited, setSlugEdited] = useState(false);
   const latestProductId = useRef(productId);
   latestProductId.current = productId;
-  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<ProductFormValues>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    setError,
+    clearErrors,
+    formState: { isSubmitting, errors },
+  } = useForm<ProductFormValues>({
     defaultValues: {
       name: "",
       slug: "",
@@ -64,6 +73,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
     },
   });
   const name = watch("name");
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
 
   useEffect(() => {
     setReferenceLoading(true);
@@ -115,6 +125,8 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   }, [productId, productRequestVersion, reset]);
 
   async function onSubmit(values: ProductFormValues) {
+    clearErrors();
+    setSubmissionError(null);
     const input = {
       ...values,
       brandId: values.brandId || null,
@@ -130,6 +142,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       router.push("/admin/products");
       router.refresh();
     } else {
+      setSubmissionError(result.error.message);
+      if (result.error.details) {
+        Object.entries(result.error.details).forEach(([field, message]) => {
+          if (field in values) {
+            setError(field as keyof ProductFormValues, { type: "server", message });
+          }
+        });
+      }
       toast.error(result.error.message);
     }
   }
@@ -137,9 +157,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   return (
     <div className="space-y-6">
       <PageHeader title={productId ? "Edit product" : "Add product"} description="Manage a simple product." />
-      <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>
-        <ArrowLeft className="mr-2 size-4" /> Back
-      </Button>
       {productLoadError ? (
         <div className="space-y-3 rounded-xl border bg-card p-5">
           <p className="text-sm text-destructive">{productLoadError}</p>
@@ -154,66 +171,179 @@ export function ProductFormPage({ productId }: { productId?: string }) {
           <Button type="button" onClick={() => setReferenceRequestVersion((version) => version + 1)}>Retry</Button>
         </div>
       ) : (
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 rounded-xl border bg-card p-5">
-        <fieldset disabled={referenceLoading || productLoading || !productReady} className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="name">Name</Label>
-            <Input id="name" {...register("name", { required: true })} />
-          </div>
-          <div>
-            <Label htmlFor="slug">URL slug</Label>
-            <Input id="slug" {...register("slug")} onChange={(event) => { setSlugEdited(true); setValue("slug", event.target.value); }} />
-          </div>
-          <div>
-            <Label htmlFor="price">Retail price</Label>
-            <Input id="price" type="number" min="1" step="0.01" {...register("price", { valueAsNumber: true })} />
-          </div>
-          <div>
-            <Label htmlFor="purchasePrice">Purchase price</Label>
-            <Input id="purchasePrice" type="number" min="0" step="0.01" {...register("purchasePrice", { setValueAs: (value) => value === "" ? null : Number(value) })} />
-          </div>
-          <div>
-            <Label htmlFor="salePrice">Sale price</Label>
-            <Input id="salePrice" type="number" min="0" step="0.01" {...register("salePrice", { setValueAs: (value) => value === "" ? null : Number(value) })} />
-          </div>
-          <div>
-            <Label htmlFor="imageUrl">Image URL</Label>
-            <ProductImageField
-              value={watch("imageUrl")}
-              onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
-              disabled={referenceLoading || productLoading || !productReady}
-            />
-          </div>
-          <div>
-            <Label htmlFor="brandId">Brand</Label>
-            <select id="brandId" {...register("brandId")} className="h-10 w-full rounded-md border bg-background px-3">
-              <option value="">No brand</option>
-              {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="categoryId">Category</Label>
-            <select id="categoryId" {...register("categoryId")} className="h-10 w-full rounded-md border bg-background px-3">
-              <option value="">No category</option>
-              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
-          </div>
-        </div>
-        <div>
-          <Label htmlFor="description">Description</Label>
-          <textarea id="description" {...register("description")} className="min-h-28 w-full rounded-md border bg-background p-3" />
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register("enabled")} className="size-4" />
-          Active
-        </label>
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>Cancel</Button>
-          <Button type="submit" disabled={isSubmitting || referenceLoading || productLoading || !productReady}>{isSubmitting ? "Saving..." : "Save product"}</Button>
-        </div>
-        </fieldset>
-      </form>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <fieldset disabled={referenceLoading || productLoading || !productReady} className="space-y-5">
+            <section className="overflow-hidden rounded-xl border bg-card">
+              <div className="flex items-center gap-3 border-b px-5 py-4">
+                <Package className="size-5 text-primary" />
+                <div>
+                  <h2 className="font-semibold">Product details</h2>
+                  <p className="text-sm text-muted-foreground">Name and organize the product in your catalog.</p>
+                </div>
+              </div>
+              <div className="grid gap-5 p-5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="name">Product name <span className="text-destructive">*</span></Label>
+                  <Input
+                    id="name"
+                    autoFocus
+                    maxLength={100}
+                    placeholder="e.g. Fresh Red Apples"
+                    aria-invalid={Boolean(errors.name)}
+                    {...register("name", {
+                      required: "Product name is required",
+                      maxLength: { value: 100, message: "Product name cannot exceed 100 characters" },
+                    })}
+                  />
+                  {errors.name && <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="slug">URL slug</Label>
+                  <Input
+                    id="slug"
+                    placeholder="fresh-red-apples"
+                    aria-invalid={Boolean(errors.slug)}
+                    {...register("slug")}
+                    onChange={(event) => {
+                      setSlugEdited(true);
+                      setValue("slug", event.target.value);
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">Generated from the name unless you edit it.</p>
+                  {errors.slug && <p className="mt-1 text-sm text-destructive">{errors.slug.message}</p>}
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="brandId">Brand</Label>
+                    <select id="brandId" {...register("brandId")} className="h-10 w-full rounded-md border bg-background px-3">
+                      <option value="">No brand</option>
+                      {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="categoryId">Category</Label>
+                    <select id="categoryId" {...register("categoryId")} className="h-10 w-full rounded-md border bg-background px-3">
+                      <option value="">No category</option>
+                      {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="description">Description</Label>
+                  <textarea
+                    id="description"
+                    {...register("description", { maxLength: { value: 1000, message: "Description cannot exceed 1000 characters" } })}
+                    placeholder="Describe the product, size, ingredients, or important details..."
+                    className="min-h-28 w-full rounded-md border bg-background p-3"
+                  />
+                  <div className="mt-1 flex justify-between gap-3 text-xs text-muted-foreground">
+                    <span>Keep useful information concise for customers.</span>
+                    <span>{watch("description").length}/1000</span>
+                  </div>
+                  {errors.description && <p className="mt-1 text-sm text-destructive">{errors.description.message}</p>}
+                </div>
+              </div>
+            </section>
+
+            <section className="overflow-hidden rounded-xl border bg-card">
+              <div className="flex items-center gap-3 border-b px-5 py-4">
+                <DollarSign className="size-5 text-primary" />
+                <div>
+                  <h2 className="font-semibold">Pricing</h2>
+                  <p className="text-sm text-muted-foreground">Set the retail, sale, and purchase prices.</p>
+                </div>
+              </div>
+              <div className="grid gap-5 p-5 sm:grid-cols-3">
+                <div>
+                  <Label htmlFor="price">Retail price (Rs) <span className="text-destructive">*</span></Label>
+                  <Input
+                    id="price"
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    aria-invalid={Boolean(errors.price)}
+                    {...register("price", {
+                      valueAsNumber: true,
+                      required: "Retail price is required",
+                      min: { value: 1, message: "Retail price must be at least Rs 1" },
+                    })}
+                  />
+                  {errors.price && <p className="mt-1 text-sm text-destructive">{errors.price.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="salePrice">Sale price (Rs)</Label>
+                  <Input
+                    id="salePrice"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    aria-invalid={Boolean(errors.salePrice)}
+                    {...register("salePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
+                  />
+                  {errors.salePrice && <p className="mt-1 text-sm text-destructive">{errors.salePrice.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="purchasePrice">Purchase price (Rs)</Label>
+                  <Input
+                    id="purchasePrice"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    aria-invalid={Boolean(errors.purchasePrice)}
+                    {...register("purchasePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
+                  />
+                  {errors.purchasePrice && <p className="mt-1 text-sm text-destructive">{errors.purchasePrice.message}</p>}
+                </div>
+              </div>
+            </section>
+
+            <section className="overflow-hidden rounded-xl border bg-card">
+              <div className="flex items-center gap-3 border-b px-5 py-4">
+                <ImageIcon className="size-5 text-primary" />
+                <div>
+                  <h2 className="font-semibold">Image and visibility</h2>
+                  <p className="text-sm text-muted-foreground">Add a clear product image and choose where it appears.</p>
+                </div>
+              </div>
+              <div className="grid gap-5 p-5 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="imageUrl">Product image</Label>
+                  <ProductImageField
+                    value={watch("imageUrl")}
+                    onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
+                    disabled={referenceLoading || productLoading || !productReady}
+                  />
+                </div>
+                <div className="rounded-lg border bg-muted/30 p-4">
+                  <label className="flex items-start gap-3">
+                    <input type="checkbox" {...register("enabled")} className="mt-1 size-4" />
+                    <span>
+                      <span className="font-medium">Active product</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">
+                        Active products can appear in storefront listings and searches.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            {submissionError && (
+              <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+                {submissionError}
+              </div>
+            )}
+
+            <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-3 rounded-xl border bg-card/95 p-4 shadow-lg backdrop-blur sm:flex-row sm:justify-between sm:items-center">
+              <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>
+                <ArrowLeft className="mr-2 size-4" /> Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting || referenceLoading || productLoading || !productReady}>
+                {isSubmitting ? "Saving..." : productId ? "Save changes" : "Create product"}
+              </Button>
+            </div>
+          </fieldset>
+        </form>
       )}
     </div>
   );
