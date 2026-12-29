@@ -294,9 +294,8 @@ export function SellerProductForm({
             </Button>
           )}
           <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
-            <span className="hidden text-sm text-text-secondary sm:inline">An admin reviews it before approval.</span>
             <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isPending || imageUploading || Boolean(productId && !isDirty)}>
-              {isPending ? "Submitting..." : "Submit for approval"}
+              {isPending ? "Submitting..." : "Create product"}
             </Button>
           </div>
         </div>
