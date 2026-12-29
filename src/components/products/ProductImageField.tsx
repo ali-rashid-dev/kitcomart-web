@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ImageIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { UploadButton } from "@/lib/uploadthing";
+import { useUploadThing } from "@/lib/uploadthing";
 import { getSupportedImageSrc } from "@/lib/image";
 
 export function ProductImageField({
@@ -22,10 +22,12 @@ export function ProductImageField({
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [previewStatus, setPreviewStatus] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const editGeneration = useRef(0);
   const uploadStartGeneration = useRef(0);
   const blobPreview = useRef<string | null>(null);
   const uploadedUrlFailed = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imageSrc = localPreview ?? getSupportedImageSrc(value);
 
   useEffect(() => () => {
@@ -60,6 +62,53 @@ export function ProductImageField({
   function clearBlobPreview() {
     if (blobPreview.current?.startsWith("blob:")) URL.revokeObjectURL(blobPreview.current);
     blobPreview.current = null;
+  }
+
+  const { startUpload, isUploading } = useUploadThing("productImageUploader", {
+    onUploadProgress: (progress) => setUploadProgress(progress),
+    onUploadError: (error) => {
+      console.error("[ProductImage] Upload error", error);
+      setLocalPreview(null);
+      setUploadStatus(`Upload failed: ${error.message}`);
+      toast.error(`Upload failed: ${error.message}`);
+    },
+  });
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    uploadStartGeneration.current = editGeneration.current;
+    uploadedUrlFailed.current = false;
+    setUploadProgress(0);
+    setUploadStatus("Uploading selected image...");
+    clearBlobPreview();
+    blobPreview.current = URL.createObjectURL(file);
+    setLocalPreview(blobPreview.current);
+
+    const res = await startUpload([file]);
+    console.log("[ProductImage] Upload response", res);
+    if (uploadStartGeneration.current !== editGeneration.current) {
+      setUploadStatus("Upload finished, but your edited URL was kept.");
+      return;
+    }
+    const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
+    const serverImageUrl = parseServerImageUrl(rawServerData);
+    const uploadedUrl =
+      serverImageUrl ??
+      res?.[0]?.ufsUrl ??
+      res?.[0]?.url;
+    console.log("[ProductImage] Extracted URL", uploadedUrl);
+    if (uploadedUrl) {
+      setLocalPreview(uploadedUrl);
+      setUploadStatus(`Uploaded URL: ${uploadedUrl}`);
+      onChange(uploadedUrl);
+      toast.success("Product image uploaded.");
+    } else {
+      setUploadStatus("Upload completed, but no image URL was returned.");
+      toast.error("Upload completed, but the image URL was not returned.");
+    }
   }
 
   return (
@@ -112,59 +161,23 @@ export function ProductImageField({
             </Button>
           )}
         </div>
-        <UploadButton
-          endpoint="productImageUploader"
-          disabled={disabled}
-          className="w-auto"
-          appearance={{
-            container: "w-auto",
-            button: "h-9 rounded-[10px] bg-secondary px-3 text-xs text-secondary-foreground hover:bg-secondary/90",
-            allowedContent: "hidden",
-          }}
-          content={{
-            button: ({ isUploading, uploadProgress }) =>
-              isUploading ? `Uploading ${Math.round(uploadProgress)}%` : "Upload image",
-          }}
-          onBeforeUploadBegin={(files) => {
-            console.log("[ProductImage] Upload began", files[0]?.name);
-            uploadStartGeneration.current = editGeneration.current;
-            uploadedUrlFailed.current = false;
-            setUploadStatus("Uploading selected image...");
-            clearBlobPreview();
-            blobPreview.current = URL.createObjectURL(files[0]);
-            setLocalPreview(blobPreview.current);
-            return files;
-          }}
-          onClientUploadComplete={(res) => {
-            console.log("[ProductImage] Upload response", res);
-            if (uploadStartGeneration.current !== editGeneration.current) {
-              setUploadStatus("Upload finished, but your edited URL was kept.");
-              return;
-            }
-            const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
-            const serverImageUrl = parseServerImageUrl(rawServerData);
-            const uploadedUrl =
-              serverImageUrl ??
-              res?.[0]?.ufsUrl ??
-              res?.[0]?.url;
-            console.log("[ProductImage] Extracted URL", uploadedUrl);
-            if (uploadedUrl) {
-              setLocalPreview(uploadedUrl);
-              setUploadStatus(`Uploaded URL: ${uploadedUrl}`);
-              onChange(uploadedUrl);
-              toast.success("Product image uploaded.");
-            } else {
-              setUploadStatus("Upload completed, but no image URL was returned.");
-              toast.error("Upload completed, but the image URL was not returned.");
-            }
-          }}
-          onUploadError={(error: Error) => {
-            console.error("[ProductImage] Upload error", error);
-            setLocalPreview(null);
-            setUploadStatus(`Upload failed: ${error.message}`);
-            toast.error(`Upload failed: ${error.message}`);
-          }}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFileChange}
+          disabled={disabled || isUploading}
         />
+        <Button
+          type="button"
+          size="sm"
+          className="h-9 rounded-[10px] bg-secondary px-3 text-xs text-secondary-foreground hover:bg-secondary/90"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={disabled || isUploading}
+        >
+          {isUploading ? `Uploading ${Math.round(uploadProgress)}%` : "Upload image"}
+        </Button>
       </div>
       <Input
         type="url"
