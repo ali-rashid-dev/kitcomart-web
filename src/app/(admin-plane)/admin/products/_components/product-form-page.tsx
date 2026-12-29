@@ -56,6 +56,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const [slugEdited, setSlugEdited] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [imageUploading, setImageUploading] = useState(false);
   const latestProductId = useRef(productId);
   latestProductId.current = productId;
 
@@ -357,6 +358,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
                     disabled={isSubmitting}
                     variant="dashed"
+                    onUploadingChange={setImageUploading}
                   />
                 </Field>
               </div>
@@ -400,7 +402,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
             )}
             <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
               {isDirty && <span className="text-sm text-text-secondary">Unsaved changes</span>}
-              <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isSubmitting || Boolean(productId && !isDirty)}>
+              <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isSubmitting || imageUploading || Boolean(productId && !isDirty)}>
                 {isSubmitting ? "Saving..." : productId ? "Save changes" : "Create product"}
               </Button>
             </div>

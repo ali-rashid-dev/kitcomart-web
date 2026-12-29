@@ -51,6 +51,7 @@ export function SellerProductForm({
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
   const [slugEdited, setSlugEdited] = useState(Boolean(initial?.slug));
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   // Prices stay as text while typing, so decimals and empty fields behave.
   const [start] = useState(() => ({
     name: initial?.name ?? "",
@@ -244,6 +245,7 @@ export function SellerProductForm({
                   onChange={(value) => update("imageUrl", value)}
                   disabled={isPending}
                   variant="dashed"
+                  onUploadingChange={setImageUploading}
                 />
               </Field>
             </div>
@@ -293,7 +295,7 @@ export function SellerProductForm({
           )}
           <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
             <span className="hidden text-sm text-text-secondary sm:inline">An admin reviews it before approval.</span>
-            <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isPending || Boolean(productId && !isDirty)}>
+            <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isPending || imageUploading || Boolean(productId && !isDirty)}>
               {isPending ? "Submitting..." : "Submit for approval"}
             </Button>
           </div>

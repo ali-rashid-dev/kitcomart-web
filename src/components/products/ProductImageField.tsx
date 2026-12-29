@@ -13,11 +13,13 @@ export function ProductImageField({
   onChange,
   disabled = false,
   variant = "default",
+  onUploadingChange,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   variant?: "default" | "dashed";
+  onUploadingChange?: (uploading: boolean) => void;
 }) {
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
@@ -74,6 +76,10 @@ export function ProductImageField({
     },
   });
 
+  useEffect(() => {
+    onUploadingChange?.(isUploading);
+  }, [isUploading, onUploadingChange]);
+
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -88,6 +94,7 @@ export function ProductImageField({
     setLocalPreview(blobPreview.current);
 
     const res = await startUpload([file]);
+    if (!res) return;
     console.log("[ProductImage] Upload response", res);
     if (uploadStartGeneration.current !== editGeneration.current) {
       setUploadStatus("Upload finished, but your edited URL was kept.");
@@ -95,7 +102,10 @@ export function ProductImageField({
     }
     const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
     const serverImageUrl = parseServerImageUrl(rawServerData);
-    const uploadedUrl = serverImageUrl;
+    const uploadedUrl =
+      serverImageUrl ??
+      res?.[0]?.ufsUrl ??
+      res?.[0]?.url;
     console.log("[ProductImage] Extracted URL", uploadedUrl);
     if (uploadedUrl) {
       setLocalPreview(uploadedUrl);
