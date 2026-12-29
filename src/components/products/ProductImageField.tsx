@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,9 @@ export function ProductImageField({
   variant?: "default" | "dashed";
 }) {
   const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const editGeneration = useRef(0);
+  const uploadStartGeneration = useRef(0);
   const imageSrc = localPreview ?? getSupportedImageSrc(value);
 
   useEffect(() => () => {
@@ -46,6 +49,7 @@ export function ProductImageField({
               variant="destructive"
               className="absolute right-2 top-2 size-8"
               onClick={() => {
+                editGeneration.current += 1;
                 setLocalPreview(null);
                 onChange("");
               }}
@@ -70,11 +74,19 @@ export function ProductImageField({
               isUploading ? `Uploading ${Math.round(uploadProgress)}%` : "Upload image",
           }}
           onBeforeUploadBegin={(files) => {
+            console.log("[ProductImage] Upload began", files[0]?.name);
+            uploadStartGeneration.current = editGeneration.current;
+            setUploadStatus("Uploading selected image...");
             if (localPreview?.startsWith("blob:")) URL.revokeObjectURL(localPreview);
             setLocalPreview(URL.createObjectURL(files[0]));
             return files;
           }}
           onClientUploadComplete={(res) => {
+            console.log("[ProductImage] Upload response", res);
+            if (uploadStartGeneration.current !== editGeneration.current) {
+              setUploadStatus("Upload finished, but your edited URL was kept.");
+              return;
+            }
             const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
             let serverImageUrl: string | undefined;
             if (typeof rawServerData === "string") {
@@ -96,16 +108,21 @@ export function ProductImageField({
               serverImageUrl ??
               res?.[0]?.ufsUrl ??
               res?.[0]?.url;
+            console.log("[ProductImage] Extracted URL", uploadedUrl);
             if (uploadedUrl) {
               setLocalPreview(uploadedUrl);
+              setUploadStatus(`Uploaded URL: ${uploadedUrl}`);
               onChange(uploadedUrl);
               toast.success("Product image uploaded.");
             } else {
+              setUploadStatus("Upload completed, but no image URL was returned.");
               toast.error("Upload completed, but the image URL was not returned.");
             }
           }}
           onUploadError={(error: Error) => {
+            console.error("[ProductImage] Upload error", error);
             setLocalPreview(null);
+            setUploadStatus(`Upload failed: ${error.message}`);
             toast.error(`Upload failed: ${error.message}`);
           }}
         />
@@ -114,12 +131,16 @@ export function ProductImageField({
         type="url"
         value={value}
         onChange={(event) => {
+          editGeneration.current += 1;
           setLocalPreview(null);
           onChange(event.target.value);
         }}
         placeholder="https://example.com/image.png"
         disabled={disabled}
       />
+      {uploadStatus && (
+        <p role="status" className="break-all text-xs text-text-secondary">{uploadStatus}</p>
+      )}
     </div>
   );
 }
