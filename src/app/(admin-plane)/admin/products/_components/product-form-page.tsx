@@ -85,6 +85,10 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         setProductLoadError(result.error.message);
         toast.error(result.error.message);
       }
+    }).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : "Unable to load the product.";
+      setProductLoadError(message);
+      toast.error(message);
     }).finally(() => {
       setProductLoading(false);
     });

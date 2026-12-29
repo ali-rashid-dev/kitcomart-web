@@ -11,11 +11,20 @@ export async function updateAppSettings(input: {
   deliveryFee: number;
   serviceCharge: number;
   deliveryTargetMinutes: number;
+  productReviewRequired?: boolean;
 }) {
   const data: Prisma.AppSettingsCreateInput = input;
   return prisma.appSettings.upsert({
     where: { id: APP_SETTINGS_ID },
     create: { id: APP_SETTINGS_ID, ...data },
     update: data,
+  });
+}
+
+export async function setProductReviewRequired(productReviewRequired: boolean) {
+  return prisma.appSettings.upsert({
+    where: { id: APP_SETTINGS_ID },
+    create: { id: APP_SETTINGS_ID, productReviewRequired },
+    update: { productReviewRequired },
   });
 }

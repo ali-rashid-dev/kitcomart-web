@@ -88,6 +88,7 @@ export function SellerProductForm({
 
   return (
     <form onSubmit={submit} className="space-y-5 rounded-xl border bg-card p-5">
+      <fieldset disabled={isPending} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span>Name</span>
@@ -140,6 +141,7 @@ export function SellerProductForm({
       <div className="flex justify-end">
         <Button type="submit" disabled={isPending}>{isPending ? "Submitting..." : "Submit for approval"}</Button>
       </div>
+      </fieldset>
     </form>
   );
 }

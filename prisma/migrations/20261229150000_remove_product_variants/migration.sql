@@ -35,22 +35,26 @@ WHERE "item"."variantId" IS NOT NULL;
 ALTER TABLE "order_item" DROP COLUMN IF EXISTS "variantId";
 ALTER TABLE "order_item" DROP COLUMN IF EXISTS "variantAttributes";
 
+WITH "active_variant" AS (
+    SELECT DISTINCT ON ("productId")
+        "productId",
+        "price",
+        "salePrice"
+    FROM "product_variant"
+    WHERE "isActive" = true
+    ORDER BY
+        "productId",
+        COALESCE("salePrice", "price"),
+        "createdAt",
+        "id"
+)
 UPDATE "product" AS "product"
 SET
     "price" = "variant"."price",
     "salePrice" = "variant"."salePrice"
-FROM LATERAL (
-    SELECT "price", "salePrice"
-    FROM "product_variant"
-    WHERE "productId" = "product"."id"
-      AND "isActive" = true
-    ORDER BY
-        COALESCE("salePrice", "price"),
-        "createdAt",
-        "id"
-    LIMIT 1
-) AS "variant"
-WHERE "product"."variantsEnabled" = true;
+FROM "active_variant" AS "variant"
+WHERE "product"."id" = "variant"."productId"
+  AND "product"."variantsEnabled" = true;
 
 UPDATE "product"
 SET "isPublished" = false

@@ -16,6 +16,7 @@ export async function updateAppSettingsAction(input: unknown): Promise<SettingsR
   deliveryFee: number;
   serviceCharge: number;
   deliveryTargetMinutes: number;
+  productReviewRequired: boolean;
 }>> {
   const authResult = await requireAdmin<SettingsCode, SettingsResult<never>>(buildError);
   if (isAuthError(authResult)) return authResult;
@@ -35,6 +36,7 @@ export async function updateAppSettingsAction(input: unknown): Promise<SettingsR
         deliveryFee: Number(settings.deliveryFee),
         serviceCharge: Number(settings.serviceCharge),
         deliveryTargetMinutes: settings.deliveryTargetMinutes,
+        productReviewRequired: settings.productReviewRequired,
       },
     };
   } catch (error) {

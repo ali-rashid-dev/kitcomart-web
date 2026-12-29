@@ -3,7 +3,13 @@
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getPendingProductSubmissionsAction, reviewProductSubmissionAction } from "@/app/(admin-plane)/admin/products/submissions/actions";
+import { Switch } from "@/components/ui/switch";
+import {
+  getPendingProductSubmissionsAction,
+  getProductReviewSettingAction,
+  reviewProductSubmissionAction,
+  setProductReviewSettingAction,
+} from "@/app/(admin-plane)/admin/products/submissions/actions";
 
 type Submission = {
   id: string;
@@ -25,6 +31,8 @@ export function ProductSubmissionQueue() {
   const [error, setError] = useState<string | null>(null);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
+  const [productReviewRequired, setProductReviewRequired] = useState(true);
+  const [settingPending, setSettingPending] = useState(false);
 
   async function reload() {
     const result = await getPendingProductSubmissionsAction();
@@ -45,10 +53,27 @@ export function ProductSubmissionQueue() {
       }
       setSubmissions(result.data);
     });
+    getProductReviewSettingAction().then((result) => {
+      if (!cancelled && result.success) {
+        setProductReviewRequired(result.data.productReviewRequired);
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  async function updateReviewSetting(enabled: boolean) {
+    setSettingPending(true);
+    setError(null);
+    const result = await setProductReviewSettingAction(enabled);
+    setSettingPending(false);
+    if (!result.success) {
+      setError(result.error.message);
+      return;
+    }
+    setProductReviewRequired(result.data.productReviewRequired);
+  }
 
   function review(id: string, decision: "approve" | "reject") {
     setError(null);
@@ -64,6 +89,22 @@ export function ProductSubmissionQueue() {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
+        <div>
+          <p className="font-medium">Require product review</p>
+          <p className="text-sm text-muted-foreground">
+            {productReviewRequired
+              ? "Seller additions and changes require admin approval."
+              : "Seller additions and changes are published directly."}
+          </p>
+        </div>
+        <Switch
+          aria-label="Require product review"
+          checked={productReviewRequired}
+          disabled={settingPending}
+          onCheckedChange={(checked) => void updateReviewSetting(checked)}
+        />
+      </div>
       {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {submissions.length === 0 ? (
         <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">No product submissions are awaiting review.</div>

@@ -53,6 +53,7 @@ model AppSettings {
   deliveryFee           Decimal  @default(40.00) @db.Decimal(10, 2)
   serviceCharge         Decimal  @default(20.00) @db.Decimal(10, 2)
   deliveryTargetMinutes Int      @default(20)
+  productReviewRequired Boolean  @default(true)
   updatedAt             DateTime @updatedAt
 
   @@map("app_settings")
@@ -151,28 +152,28 @@ model Brand {
 }
 
 model Product {
-  id              String              @id @default(cuid())
-  sellerId        String?
-  seller          User?               @relation("ProductSeller", fields: [sellerId], references: [id], onDelete: SetNull)
-  name            String
-  slug            String              @unique @db.Citext
-  description     String?
-  price           Decimal             @db.Decimal(10, 2)
-  salePrice       Decimal?            @db.Decimal(10, 2)
-  purchasePrice   Decimal?            @db.Decimal(10, 2)
-  imageUrl        String?
-  enabled         Boolean             @default(true)
-  isPublished     Boolean             @default(true)
-  deletedAt       DateTime?
-  brandId         String?
-  brand           Brand?              @relation(fields: [brandId], references: [id], onDelete: SetNull)
-  categoryId      String?
-  category        Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  cartItems       CartItem[]
-  orderItems      OrderItem[]
-  submissions     ProductSubmission[]
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  id            String              @id @default(cuid())
+  sellerId      String?
+  seller        User?               @relation("ProductSeller", fields: [sellerId], references: [id], onDelete: SetNull)
+  name          String
+  slug          String              @unique @db.Citext
+  description   String?
+  price         Decimal             @db.Decimal(10, 2)
+  salePrice     Decimal?            @db.Decimal(10, 2)
+  purchasePrice Decimal?            @db.Decimal(10, 2)
+  imageUrl      String?
+  enabled       Boolean             @default(true)
+  isPublished   Boolean             @default(true)
+  deletedAt     DateTime?
+  brandId       String?
+  brand         Brand?              @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  categoryId    String?
+  category      Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  submissions   ProductSubmission[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   @@index([isPublished, enabled, deletedAt])
   @@index([sellerId])
@@ -222,14 +223,14 @@ model Cart {
 }
 
 model CartItem {
-  id        String          @id @default(cuid())
+  id        String   @id @default(cuid())
   cartId    String
-  cart      Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
   productId String
-  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity  Int             @default(1)
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([cartId, productId])
   @@index([cartId])
@@ -292,23 +293,23 @@ model Order {
 }
 
 model OrderItem {
-  id                String          @id @default(cuid())
-  orderId           String
-  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId         String
-  product           Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
-  name              String
-  sku               String?
-  price             Decimal         @db.Decimal(10, 2)
-  originalPrice     Decimal?        @db.Decimal(10, 2)
-  purchasePrice     Decimal?        @db.Decimal(10, 2)
-  quantity          Int
-  verifiedQuantity  Int?
-  keptQuantity      Int             @default(0)
-  unit              String          @default("1 pack")
-  imageUrl          String?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  id               String   @id @default(cuid())
+  orderId          String
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId        String
+  product          Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  name             String
+  sku              String?
+  price            Decimal  @db.Decimal(10, 2)
+  originalPrice    Decimal? @db.Decimal(10, 2)
+  purchasePrice    Decimal? @db.Decimal(10, 2)
+  quantity         Int
+  verifiedQuantity Int?
+  keptQuantity     Int      @default(0)
+  unit             String   @default("1 pack")
+  imageUrl         String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@index([orderId])
   @@index([productId])

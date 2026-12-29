@@ -12,6 +12,7 @@ export const appSettingsSchema = z.object({
   deliveryFee: rupeeAmount,
   serviceCharge: rupeeAmount,
   deliveryTargetMinutes: z.coerce.number().int().min(1).max(1440),
+  productReviewRequired: z.boolean().optional(),
 });
 
 export type AppSettingsInput = z.infer<typeof appSettingsSchema>;

@@ -10,6 +10,8 @@ import {
   advanceSellerOrderPacking,
   createNewProductSubmission,
   createProductEditSubmission,
+  createSellerProduct,
+  updateSellerProduct,
   findPendingSubmissionBySlug,
   findProductBySlug,
   findSellerAccount,
@@ -27,6 +29,7 @@ import {
 import { sellerProductPayloadSchema, sellerProductSubmissionSchema, type SellerProductPayload } from "@/validations/seller-product";
 import { slugify } from "@/validations/product";
 import { deleteUploadThingFiles, getUnreferencedUploadThingFiles } from "@/lib/uploadthing-server";
+import { getAppSettings } from "@/repositories/app-settings.repository";
 
 export class SellerProductServiceError extends Error {
   constructor(
@@ -124,6 +127,17 @@ export async function submitSellerProduct(input: unknown, sellerId: string) {
   if (await findProductBySlug(slug) || await findPendingSubmissionBySlug(slug)) {
     throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
   }
+  const settings = await getAppSettings();
+  if (settings && !settings.productReviewRequired) {
+    try {
+      return await createSellerProduct({ sellerId, payload });
+    } catch (error) {
+      if (isUniqueConflict(error)) {
+        throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
+      }
+      throw error;
+    }
+  }
   try {
     return await createNewProductSubmission({
       sellerId,
@@ -145,6 +159,19 @@ export async function submitSellerProductEdit(productId: string, input: unknown,
   const { payload, slug } = payloadFromInput(input);
   if (await findProductBySlug(slug, productId) || await findPendingSubmissionBySlug(slug)) {
     throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
+  }
+  const settings = await getAppSettings();
+  if (settings && !settings.productReviewRequired) {
+    try {
+      const updated = await updateSellerProduct(productId, sellerId, payload);
+      if (!updated) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
+      return updated;
+    } catch (error) {
+      if (isUniqueConflict(error)) {
+        throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
+      }
+      throw error;
+    }
   }
   try {
     const result = await createProductEditSubmission({

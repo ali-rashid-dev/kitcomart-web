@@ -155,6 +155,52 @@ export async function createNewProductSubmission(data: {
   });
 }
 
+export async function createSellerProduct(data: {
+  sellerId: string;
+  payload: SellerProductPayload;
+}) {
+  return prisma.product.create({
+    data: {
+      sellerId: data.sellerId,
+      name: data.payload.name,
+      slug: data.payload.slug,
+      description: data.payload.description,
+      price: data.payload.mrp,
+      purchasePrice: data.payload.purchasePrice,
+      salePrice: data.payload.salePrice,
+      imageUrl: data.payload.imageUrl,
+      enabled: data.payload.enabled,
+      brandId: data.payload.brandId,
+      categoryId: data.payload.categoryId,
+      isPublished: true,
+    },
+  });
+}
+
+export async function updateSellerProduct(productId: string, sellerId: string, payload: SellerProductPayload) {
+  const product = await prisma.product.findFirst({
+    where: { id: productId, sellerId, deletedAt: null },
+    select: { id: true },
+  });
+  if (!product) return null;
+
+  return prisma.product.update({
+    where: { id: productId },
+    data: {
+      name: payload.name,
+      slug: payload.slug,
+      description: payload.description,
+      price: payload.mrp,
+      purchasePrice: payload.purchasePrice,
+      salePrice: payload.salePrice,
+      imageUrl: payload.imageUrl,
+      enabled: payload.enabled,
+      brandId: payload.brandId,
+      categoryId: payload.categoryId,
+    },
+  });
+}
+
 export async function createProductEditSubmission(data: {
   productId: string;
   sellerId: string;

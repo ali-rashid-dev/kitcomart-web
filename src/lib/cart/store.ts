@@ -35,7 +35,25 @@ export function mergeCartLines(lines: CartLine[]): CartLine[] {
     existing.quantity = Math.min(99, existing.quantity + line.quantity);
   }
 
-  return [...merged.values()];
+  return [...merged.values()].map((line) => {
+    const effectivePrice = line.effectivePrice ?? (line.salePrice && line.salePrice < line.price ? line.salePrice : line.price);
+    return {
+      ...line,
+      total: Math.round(effectivePrice * line.quantity * 100) / 100,
+      originalTotal: Math.round(line.price * line.quantity * 100) / 100,
+    };
+  });
+}
+
+function mergedCartTotals(lines: CartLine[], totals: CartTotals): CartTotals {
+  const calculated = cartTotals(lines, {
+    deliveryFee: totals.deliveryFee,
+    serviceCharge: totals.platformFee,
+  });
+  return {
+    ...calculated,
+    tax: totals.tax,
+  };
 }
 
 const initialState: CartState = {
@@ -96,10 +114,11 @@ export const cartStore = {
 
     if (res.success) {
       const lines = mergeCartLines(res.data.lines);
+      const totals = mergedCartTotals(lines, res.data.totals);
       updateState(() => ({
         status: "success",
         lines,
-        totals: res.data.totals,
+        totals,
         pending: {},
       }));
     } else {
@@ -129,10 +148,11 @@ export const cartStore = {
 
     if (res.success) {
       const lines = mergeCartLines(res.data.lines);
+      const totals = mergedCartTotals(lines, res.data.totals);
       updateState(() => ({
         status: "success",
         lines,
-        totals: res.data.totals,
+        totals,
         pending: {},
       }));
     } else {
@@ -160,10 +180,11 @@ export const cartStore = {
 
     if (res.success) {
       const lines = mergeCartLines(res.data.lines);
+      const totals = mergedCartTotals(lines, res.data.totals);
       updateState(() => ({
         status: "success",
         lines,
-        totals: res.data.totals,
+        totals,
         pending: {},
       }));
     } else {
@@ -186,10 +207,11 @@ export const cartStore = {
 
     if (res.success) {
       const lines = mergeCartLines(res.data.lines);
+      const totals = mergedCartTotals(lines, res.data.totals);
       updateState(() => ({
         status: "success",
         lines,
-        totals: res.data.totals,
+        totals,
         pending: {},
       }));
     } else {
@@ -207,10 +229,11 @@ export const cartStore = {
 
     if (res.success) {
       const lines = mergeCartLines(res.data.lines);
+      const totals = mergedCartTotals(lines, res.data.totals);
       updateState(() => ({
         status: "success",
         lines,
-        totals: res.data.totals,
+        totals,
         pending: {},
       }));
     } else {

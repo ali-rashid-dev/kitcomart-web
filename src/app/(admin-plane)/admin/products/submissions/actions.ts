@@ -5,6 +5,7 @@ import { z } from "zod";
 import { isAuthError, requireAdmin, type AuthActionResult } from "@/lib/authz";
 import { getAdminProductSubmissionQueue, reviewProductSubmission, SellerProductServiceError } from "@/services/seller-product.service";
 import { sellerProductPayloadSchema } from "@/validations/seller-product";
+import { getAppSettings, setProductReviewRequired } from "@/repositories/app-settings.repository";
 
 type ReviewCode = "UNAUTHORIZED" | "FORBIDDEN" | "DATABASE_ERROR" | "SUBMISSION_NOT_FOUND" | "SLUG_CONFLICT" | "VALIDATION_ERROR" | "UNKNOWN_ERROR";
 type ReviewResult<T> = AuthActionResult<T, ReviewCode>;
@@ -15,6 +16,39 @@ function buildError<T = never>(code: ReviewCode, message: string): ReviewResult<
 
 async function adminSession() {
   return requireAdmin<ReviewCode, ReviewResult<never>>(buildError);
+}
+
+export async function getProductReviewSettingAction() {
+  const authResult = await adminSession();
+  if (isAuthError(authResult)) return authResult;
+  try {
+    const settings = await getAppSettings();
+    return {
+      success: true as const,
+      data: { productReviewRequired: settings?.productReviewRequired ?? true },
+    };
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+export async function setProductReviewSettingAction(productReviewRequired: boolean) {
+  const authResult = await adminSession();
+  if (isAuthError(authResult)) return authResult;
+  if (typeof productReviewRequired !== "boolean") {
+    return buildError("VALIDATION_ERROR", "Invalid product review setting.");
+  }
+  try {
+    const settings = await setProductReviewRequired(productReviewRequired);
+    revalidatePath("/admin/products/submissions");
+    revalidatePath("/seller");
+    return {
+      success: true as const,
+      data: { productReviewRequired: settings.productReviewRequired },
+    };
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 function handleError(error: unknown): ReviewResult<never> {
