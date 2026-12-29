@@ -38,6 +38,7 @@ export function SellerProductForm({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [values, setValues] = useState<SellerProductFormValues>(initial ?? {
     name: "",
     slug: "",
@@ -52,23 +53,35 @@ export function SellerProductForm({
   });
 
   function update<K extends keyof SellerProductFormValues>(key: K, value: SellerProductFormValues[K]) {
+    setSubmissionError(null);
     setValues((current) => ({ ...current, [key]: value }));
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    setSubmissionError(null);
+    if (values.purchasePrice === null) {
+      setSubmissionError("Purchase price is required.");
+      return;
+    }
     startTransition(async () => {
-      const payload = {
-        ...values,
-        slug: values.slug || slugify(values.name),
-        purchasePrice: values.purchasePrice ?? 0,
-      };
-      const result = productId
-        ? await submitSellerProductEditAction(productId, payload)
-        : await submitSellerProductAction(payload);
-      if (result.success) {
-        router.push("/seller");
-        router.refresh();
+      try {
+        const payload = {
+          ...values,
+          slug: values.slug || slugify(values.name),
+          purchasePrice: values.purchasePrice,
+        };
+        const result = productId
+          ? await submitSellerProductEditAction(productId, payload)
+          : await submitSellerProductAction(payload);
+        if (result.success) {
+          router.push("/seller");
+          router.refresh();
+        } else {
+          setSubmissionError(result.error.message);
+        }
+      } catch (error) {
+        setSubmissionError(error instanceof Error ? error.message : "Unable to submit the product.");
       }
     });
   }
@@ -94,7 +107,7 @@ export function SellerProductForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>Purchase price</span>
-          <Input type="number" min="0" step="0.01" value={values.purchasePrice ?? ""} onChange={(event) => update("purchasePrice", event.target.value === "" ? null : Number(event.target.value))} />
+          <Input type="number" min="0" step="0.01" value={values.purchasePrice ?? ""} onChange={(event) => update("purchasePrice", event.target.value === "" ? null : Number(event.target.value))} required />
         </label>
         <label className="space-y-1 text-sm">
           <span>Image URL</span>
@@ -123,6 +136,7 @@ export function SellerProductForm({
         <input type="checkbox" checked={values.enabled} onChange={(event) => update("enabled", event.target.checked)} />
         Active
       </label>
+      {submissionError && <p role="alert" className="text-sm text-destructive">{submissionError}</p>}
       <div className="flex justify-end">
         <Button type="submit" disabled={isPending}>{isPending ? "Submitting..." : "Submit for approval"}</Button>
       </div>

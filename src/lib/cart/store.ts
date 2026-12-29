@@ -22,6 +22,22 @@ export function getCartLineKey(productId: string): string {
   return productId;
 }
 
+export function mergeCartLines(lines: CartLine[]): CartLine[] {
+  const merged = new Map<string, CartLine>();
+
+  for (const line of lines) {
+    const existing = merged.get(line.productId);
+    if (!existing) {
+      merged.set(line.productId, { ...line });
+      continue;
+    }
+
+    existing.quantity = Math.min(99, existing.quantity + line.quantity);
+  }
+
+  return [...merged.values()];
+}
+
 const initialState: CartState = {
   status: "idle",
   lines: [],
@@ -79,9 +95,10 @@ export const cartStore = {
     isInitialLoading = false;
 
     if (res.success) {
+      const lines = mergeCartLines(res.data.lines);
       updateState(() => ({
         status: "success",
-        lines: res.data.lines,
+        lines,
         totals: res.data.totals,
         pending: {},
       }));
@@ -111,9 +128,10 @@ export const cartStore = {
     const res = await addToCartAction({ productId, quantity });
 
     if (res.success) {
+      const lines = mergeCartLines(res.data.lines);
       updateState(() => ({
         status: "success",
-        lines: res.data.lines,
+        lines,
         totals: res.data.totals,
         pending: {},
       }));
@@ -141,9 +159,10 @@ export const cartStore = {
     const res = await updateCartQuantityAction({ productId, quantity });
 
     if (res.success) {
+      const lines = mergeCartLines(res.data.lines);
       updateState(() => ({
         status: "success",
-        lines: res.data.lines,
+        lines,
         totals: res.data.totals,
         pending: {},
       }));
@@ -166,9 +185,10 @@ export const cartStore = {
     const res = await removeFromCartAction(productId);
 
     if (res.success) {
+      const lines = mergeCartLines(res.data.lines);
       updateState(() => ({
         status: "success",
-        lines: res.data.lines,
+        lines,
         totals: res.data.totals,
         pending: {},
       }));
@@ -186,9 +206,10 @@ export const cartStore = {
     const res = await clearCartAction();
 
     if (res.success) {
+      const lines = mergeCartLines(res.data.lines);
       updateState(() => ({
         status: "success",
-        lines: res.data.lines,
+        lines,
         totals: res.data.totals,
         pending: {},
       }));

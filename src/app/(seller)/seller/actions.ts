@@ -117,7 +117,7 @@ export async function getSellerProductForEditAction(productId: string) {
         categoryId: product.categoryId ?? "",
         brandId: product.brandId ?? "",
         enabled: product.enabled,
-        purchasePrice: Number(product.purchasePrice ?? 0),
+        purchasePrice: product.purchasePrice === null ? null : Number(product.purchasePrice),
         salePrice: Number(product.salePrice ?? product.price),
         mrp: Number(product.price),
       },

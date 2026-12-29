@@ -38,7 +38,11 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const router = useRouter();
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [brands, setBrands] = useState<BrandRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [referenceLoading, setReferenceLoading] = useState(true);
+  const [productLoading, setProductLoading] = useState(Boolean(productId));
+  const [productReady, setProductReady] = useState(!productId);
+  const [productLoadError, setProductLoadError] = useState<string | null>(null);
+  const [productRequestVersion, setProductRequestVersion] = useState(0);
   const [slugEdited, setSlugEdited] = useState(false);
   const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<ProductFormValues>({
     defaultValues: {
@@ -60,7 +64,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
     void Promise.all([getBrandsAction(), getCategoriesAction()]).then(([brandResult, categoryResult]) => {
       if (brandResult.success) setBrands(brandResult.data.items);
       if (categoryResult.success) setCategories(categoryResult.data.items);
-    }).finally(() => setLoading(false));
+    }).finally(() => setReferenceLoading(false));
   }, []);
 
   useEffect(() => {
@@ -69,11 +73,22 @@ export function ProductFormPage({ productId }: { productId?: string }) {
 
   useEffect(() => {
     if (!productId) return;
+    setProductLoading(true);
+    setProductReady(false);
+    setProductLoadError(null);
     void getAdminProductAction(productId).then((result) => {
-      if (result.success) reset(toFormValues(result.data));
-      else toast.error(result.error.message);
+      if (result.success) {
+        setSlugEdited(true);
+        reset(toFormValues(result.data));
+        setProductReady(true);
+      } else {
+        setProductLoadError(result.error.message);
+        toast.error(result.error.message);
+      }
+    }).finally(() => {
+      setProductLoading(false);
     });
-  }, [productId, reset]);
+  }, [productId, productRequestVersion, reset]);
 
   async function onSubmit(values: ProductFormValues) {
     const input = {
@@ -101,7 +116,17 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>
         <ArrowLeft className="mr-2 size-4" /> Back
       </Button>
+      {productLoadError ? (
+        <div className="space-y-3 rounded-xl border bg-card p-5">
+          <p className="text-sm text-destructive">{productLoadError}</p>
+          <div className="flex gap-3">
+            <Button type="button" onClick={() => setProductRequestVersion((version) => version + 1)}>Retry</Button>
+            <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>Back to products</Button>
+          </div>
+        </div>
+      ) : (
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 rounded-xl border bg-card p-5">
+        <fieldset disabled={referenceLoading || productLoading || !productReady} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="name">Name</Label>
@@ -152,9 +177,11 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         </label>
         <div className="flex justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>Cancel</Button>
-          <Button type="submit" disabled={isSubmitting || loading}>{isSubmitting ? "Saving..." : "Save product"}</Button>
+          <Button type="submit" disabled={isSubmitting || referenceLoading || productLoading || !productReady}>{isSubmitting ? "Saving..." : "Save product"}</Button>
         </div>
+        </fieldset>
       </form>
+      )}
     </div>
   );
 }
