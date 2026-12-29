@@ -166,7 +166,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
             <Input id="slug" {...register("slug")} onChange={(event) => { setSlugEdited(true); setValue("slug", event.target.value); }} />
           </div>
           <div>
-            <Label htmlFor="price">MRP</Label>
+            <Label htmlFor="price">Retail price</Label>
             <Input id="price" type="number" min="1" step="0.01" {...register("price", { valueAsNumber: true })} />
           </div>
           <div>

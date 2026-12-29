@@ -100,7 +100,7 @@ export function SellerProductForm({
           <Input value={values.slug} onChange={(event) => update("slug", event.target.value)} />
         </label>
         <label className="space-y-1 text-sm">
-          <span>MRP</span>
+          <span>Retail price</span>
           <Input type="number" min="0.01" step="0.01" value={values.mrp} onChange={(event) => update("mrp", Number(event.target.value))} required />
         </label>
         <label className="space-y-1 text-sm">
