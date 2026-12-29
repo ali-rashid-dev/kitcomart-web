@@ -13,6 +13,7 @@ import {
   checkDuplicateProductSlug,
   createProduct as dbCreateProduct,
   updateProduct as dbUpdateProduct,
+  listReferencedProductImageUrls,
   deleteProduct as dbDeleteProduct,
   toggleProductStatus as dbToggleProduct,
   getAdminProductStats as dbGetAdminProductStats,
@@ -230,10 +231,9 @@ export async function updateProductService(
     obsoleteImageUrls.push(existing.imageUrl);
   }
   if (obsoleteImageUrls.length) {
+    const referencedUrls = await listReferencedProductImageUrls();
     await deleteUploadThingFiles(
-      getUnreferencedUploadThingFiles(obsoleteImageUrls, [
-        updatedProduct.imageUrl,
-      ]),
+      getUnreferencedUploadThingFiles(obsoleteImageUrls, referencedUrls),
     );
   }
 
@@ -248,9 +248,10 @@ export async function deleteProductService(id: string): Promise<ProductWithBrand
 
   const deletedProduct = await dbDeleteProduct(id);
 
-  await deleteUploadThingFiles([
-    existing.imageUrl,
-  ]);
+  const referencedUrls = await listReferencedProductImageUrls();
+  await deleteUploadThingFiles(
+    getUnreferencedUploadThingFiles([existing.imageUrl], referencedUrls),
+  );
 
   return deletedProduct;
 }

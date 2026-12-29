@@ -8,6 +8,26 @@ export type ProductWithBrandAndCategory = Prisma.ProductGetPayload<{
   };
 }>;
 
+export async function listReferencedProductImageUrls(): Promise<(string | null)[]> {
+  const [products, submissions] = await Promise.all([
+    prisma.product.findMany({
+      where: { deletedAt: null },
+      select: { imageUrl: true },
+    }),
+    prisma.productSubmission.findMany({
+      where: { status: "PENDING", deletedAt: null },
+      select: { payload: true },
+    }),
+  ]);
+  const urls: (string | null)[] = products.map((product) => product.imageUrl);
+  for (const submission of submissions) {
+    if (!submission.payload || typeof submission.payload !== "object" || Array.isArray(submission.payload)) continue;
+    const payload = submission.payload as { imageUrl?: unknown };
+    if (typeof payload.imageUrl === "string") urls.push(payload.imageUrl);
+  }
+  return urls;
+}
+
 const customerProductSelect = {
   id: true,
   name: true,
