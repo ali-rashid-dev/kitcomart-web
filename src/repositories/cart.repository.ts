@@ -80,7 +80,7 @@ export async function upsertCartItem(
   });
 
   if (existing) {
-    const newQty = existing.quantity + quantityDelta;
+    const newQty = Math.min(99, existing.quantity + quantityDelta);
     if (newQty <= 0) {
       await prisma.cartItem.delete({
         where: { id: existing.id },

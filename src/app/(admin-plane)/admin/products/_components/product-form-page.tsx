@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { ArrowLeft } from "lucide-react";
@@ -39,11 +39,15 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [brands, setBrands] = useState<BrandRecord[]>([]);
   const [referenceLoading, setReferenceLoading] = useState(true);
+  const [referenceLoadError, setReferenceLoadError] = useState<string | null>(null);
+  const [referenceRequestVersion, setReferenceRequestVersion] = useState(0);
   const [productLoading, setProductLoading] = useState(Boolean(productId));
   const [productReady, setProductReady] = useState(!productId);
   const [productLoadError, setProductLoadError] = useState<string | null>(null);
   const [productRequestVersion, setProductRequestVersion] = useState(0);
   const [slugEdited, setSlugEdited] = useState(false);
+  const latestProductId = useRef(productId);
+  latestProductId.current = productId;
   const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<ProductFormValues>({
     defaultValues: {
       name: "",
@@ -61,11 +65,23 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const name = watch("name");
 
   useEffect(() => {
+    setReferenceLoading(true);
+    setReferenceLoadError(null);
     void Promise.all([getBrandsAction(), getCategoriesAction()]).then(([brandResult, categoryResult]) => {
-      if (brandResult.success) setBrands(brandResult.data.items);
-      if (categoryResult.success) setCategories(categoryResult.data.items);
+      if (!brandResult.success) {
+        setReferenceLoadError(brandResult.error.message);
+        return;
+      }
+      if (!categoryResult.success) {
+        setReferenceLoadError(categoryResult.error.message);
+        return;
+      }
+      setBrands(brandResult.data.items);
+      setCategories(categoryResult.data.items);
+    }).catch((error: unknown) => {
+      setReferenceLoadError(error instanceof Error ? error.message : "Unable to load form options.");
     }).finally(() => setReferenceLoading(false));
-  }, []);
+  }, [referenceRequestVersion]);
 
   useEffect(() => {
     if (!slugEdited && name) setValue("slug", slugify(name));
@@ -73,10 +89,12 @@ export function ProductFormPage({ productId }: { productId?: string }) {
 
   useEffect(() => {
     if (!productId) return;
+    const requestedProductId = productId;
     setProductLoading(true);
     setProductReady(false);
     setProductLoadError(null);
     void getAdminProductAction(productId).then((result) => {
+      if (latestProductId.current !== requestedProductId) return;
       if (result.success) {
         setSlugEdited(true);
         reset(toFormValues(result.data));
@@ -86,11 +104,12 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         toast.error(result.error.message);
       }
     }).catch((error: unknown) => {
+      if (latestProductId.current !== requestedProductId) return;
       const message = error instanceof Error ? error.message : "Unable to load the product.";
       setProductLoadError(message);
       toast.error(message);
     }).finally(() => {
-      setProductLoading(false);
+      if (latestProductId.current === requestedProductId) setProductLoading(false);
     });
   }, [productId, productRequestVersion, reset]);
 
@@ -127,6 +146,11 @@ export function ProductFormPage({ productId }: { productId?: string }) {
             <Button type="button" onClick={() => setProductRequestVersion((version) => version + 1)}>Retry</Button>
             <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>Back to products</Button>
           </div>
+        </div>
+      ) : referenceLoadError ? (
+        <div className="space-y-3 rounded-xl border bg-card p-5">
+          <p className="text-sm text-destructive">{referenceLoadError}</p>
+          <Button type="button" onClick={() => setReferenceRequestVersion((version) => version + 1)}>Retry</Button>
         </div>
       ) : (
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 rounded-xl border bg-card p-5">

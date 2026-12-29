@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSession } from "@/lib/authz";
+import { getAppSettings } from "@/repositories/app-settings.repository";
 import { getSellerDashboard } from "@/services/seller-product.service";
 import { SellerSubmissionControls } from "@/components/seller/SellerSubmissionControls";
 import { SellerProductsManager } from "@/components/seller/SellerProductsManager";
@@ -7,7 +8,11 @@ import { SellerProductsManager } from "@/components/seller/SellerProductsManager
 export default async function SellerProductsPage() {
   const session = await getSession();
   if (!session?.user) return null;
-  const { products, submissions } = await getSellerDashboard(session.user.id);
+  const [{ products, submissions }, settings] = await Promise.all([
+    getSellerDashboard(session.user.id),
+    getAppSettings(),
+  ]);
+  const reviewRequired = settings?.productReviewRequired ?? true;
 
   return (
     <>
@@ -15,14 +20,20 @@ export default async function SellerProductsPage() {
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">Seller catalog</p>
           <h1 className="mt-1 font-display text-3xl">Products</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Manage simple products. New products and changes remain subject to admin approval.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {reviewRequired
+              ? "Manage simple products. New products and changes remain subject to admin approval."
+              : "Manage simple products. New products and changes are published directly."}
+          </p>
         </div>
         <Link href="/seller/products/new" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Add product</Link>
       </header>
 
       {products.length === 0 ? (
         <section className="rounded-xl border bg-card p-8 text-center">
-          <p className="text-sm text-muted-foreground">No products yet. Submit your first product for review.</p>
+          <p className="text-sm text-muted-foreground">
+            {reviewRequired ? "No products yet. Submit your first product for review." : "No products yet. Add your first product."}
+          </p>
           <Link href="/seller/products/new" className="mt-4 inline-block text-sm font-semibold text-primary">Add product</Link>
         </section>
       ) : (

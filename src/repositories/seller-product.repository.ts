@@ -7,6 +7,21 @@ const productRelations = {
   category: true,
 };
 
+function sellerProductData(payload: SellerProductPayload) {
+  return {
+    name: payload.name,
+    slug: payload.slug,
+    description: payload.description,
+    price: payload.mrp,
+    purchasePrice: payload.purchasePrice,
+    salePrice: payload.salePrice < payload.mrp ? payload.salePrice : null,
+    imageUrl: payload.imageUrl,
+    enabled: payload.enabled,
+    brandId: payload.brandId,
+    categoryId: payload.categoryId,
+  };
+}
+
 export async function findSellerAccount(sellerId: string) {
   return prisma.user.findUnique({
     where: { id: sellerId },
@@ -130,6 +145,17 @@ export async function findPendingSubmissionBySlug(slug: string, excludeId?: stri
   });
 }
 
+export async function findPendingProductSubmission(productId: string) {
+  return prisma.productSubmission.findFirst({
+    where: {
+      productId,
+      status: "PENDING",
+      deletedAt: null,
+    },
+    select: { id: true },
+  });
+}
+
 export async function findProductBySlug(slug: string, excludeId?: string) {
   return prisma.product.findFirst({
     where: {
@@ -162,16 +188,7 @@ export async function createSellerProduct(data: {
   return prisma.product.create({
     data: {
       sellerId: data.sellerId,
-      name: data.payload.name,
-      slug: data.payload.slug,
-      description: data.payload.description,
-      price: data.payload.mrp,
-      purchasePrice: data.payload.purchasePrice,
-      salePrice: data.payload.salePrice,
-      imageUrl: data.payload.imageUrl,
-      enabled: data.payload.enabled,
-      brandId: data.payload.brandId,
-      categoryId: data.payload.categoryId,
+      ...sellerProductData(data.payload),
       isPublished: true,
     },
   });
@@ -186,18 +203,7 @@ export async function updateSellerProduct(productId: string, sellerId: string, p
 
   return prisma.product.update({
     where: { id: productId },
-    data: {
-      name: payload.name,
-      slug: payload.slug,
-      description: payload.description,
-      price: payload.mrp,
-      purchasePrice: payload.purchasePrice,
-      salePrice: payload.salePrice,
-      imageUrl: payload.imageUrl,
-      enabled: payload.enabled,
-      brandId: payload.brandId,
-      categoryId: payload.categoryId,
-    },
+    data: sellerProductData(payload),
   });
 }
 
@@ -337,20 +343,10 @@ export async function approveProductSubmission(data: {
     if (claimed.count !== 1) return null;
 
     const productData = {
-      name: data.payload.name,
+      ...sellerProductData(data.payload),
       slug: data.slug,
-      description: data.payload.description,
-      price: data.payload.mrp,
-      salePrice: data.payload.salePrice < data.payload.mrp
-        ? data.payload.salePrice
-        : null,
-      purchasePrice: data.payload.purchasePrice,
-      imageUrl: data.payload.imageUrl,
-      enabled: data.payload.enabled,
       isPublished: true,
       deletedAt: null,
-      brandId: data.payload.brandId,
-      categoryId: data.payload.categoryId,
     };
 
     const product = submission.productId

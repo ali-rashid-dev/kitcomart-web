@@ -13,6 +13,7 @@ import {
   createSellerProduct,
   updateSellerProduct,
   findPendingSubmissionBySlug,
+  findPendingProductSubmission,
   findProductBySlug,
   findSellerAccount,
   findSellerProduct,
@@ -130,7 +131,8 @@ export async function submitSellerProduct(input: unknown, sellerId: string) {
   const settings = await getAppSettings();
   if (settings && !settings.productReviewRequired) {
     try {
-      return await createSellerProduct({ sellerId, payload });
+      const product = await createSellerProduct({ sellerId, payload });
+      return { id: product.id };
     } catch (error) {
       if (isUniqueConflict(error)) {
         throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");
@@ -162,10 +164,14 @@ export async function submitSellerProductEdit(productId: string, input: unknown,
   }
   const settings = await getAppSettings();
   if (settings && !settings.productReviewRequired) {
+    const pendingSubmission = await findPendingProductSubmission(productId);
+    if (pendingSubmission) {
+      throw new SellerProductServiceError("SUBMISSION_PENDING", "This product already has an edit awaiting review.");
+    }
     try {
       const updated = await updateSellerProduct(productId, sellerId, payload);
       if (!updated) throw new SellerProductServiceError("PRODUCT_NOT_FOUND", "Product not found.");
-      return updated;
+      return { id: updated.id };
     } catch (error) {
       if (isUniqueConflict(error)) {
         throw new SellerProductServiceError("SLUG_CONFLICT", "A product with this name or URL already exists.");

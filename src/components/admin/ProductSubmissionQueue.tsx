@@ -31,7 +31,7 @@ export function ProductSubmissionQueue() {
   const [error, setError] = useState<string | null>(null);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
-  const [productReviewRequired, setProductReviewRequired] = useState(true);
+  const [productReviewRequired, setProductReviewRequired] = useState<boolean | null>(null);
   const [settingPending, setSettingPending] = useState(false);
 
   async function reload() {
@@ -53,11 +53,20 @@ export function ProductSubmissionQueue() {
       }
       setSubmissions(result.data);
     });
-    getProductReviewSettingAction().then((result) => {
-      if (!cancelled && result.success) {
+    getProductReviewSettingAction()
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.success) {
+          setError(result.error.message);
+          return;
+        }
         setProductReviewRequired(result.data.productReviewRequired);
-      }
-    });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setError(error instanceof Error ? error.message : "Unable to load the product review setting.");
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -66,13 +75,18 @@ export function ProductSubmissionQueue() {
   async function updateReviewSetting(enabled: boolean) {
     setSettingPending(true);
     setError(null);
-    const result = await setProductReviewSettingAction(enabled);
-    setSettingPending(false);
-    if (!result.success) {
-      setError(result.error.message);
-      return;
+    try {
+      const result = await setProductReviewSettingAction(enabled);
+      if (!result.success) {
+        setError(result.error.message);
+        return;
+      }
+      setProductReviewRequired(result.data.productReviewRequired);
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "Unable to update the product review setting.");
+    } finally {
+      setSettingPending(false);
     }
-    setProductReviewRequired(result.data.productReviewRequired);
   }
 
   function review(id: string, decision: "approve" | "reject") {
@@ -93,15 +107,17 @@ export function ProductSubmissionQueue() {
         <div>
           <p className="font-medium">Require product review</p>
           <p className="text-sm text-muted-foreground">
-            {productReviewRequired
+            {productReviewRequired === null
+              ? "Loading product review setting..."
+              : productReviewRequired
               ? "Seller additions and changes require admin approval."
               : "Seller additions and changes are published directly."}
           </p>
         </div>
         <Switch
           aria-label="Require product review"
-          checked={productReviewRequired}
-          disabled={settingPending}
+          checked={productReviewRequired ?? false}
+          disabled={settingPending || productReviewRequired === null}
           onCheckedChange={(checked) => void updateReviewSetting(checked)}
         />
       </div>

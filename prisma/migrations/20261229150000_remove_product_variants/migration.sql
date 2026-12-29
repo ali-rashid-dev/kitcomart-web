@@ -27,7 +27,21 @@ UPDATE "order_item" AS "item"
 SET "name" = CONCAT(
     "item"."name",
     ' (',
-    COALESCE(NULLIF("item"."sku", ''), "item"."variantAttributes"::text, 'variant'),
+    COALESCE(
+        CASE
+            WHEN "item"."variantAttributes" IS NOT NULL
+             AND "item"."variantAttributes"::text NOT IN ('null', '{}')
+            THEN (
+                SELECT string_agg(
+                    CONCAT(key, ': ', value),
+                    ', ' ORDER BY key
+                )
+                FROM jsonb_each_text("item"."variantAttributes") AS attributes(key, value)
+            )
+        END,
+        NULLIF("item"."sku", ''),
+        'variant'
+    ),
     ')'
 )
 WHERE "item"."variantId" IS NOT NULL;
@@ -39,19 +53,31 @@ WITH "active_variant" AS (
     SELECT DISTINCT ON ("productId")
         "productId",
         "price",
-        "salePrice"
+        "salePrice",
+        "purchasePrice"
     FROM "product_variant"
     WHERE "isActive" = true
     ORDER BY
         "productId",
-        COALESCE("salePrice", "price"),
+        CASE
+            WHEN "salePrice" IS NOT NULL AND "salePrice" > 0 AND "salePrice" < "price"
+            THEN "salePrice"
+            ELSE "price"
+        END,
         "createdAt",
         "id"
 )
 UPDATE "product" AS "product"
 SET
     "price" = "variant"."price",
-    "salePrice" = "variant"."salePrice"
+    "salePrice" = CASE
+        WHEN "variant"."salePrice" IS NOT NULL
+         AND "variant"."salePrice" > 0
+         AND "variant"."salePrice" < "variant"."price"
+        THEN "variant"."salePrice"
+        ELSE NULL
+    END,
+    "purchasePrice" = "variant"."purchasePrice"
 FROM "active_variant" AS "variant"
 WHERE "product"."id" = "variant"."productId"
   AND "product"."variantsEnabled" = true;
