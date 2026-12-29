@@ -69,15 +69,12 @@ export const ourFileRouter = {
       return { uploadedBy: metadata.userId };
     }),
 
-  productImageUploader: f(
-    {
-      image: {
-        maxFileSize: "2MB",
-        maxFileCount: 1,
-      },
+  productImageUploader: f({
+    image: {
+      maxFileSize: "2MB",
+      maxFileCount: 1,
     },
-    { awaitServerData: false },
-  )
+  })
     .middleware(async ({ req }) => {
       const user = await auth(req, true);
       if (!user) throw new UploadThingError("Unauthorized");
@@ -85,7 +82,7 @@ export const ourFileRouter = {
     })
     .onUploadComplete(async ({ metadata, file }) => {
       try {
-        const imageUrl = await uploadProductImage(file.ufsUrl, true);
+        const imageUrl = await uploadProductImage(file.ufsUrl);
         return { uploadedBy: metadata.userId, imageUrl };
       } catch (error) {
         console.error("[ProductImages] Failed to optimize product image.", error);

@@ -95,10 +95,7 @@ export function ProductImageField({
     }
     const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
     const serverImageUrl = parseServerImageUrl(rawServerData);
-    const uploadedUrl =
-      serverImageUrl ??
-      res?.[0]?.ufsUrl ??
-      res?.[0]?.url;
+    const uploadedUrl = serverImageUrl;
     console.log("[ProductImage] Extracted URL", uploadedUrl);
     if (uploadedUrl) {
       setLocalPreview(uploadedUrl);
