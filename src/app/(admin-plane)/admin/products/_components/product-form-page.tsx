@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { ArrowLeft } from "lucide-react";
@@ -35,6 +35,14 @@ type ProductFormValues = {
   categoryId: string;
 };
 
+const DESCRIPTION_MAX = 1000;
+const field =
+  "h-11 w-full rounded-[10px] border border-[#F0E9DE] bg-white px-3 text-[#2B2420] placeholder:text-[#7A6F63]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96C3F] aria-[invalid=true]:border-[#C9483A]";
+const primary = "rounded-[10px] bg-[#D96C3F] text-white hover:bg-[#c25c31]";
+const secondary = "rounded-[10px] border-[#F0E9DE] bg-white text-[#2B2420] hover:bg-[#FAF6F0]";
+const toNumber = (value: unknown) => (value === "" || value === null ? null : Number(value));
+const rs = (value: number) => `Rs ${value.toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
+
 export function ProductFormPage({ productId }: { productId?: string }) {
   const router = useRouter();
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
@@ -42,13 +50,15 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const [referenceLoading, setReferenceLoading] = useState(true);
   const [referenceLoadError, setReferenceLoadError] = useState<string | null>(null);
   const [referenceRequestVersion, setReferenceRequestVersion] = useState(0);
-  const [productLoading, setProductLoading] = useState(Boolean(productId));
   const [productReady, setProductReady] = useState(!productId);
   const [productLoadError, setProductLoadError] = useState<string | null>(null);
   const [productRequestVersion, setProductRequestVersion] = useState(0);
   const [slugEdited, setSlugEdited] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const latestProductId = useRef(productId);
   latestProductId.current = productId;
+
   const {
     register,
     handleSubmit,
@@ -57,7 +67,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
     setValue,
     setError,
     clearErrors,
-    formState: { isSubmitting, errors },
+    formState: { isSubmitting, isDirty, errors },
   } = useForm<ProductFormValues>({
     defaultValues: {
       name: "",
@@ -72,57 +82,61 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       categoryId: "",
     },
   });
-  const name = watch("name");
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
+
+  const [name, price, salePrice, purchasePrice, description, imageUrl] = watch([
+    "name", "price", "salePrice", "purchasePrice", "description", "imageUrl",
+  ]);
 
   useEffect(() => {
     setReferenceLoading(true);
     setReferenceLoadError(null);
-    void Promise.all([getBrandsAction(), getCategoriesAction()]).then(([brandResult, categoryResult]) => {
-      if (!brandResult.success) {
-        setReferenceLoadError(brandResult.error.message);
-        return;
-      }
-      if (!categoryResult.success) {
-        setReferenceLoadError(categoryResult.error.message);
-        return;
-      }
-      setBrands(brandResult.data.items);
-      setCategories(categoryResult.data.items);
-    }).catch((error: unknown) => {
-      setReferenceLoadError(error instanceof Error ? error.message : "Unable to load form options.");
-    }).finally(() => setReferenceLoading(false));
+    void Promise.all([getBrandsAction(), getCategoriesAction()])
+      .then(([brandResult, categoryResult]) => {
+        if (!brandResult.success) return setReferenceLoadError(brandResult.error.message);
+        if (!categoryResult.success) return setReferenceLoadError(categoryResult.error.message);
+        setBrands(brandResult.data.items);
+        setCategories(categoryResult.data.items);
+      })
+      .catch((error: unknown) => {
+        setReferenceLoadError(error instanceof Error ? error.message : "Unable to load form options.");
+      })
+      .finally(() => setReferenceLoading(false));
   }, [referenceRequestVersion]);
 
   useEffect(() => {
     if (!slugEdited && name) setValue("slug", slugify(name));
-  }, [name, setSlugEdited, setValue, slugEdited]);
+  }, [name, setValue, slugEdited]);
 
   useEffect(() => {
     if (!productId) return;
-    const requestedProductId = productId;
-    setProductLoading(true);
+    const requestedId = productId;
     setProductReady(false);
     setProductLoadError(null);
-    void getAdminProductAction(productId).then((result) => {
-      if (latestProductId.current !== requestedProductId) return;
-      if (result.success) {
+    const fail = (message: string) => {
+      setProductLoadError(message);
+      toast.error(message);
+    };
+    void getAdminProductAction(productId)
+      .then((result) => {
+        if (latestProductId.current !== requestedId) return;
+        if (!result.success) return fail(result.error.message);
         setSlugEdited(true);
         reset(toFormValues(result.data));
         setProductReady(true);
-      } else {
-        setProductLoadError(result.error.message);
-        toast.error(result.error.message);
-      }
-    }).catch((error: unknown) => {
-      if (latestProductId.current !== requestedProductId) return;
-      const message = error instanceof Error ? error.message : "Unable to load the product.";
-      setProductLoadError(message);
-      toast.error(message);
-    }).finally(() => {
-      if (latestProductId.current === requestedProductId) setProductLoading(false);
-    });
+      })
+      .catch((error: unknown) => {
+        if (latestProductId.current !== requestedId) return;
+        fail(error instanceof Error ? error.message : "Unable to load the product.");
+      });
   }, [productId, productRequestVersion, reset]);
+
+  // Warn before closing or refreshing the tab with unsaved edits.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
   async function onSubmit(values: ProductFormValues) {
     clearErrors();
@@ -134,177 +148,288 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       imageUrl: values.imageUrl || null,
       description: values.description || null,
     };
-    const result = productId
-      ? await updateProductAction({ id: productId, ...input })
-      : await createProductAction(input);
-    if (result.success) {
-      toast.success(productId ? "Product updated." : "Product created.");
-      router.push("/admin/products");
-      router.refresh();
-    } else {
-      setSubmissionError(result.error.message);
-      if (result.error.details) {
-        Object.entries(result.error.details).forEach(([field, message]) => {
-          if (field in values) {
-            setError(field as keyof ProductFormValues, { type: "server", message });
-          }
-        });
+    try {
+      const result = productId
+        ? await updateProductAction({ id: productId, ...input })
+        : await createProductAction(input);
+      if (result.success) {
+        toast.success(productId ? "Product updated." : "Product created.");
+        router.push("/admin/products");
+        router.refresh();
+        return;
       }
+      setSubmissionError(result.error.message);
+      Object.entries(result.error.details ?? {}).forEach(([key, message]) => {
+        if (key in values) {
+          setError(key as keyof ProductFormValues, { type: "server", message: String(message) });
+        }
+      });
       toast.error(result.error.message);
+    } catch {
+      setSubmissionError("Couldn't save the product. Check your connection and try again.");
     }
   }
 
+  const leave = () => router.push("/admin/products");
+  const loadError = productLoadError ?? referenceLoadError;
+  const loading = referenceLoading || !productReady;
+
+  const onSale = salePrice != null && salePrice > 0 && salePrice < price;
+  const sellingPrice = onSale ? salePrice : price;
+  const hasPrice = Number.isFinite(sellingPrice) && sellingPrice > 0;
+  const profit = hasPrice && purchasePrice != null ? sellingPrice - purchasePrice : null;
+
   return (
-    <div className="space-y-6">
-      <PageHeader title={productId ? "Edit product" : "Add product"} description="Manage a simple product." />
-      {productLoadError ? (
-        <div className="space-y-3 rounded-xl border bg-card p-5">
-          <p className="text-sm text-destructive">{productLoadError}</p>
+    <div className="space-y-6 text-[#2B2420]">
+      <PageHeader
+        title={productId ? "Edit product" : "Add product"}
+        description="Fields marked * are required."
+      />
+
+      {loadError ? (
+        <div role="alert" className="space-y-3 rounded-xl border border-[#F0E9DE] bg-white p-5">
+          <p className="text-sm text-[#C9483A]">{loadError}</p>
           <div className="flex gap-3">
-            <Button type="button" onClick={() => setProductRequestVersion((version) => version + 1)}>Retry</Button>
-            <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>Back to products</Button>
+            <Button
+              type="button"
+              className={primary}
+              onClick={() =>
+                productLoadError
+                  ? setProductRequestVersion((v) => v + 1)
+                  : setReferenceRequestVersion((v) => v + 1)
+              }
+            >
+              Retry
+            </Button>
+            <Button type="button" variant="outline" className={secondary} onClick={leave}>
+              Back to products
+            </Button>
           </div>
         </div>
-      ) : referenceLoadError ? (
-        <div className="space-y-3 rounded-xl border bg-card p-5">
-          <p className="text-sm text-destructive">{referenceLoadError}</p>
-          <Button type="button" onClick={() => setReferenceRequestVersion((version) => version + 1)}>Retry</Button>
+      ) : loading ? (
+        <div role="status" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <span className="sr-only">Loading product form</span>
+          <div className="h-96 rounded-xl bg-[#F0E9DE] motion-safe:animate-pulse" />
+          <div className="h-64 rounded-xl bg-[#F0E9DE] motion-safe:animate-pulse" />
         </div>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          <fieldset disabled={referenceLoading || productLoading || !productReady} className="space-y-5">
-            <section className="rounded-xl border bg-card p-5">
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Label htmlFor="name">Product name <span className="text-destructive">*</span></Label>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="space-y-5">
+              <Section title="Details">
+                <Field id="name" label="Product name *" error={errors.name?.message}>
                   <Input
                     id="name"
-                    autoFocus
+                    autoFocus={!productId}
                     maxLength={100}
                     placeholder="e.g. Fresh Red Apples"
                     aria-invalid={Boolean(errors.name)}
+                    className={field}
                     {...register("name", {
-                      required: "Product name is required",
-                      maxLength: { value: 100, message: "Product name cannot exceed 100 characters" },
+                      validate: (v) => v.trim() !== "" || "Enter a product name",
+                      maxLength: { value: 100, message: "Keep the name under 100 characters" },
                     })}
                   />
-                  {errors.name && <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>}
-                </div>
-                <div>
-                  <Label htmlFor="slug">URL slug</Label>
+                </Field>
+                <Field
+                  id="slug"
+                  label="URL slug"
+                  hint="Filled in from the name until you edit it."
+                  error={errors.slug?.message}
+                >
                   <Input
                     id="slug"
                     placeholder="fresh-red-apples"
                     aria-invalid={Boolean(errors.slug)}
-                    {...register("slug")}
-                    onChange={(event) => {
-                      setSlugEdited(true);
-                      setValue("slug", event.target.value);
-                    }}
+                    className={field}
+                    {...register("slug", { onChange: () => setSlugEdited(true) })}
                   />
-                  {errors.slug && <p className="mt-1 text-sm text-destructive">{errors.slug.message}</p>}
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="brandId">Brand</Label>
-                    <select id="brandId" {...register("brandId")} className="h-10 w-full rounded-md border bg-background px-3">
-                      <option value="">No brand</option>
-                      {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <Label htmlFor="categoryId">Category</Label>
-                    <select id="categoryId" {...register("categoryId")} className="h-10 w-full rounded-md border bg-background px-3">
-                      <option value="">No category</option>
-                      {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="description">Description</Label>
+                </Field>
+                <Field
+                  id="description"
+                  label="Description"
+                  hint={`${description?.length ?? 0} / ${DESCRIPTION_MAX}`}
+                  error={errors.description?.message}
+                >
                   <textarea
                     id="description"
-                    {...register("description", { maxLength: { value: 1000, message: "Description cannot exceed 1000 characters" } })}
-                    placeholder="Describe the product, size, ingredients, or important details..."
-                    className="min-h-28 w-full rounded-md border bg-background p-3"
+                    maxLength={DESCRIPTION_MAX}
+                    placeholder="Size, ingredients, or anything a shopper should know"
+                    className={`${field} h-auto min-h-32 py-3`}
+                    {...register("description")}
                   />
-                  {errors.description && <p className="mt-1 text-sm text-destructive">{errors.description.message}</p>}
+                </Field>
+              </Section>
+
+              <Section title="Pricing">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field id="price" label="Retail price (Rs) *" error={errors.price?.message}>
+                    <Input
+                      id="price"
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      aria-invalid={Boolean(errors.price)}
+                      className={field}
+                      {...register("price", {
+                        valueAsNumber: true,
+                        validate: (v) => v >= 1 || "Enter at least Rs 1",
+                        deps: ["salePrice"],
+                      })}
+                    />
+                  </Field>
+                  <Field id="salePrice" label="Sale price (Rs)" error={errors.salePrice?.message}>
+                    <Input
+                      id="salePrice"
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      placeholder="Optional"
+                      aria-invalid={Boolean(errors.salePrice)}
+                      className={field}
+                      {...register("salePrice", {
+                        setValueAs: toNumber,
+                        validate: (v, all) =>
+                          v == null || (v >= 0 && v < all.price) || "Must be below the retail price",
+                      })}
+                    />
+                  </Field>
+                  <Field id="purchasePrice" label="Purchase price (Rs)" error={errors.purchasePrice?.message}>
+                    <Input
+                      id="purchasePrice"
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      placeholder="Optional"
+                      aria-invalid={Boolean(errors.purchasePrice)}
+                      className={field}
+                      {...register("purchasePrice", {
+                        setValueAs: toNumber,
+                        validate: (v) => v == null || v >= 0 || "Can't be negative",
+                      })}
+                    />
+                  </Field>
                 </div>
-                <div>
-                  <Label htmlFor="price">Retail price (Rs) <span className="text-destructive">*</span></Label>
-                  <Input
-                    id="price"
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    aria-invalid={Boolean(errors.price)}
-                    {...register("price", {
-                      valueAsNumber: true,
-                      required: "Retail price is required",
-                      min: { value: 1, message: "Retail price must be at least Rs 1" },
-                    })}
-                  />
-                  {errors.price && <p className="mt-1 text-sm text-destructive">{errors.price.message}</p>}
-                </div>
-                <div>
-                  <Label htmlFor="salePrice">Sale price (Rs)</Label>
-                  <Input
-                    id="salePrice"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    aria-invalid={Boolean(errors.salePrice)}
-                    {...register("salePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
-                  />
-                  {errors.salePrice && <p className="mt-1 text-sm text-destructive">{errors.salePrice.message}</p>}
-                </div>
-                <div>
-                  <Label htmlFor="purchasePrice">Purchase price (Rs)</Label>
-                  <Input
-                    id="purchasePrice"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    aria-invalid={Boolean(errors.purchasePrice)}
-                    {...register("purchasePrice", { setValueAs: (value) => value === "" ? null : Number(value) })}
-                  />
-                  {errors.purchasePrice && <p className="mt-1 text-sm text-destructive">{errors.purchasePrice.message}</p>}
-                </div>
-                <div>
-                  <Label htmlFor="imageUrl">Product image</Label>
-                  <ProductImageField
-                    value={watch("imageUrl")}
-                    onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
-                    disabled={referenceLoading || productLoading || !productReady}
-                  />
-                </div>
-                <div className="flex items-end">
-                  <label className="flex items-start gap-3">
-                    <input type="checkbox" {...register("enabled")} className="mt-1 size-4" />
-                    <span>
-                      <span className="font-medium">Active product</span>
+
+                {hasPrice && (
+                  <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                    <span className="rounded-r-[10px] rounded-l-full border border-[#F0E9DE] bg-[#FAF6F0] py-2 pr-4 pl-5 font-serif text-lg">
+                      {rs(sellingPrice)}
+                      {onSale && <s className="ml-2 text-sm text-[#7A6F63]">{rs(price)}</s>}
                     </span>
-                  </label>
-                </div>
-              </div>
-            </section>
+                    {onSale && (
+                      <span className="text-[#C9483A]">{Math.round((1 - sellingPrice / price) * 100)}% off</span>
+                    )}
+                    {profit != null && (
+                      <span className={profit < 0 ? "text-[#C9483A]" : "text-[#2D4A3E]"}>
+                        {profit < 0 ? `Loss of ${rs(-profit)}` : `Profit ${rs(profit)}`} per unit (
+                        {Math.round((profit / sellingPrice) * 100)}% margin)
+                      </span>
+                    )}
+                  </div>
+                )}
+              </Section>
+            </div>
 
-            {submissionError && (
-              <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                {submissionError}
-              </div>
-            )}
+            <div className="space-y-5">
+              <Section title="Visibility">
+                <label className="flex cursor-pointer items-center justify-between gap-4">
+                  <span>
+                    <span className="block font-medium">Active product</span>
+                    <span className="text-sm text-[#7A6F63]">Turn off to disable it.</span>
+                  </span>
+                  <input type="checkbox" role="switch" {...register("enabled")} className="peer sr-only" />
+                  <span className="relative h-6 w-11 shrink-0 rounded-full bg-[#7A6F63]/40 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#2D4A3E] peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-[#D96C3F] peer-focus-visible:ring-offset-2" />
+                </label>
+              </Section>
 
-            <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-3 rounded-xl border bg-card/95 p-4 shadow-lg backdrop-blur sm:flex-row sm:justify-between sm:items-center">
-              <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>
+              <Section title="Product image">
+                <ProductImageField
+                  value={imageUrl}
+                  onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
+                  disabled={isSubmitting}
+                />
+              </Section>
+
+              <Section title="Organisation">
+                <Field id="categoryId" label="Category">
+                  <select id="categoryId" className={field} {...register("categoryId")}>
+                    <option value="">No category</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </Field>
+                <Field id="brandId" label="Brand">
+                  <select id="brandId" className={field} {...register("brandId")}>
+                    <option value="">No brand</option>
+                    {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </Field>
+              </Section>
+            </div>
+          </div>
+
+          {submissionError && (
+            <div role="alert" className="rounded-[10px] border border-[#C9483A]/30 bg-[#C9483A]/10 p-4 text-sm text-[#C9483A]">
+              {submissionError}
+            </div>
+          )}
+
+          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F0E9DE] bg-white/95 p-3 shadow-[0_8px_24px_rgba(43,36,32,0.10)] backdrop-blur">
+            {confirmDiscard ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm">Discard unsaved changes?</span>
+                <Button type="button" variant="outline" className={secondary} onClick={leave}>Discard</Button>
+                <Button type="button" variant="outline" className={secondary} onClick={() => setConfirmDiscard(false)}>
+                  Keep editing
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className={secondary}
+                onClick={() => (isDirty ? setConfirmDiscard(true) : leave())}
+              >
                 <ArrowLeft className="mr-2 size-4" /> Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting || referenceLoading || productLoading || !productReady}>
+            )}
+            <div className="ml-auto flex items-center gap-3">
+              {isDirty && <span className="text-sm text-[#7A6F63]">Unsaved changes</span>}
+              <Button type="submit" className={primary} disabled={isSubmitting || Boolean(productId && !isDirty)}>
                 {isSubmitting ? "Saving..." : productId ? "Save changes" : "Create product"}
               </Button>
             </div>
-          </fieldset>
+          </div>
         </form>
+      )}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-[#F0E9DE] bg-white p-5">
+      <h2 className="font-serif text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Field({ id, label, hint, error, children }: {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error ? (
+        <p role="alert" className="text-sm text-[#C9483A]">{error}</p>
+      ) : (
+        hint && <p className="text-xs text-[#7A6F63]">{hint}</p>
       )}
     </div>
   );
