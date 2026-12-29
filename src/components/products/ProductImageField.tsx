@@ -56,7 +56,10 @@ export function ProductImageField({
         }}
         content={{ button: "Upload image" }}
         onClientUploadComplete={(res) => {
-          const uploadedUrl = res?.[0]?.serverData?.imageUrl;
+          const uploadedUrl =
+            res?.[0]?.serverData?.imageUrl ??
+            res?.[0]?.ufsUrl ??
+            res?.[0]?.url;
           if (uploadedUrl) {
             onChange(uploadedUrl);
             toast.success("Product image uploaded.");
