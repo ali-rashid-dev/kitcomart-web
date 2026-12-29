@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ImageIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { UploadButton } from "@/lib/uploadthing";
 import { getSupportedImageSrc } from "@/lib/image";
 
@@ -26,86 +27,98 @@ export function ProductImageField({
   }, [localPreview]);
 
   return (
-    <div className="flex items-center gap-3">
-      <div className={`relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border bg-muted ${variant === "dashed" ? "border-2 border-dashed border-border bg-background" : ""}`}>
-        {imageSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageSrc} alt="Product image preview" className="size-full object-cover" />
-        ) : (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <ImageIcon className="size-5" />
-            No image selected
-          </div>
-        )}
-        {value && (
-          <Button
-            type="button"
-            size="icon"
-            variant="destructive"
-            className="absolute right-2 top-2 size-8"
-            onClick={() => {
-              setLocalPreview(null);
-              onChange("");
-            }}
-            disabled={disabled}
-            aria-label="Remove product image"
-          >
-            <X className="size-4" />
-          </Button>
-        )}
-      </div>
-      <UploadButton
-        endpoint="productImageUploader"
-        disabled={disabled}
-        className="w-auto"
-        appearance={{
-          container: "w-auto",
-          button: "h-9 rounded-[10px] bg-secondary px-3 text-xs text-secondary-foreground hover:bg-secondary/90",
-          allowedContent: "hidden",
-        }}
-        content={{
-          button: ({ isUploading, uploadProgress }) =>
-            isUploading ? `Uploading ${Math.round(uploadProgress)}%` : "Upload image",
-        }}
-        onBeforeUploadBegin={(files) => {
-          if (localPreview?.startsWith("blob:")) URL.revokeObjectURL(localPreview);
-          setLocalPreview(URL.createObjectURL(files[0]));
-          return files;
-        }}
-        onClientUploadComplete={(res) => {
-          const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
-          let serverImageUrl: string | undefined;
-          if (typeof rawServerData === "string") {
-            try {
-              const parsed = JSON.parse(rawServerData) as { imageUrl?: unknown };
-              if (typeof parsed.imageUrl === "string") serverImageUrl = parsed.imageUrl;
-            } catch {
-              serverImageUrl = undefined;
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <div className={`relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border bg-muted ${variant === "dashed" ? "border-2 border-dashed border-border bg-background" : ""}`}>
+          {imageSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageSrc} alt="Product image preview" className="size-full object-cover" />
+          ) : (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <ImageIcon className="size-5" />
+              No image selected
+            </div>
+          )}
+          {value && (
+            <Button
+              type="button"
+              size="icon"
+              variant="destructive"
+              className="absolute right-2 top-2 size-8"
+              onClick={() => {
+                setLocalPreview(null);
+                onChange("");
+              }}
+              disabled={disabled}
+              aria-label="Remove product image"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
+        </div>
+        <UploadButton
+          endpoint="productImageUploader"
+          disabled={disabled}
+          className="w-auto"
+          appearance={{
+            container: "w-auto",
+            button: "h-9 rounded-[10px] bg-secondary px-3 text-xs text-secondary-foreground hover:bg-secondary/90",
+            allowedContent: "hidden",
+          }}
+          content={{
+            button: ({ isUploading, uploadProgress }) =>
+              isUploading ? `Uploading ${Math.round(uploadProgress)}%` : "Upload image",
+          }}
+          onBeforeUploadBegin={(files) => {
+            if (localPreview?.startsWith("blob:")) URL.revokeObjectURL(localPreview);
+            setLocalPreview(URL.createObjectURL(files[0]));
+            return files;
+          }}
+          onClientUploadComplete={(res) => {
+            const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
+            let serverImageUrl: string | undefined;
+            if (typeof rawServerData === "string") {
+              try {
+                const parsed = JSON.parse(rawServerData) as { imageUrl?: unknown };
+                if (typeof parsed.imageUrl === "string") serverImageUrl = parsed.imageUrl;
+              } catch {
+                serverImageUrl = undefined;
+              }
+            } else if (
+              rawServerData &&
+              typeof rawServerData === "object" &&
+              "imageUrl" in rawServerData &&
+              typeof rawServerData.imageUrl === "string"
+            ) {
+              serverImageUrl = rawServerData.imageUrl;
             }
-          } else if (
-            rawServerData &&
-            typeof rawServerData === "object" &&
-            "imageUrl" in rawServerData &&
-            typeof rawServerData.imageUrl === "string"
-          ) {
-            serverImageUrl = rawServerData.imageUrl;
-          }
-          const uploadedUrl =
-            serverImageUrl ??
-            res?.[0]?.ufsUrl ??
-            res?.[0]?.url;
-          if (uploadedUrl) {
-            setLocalPreview(uploadedUrl);
-            onChange(uploadedUrl);
-            toast.success("Product image uploaded.");
-          } else {
-            toast.error("Upload completed, but the image URL was not returned.");
-          }
-        }}
-        onUploadError={(error: Error) => {
+            const uploadedUrl =
+              serverImageUrl ??
+              res?.[0]?.ufsUrl ??
+              res?.[0]?.url;
+            if (uploadedUrl) {
+              setLocalPreview(uploadedUrl);
+              onChange(uploadedUrl);
+              toast.success("Product image uploaded.");
+            } else {
+              toast.error("Upload completed, but the image URL was not returned.");
+            }
+          }}
+          onUploadError={(error: Error) => {
+            setLocalPreview(null);
+            toast.error(`Upload failed: ${error.message}`);
+          }}
+        />
+      </div>
+      <Input
+        type="url"
+        value={value}
+        onChange={(event) => {
           setLocalPreview(null);
-          toast.error(`Upload failed: ${error.message}`);
+          onChange(event.target.value);
         }}
+        placeholder="https://example.com/image.png"
+        disabled={disabled}
       />
     </div>
   );
