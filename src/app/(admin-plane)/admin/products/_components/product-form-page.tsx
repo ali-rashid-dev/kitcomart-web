@@ -37,9 +37,9 @@ type ProductFormValues = {
 
 const DESCRIPTION_MAX = 1000;
 const field =
-  "h-11 w-full rounded-[10px] border border-[#F0E9DE] bg-white px-3 text-[#2B2420] placeholder:text-[#7A6F63]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96C3F] aria-[invalid=true]:border-[#C9483A]";
-const primary = "rounded-[10px] bg-[#D96C3F] text-white hover:bg-[#c25c31]";
-const secondary = "rounded-[10px] border-[#F0E9DE] bg-white text-[#2B2420] hover:bg-[#FAF6F0]";
+  "h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-text-primary placeholder:text-text-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[invalid=true]:border-destructive";
+const primary = "rounded-[10px] bg-primary text-on-brand hover:bg-primary/90";
+const secondary = "rounded-[10px] border-border bg-surface text-text-primary hover:bg-background";
 const toNumber = (value: unknown) => (value === "" || value === null ? null : Number(value));
 const rs = (value: number) => `Rs ${value.toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
 
@@ -180,15 +180,15 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const profit = hasPrice && purchasePrice != null ? sellingPrice - purchasePrice : null;
 
   return (
-    <div className="space-y-6 text-[#2B2420]">
+    <div className="space-y-6 text-text-primary">
       <PageHeader
         title={productId ? "Edit product" : "Add product"}
         description="Fields marked * are required."
       />
 
       {loadError ? (
-        <div role="alert" className="space-y-3 rounded-xl border border-[#F0E9DE] bg-white p-5">
-          <p className="text-sm text-[#C9483A]">{loadError}</p>
+        <div role="alert" className="space-y-3 rounded-xl border border-border bg-surface p-5">
+          <p className="text-sm text-destructive">{loadError}</p>
           <div className="flex gap-3">
             <Button
               type="button"
@@ -207,16 +207,15 @@ export function ProductFormPage({ productId }: { productId?: string }) {
           </div>
         </div>
       ) : loading ? (
-        <div role="status" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div role="status" className="rounded-xl border border-border bg-surface p-5">
           <span className="sr-only">Loading product form</span>
-          <div className="h-96 rounded-xl bg-[#F0E9DE] motion-safe:animate-pulse" />
-          <div className="h-64 rounded-xl bg-[#F0E9DE] motion-safe:animate-pulse" />
+          <div className="h-96 rounded-xl bg-border motion-safe:animate-pulse" />
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="space-y-5">
-              <Section title="Details">
+          <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="sm:col-span-2">
                 <Field id="name" label="Product name *" error={errors.name?.message}>
                   <Input
                     id="name"
@@ -231,6 +230,8 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     })}
                   />
                 </Field>
+              </div>
+              <div>
                 <Field
                   id="slug"
                   label="URL slug"
@@ -245,6 +246,24 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     {...register("slug", { onChange: () => setSlugEdited(true) })}
                   />
                 </Field>
+              </div>
+              <div>
+                <Field id="categoryId" label="Category">
+                  <select id="categoryId" className={field} {...register("categoryId")}>
+                    <option value="">No category</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </Field>
+              </div>
+              <div>
+                <Field id="brandId" label="Brand">
+                  <select id="brandId" className={field} {...register("brandId")}>
+                    <option value="">No brand</option>
+                    {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </Field>
+              </div>
+              <div className="sm:col-span-2">
                 <Field
                   id="description"
                   label="Description"
@@ -259,11 +278,9 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     {...register("description")}
                   />
                 </Field>
-              </Section>
-
-              <Section title="Pricing">
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field id="price" label="Retail price (Rs) *" error={errors.price?.message}>
+              </div>
+              <div>
+                <Field id="price" label="Retail price (Rs) *" error={errors.price?.message}>
                     <Input
                       id="price"
                       type="number"
@@ -277,8 +294,10 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                         deps: ["salePrice"],
                       })}
                     />
-                  </Field>
-                  <Field id="salePrice" label="Sale price (Rs)" error={errors.salePrice?.message}>
+                </Field>
+              </div>
+              <div>
+                <Field id="salePrice" label="Sale price (Rs)" error={errors.salePrice?.message}>
                     <Input
                       id="salePrice"
                       type="number"
@@ -293,8 +312,10 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                           v == null || (v >= 0 && v < all.price) || "Must be below the retail price",
                       })}
                     />
-                  </Field>
-                  <Field id="purchasePrice" label="Purchase price (Rs)" error={errors.purchasePrice?.message}>
+                </Field>
+              </div>
+              <div>
+                <Field id="purchasePrice" label="Purchase price (Rs)" error={errors.purchasePrice?.message}>
                     <Input
                       id="purchasePrice"
                       type="number"
@@ -308,73 +329,56 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                         validate: (v) => v == null || v >= 0 || "Can't be negative",
                       })}
                     />
-                  </Field>
-                </div>
-
-                {hasPrice && (
+                </Field>
+              </div>
+              {hasPrice && (
+                <div className="sm:col-span-2 xl:col-span-3">
                   <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                    <span className="rounded-r-[10px] rounded-l-full border border-[#F0E9DE] bg-[#FAF6F0] py-2 pr-4 pl-5 font-serif text-lg">
+                    <span className="rounded-r-[10px] rounded-l-full border border-border bg-background py-2 pr-4 pl-5 font-serif text-lg">
                       {rs(sellingPrice)}
-                      {onSale && <s className="ml-2 text-sm text-[#7A6F63]">{rs(price)}</s>}
+                      {onSale && <s className="ml-2 text-sm text-text-secondary">{rs(price)}</s>}
                     </span>
                     {onSale && (
-                      <span className="text-[#C9483A]">{Math.round((1 - sellingPrice / price) * 100)}% off</span>
+                      <span className="text-destructive">{Math.round((1 - sellingPrice / price) * 100)}% off</span>
                     )}
                     {profit != null && (
-                      <span className={profit < 0 ? "text-[#C9483A]" : "text-[#2D4A3E]"}>
+                      <span className={profit < 0 ? "text-destructive" : "text-secondary"}>
                         {profit < 0 ? `Loss of ${rs(-profit)}` : `Profit ${rs(profit)}`} per unit (
                         {Math.round((profit / sellingPrice) * 100)}% margin)
                       </span>
                     )}
                   </div>
-                )}
-              </Section>
-            </div>
-
-            <div className="space-y-5">
-              <Section title="Visibility">
+                </div>
+              )}
+              <div className="sm:col-span-2 xl:col-span-2">
+                <Field id="imageUrl" label="Product image">
+                  <ProductImageField
+                    value={imageUrl}
+                    onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
+                    disabled={isSubmitting}
+                  />
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-1">
                 <label className="flex cursor-pointer items-center justify-between gap-4">
                   <span>
                     <span className="block font-medium">Active product</span>
-                    <span className="text-sm text-[#7A6F63]">Turn off to disable it.</span>
+                    <span className="text-sm text-text-secondary">Turn off to disable it.</span>
                   </span>
                   <input type="checkbox" role="switch" {...register("enabled")} className="peer sr-only" />
-                  <span className="relative h-6 w-11 shrink-0 rounded-full bg-[#7A6F63]/40 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#2D4A3E] peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-[#D96C3F] peer-focus-visible:ring-offset-2" />
+                  <span className="relative h-6 w-11 shrink-0 rounded-full bg-text-secondary/40 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-on-brand after:transition-transform peer-checked:bg-secondary peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2" />
                 </label>
-              </Section>
-
-              <Section title="Product image">
-                <ProductImageField
-                  value={imageUrl}
-                  onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
-                  disabled={isSubmitting}
-                />
-              </Section>
-
-              <Section title="Organisation">
-                <Field id="categoryId" label="Category">
-                  <select id="categoryId" className={field} {...register("categoryId")}>
-                    <option value="">No category</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </Field>
-                <Field id="brandId" label="Brand">
-                  <select id="brandId" className={field} {...register("brandId")}>
-                    <option value="">No brand</option>
-                    {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select>
-                </Field>
-              </Section>
+              </div>
             </div>
-          </div>
+          </section>
 
           {submissionError && (
-            <div role="alert" className="rounded-[10px] border border-[#C9483A]/30 bg-[#C9483A]/10 p-4 text-sm text-[#C9483A]">
+            <div role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
               {submissionError}
             </div>
           )}
 
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F0E9DE] bg-white/95 p-3 shadow-[0_8px_24px_rgba(43,36,32,0.10)] backdrop-blur">
+          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur">
             {confirmDiscard ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm">Discard unsaved changes?</span>
@@ -394,7 +398,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
               </Button>
             )}
             <div className="ml-auto flex items-center gap-3">
-              {isDirty && <span className="text-sm text-[#7A6F63]">Unsaved changes</span>}
+              {isDirty && <span className="text-sm text-text-secondary">Unsaved changes</span>}
               <Button type="submit" className={primary} disabled={isSubmitting || Boolean(productId && !isDirty)}>
                 {isSubmitting ? "Saving..." : productId ? "Save changes" : "Create product"}
               </Button>
@@ -403,15 +407,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         </form>
       )}
     </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4 rounded-xl border border-[#F0E9DE] bg-white p-5">
-      <h2 className="font-serif text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -427,9 +422,9 @@ function Field({ id, label, hint, error, children }: {
       <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
-        <p role="alert" className="text-sm text-[#C9483A]">{error}</p>
+        <p role="alert" className="text-sm text-destructive">{error}</p>
       ) : (
-        hint && <p className="text-xs text-[#7A6F63]">{hint}</p>
+        hint && <p className="text-xs text-text-secondary">{hint}</p>
       )}
     </div>
   );

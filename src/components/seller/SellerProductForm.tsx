@@ -29,9 +29,9 @@ type CatalogOption = { id: string; name: string };
 type ErrorKey = "name" | "mrp" | "salePrice" | "purchasePrice";
 
 const field =
-  "h-11 w-full rounded-[10px] border border-[#F0E9DE] bg-white px-3 text-base text-[#2B2420] placeholder:text-[#7A6F63]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96C3F] aria-[invalid=true]:border-[#C9483A] sm:text-sm";
-const primary = "rounded-[10px] bg-[#D96C3F] text-white hover:bg-[#c25c31]";
-const secondary = "rounded-[10px] border-[#F0E9DE] bg-white text-[#2B2420] hover:bg-[#FAF6F0]";
+  "h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-text-primary placeholder:text-text-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[invalid=true]:border-destructive sm:text-sm";
+const primary = "rounded-[10px] bg-primary text-on-brand hover:bg-primary/90";
+const secondary = "rounded-[10px] border-border bg-surface text-text-primary hover:bg-background";
 const rs = (value: number) => `Rs ${value.toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
 
 export function SellerProductForm({
@@ -151,11 +151,11 @@ export function SellerProductForm({
   const leave = () => router.push("/seller");
 
   return (
-    <form onSubmit={submit} noValidate className="text-[#2B2420]">
+    <form onSubmit={submit} noValidate className="text-text-primary">
       <fieldset disabled={isPending} className="space-y-5">
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="space-y-5">
-            <Section title="Details">
+        <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="sm:col-span-2">
               <Field id="name" label="Product name *" error={errors.name}>
                 <Input
                   id="name"
@@ -168,6 +168,8 @@ export function SellerProductForm({
                   className={field}
                 />
               </Field>
+            </div>
+            <div>
               <Field id="slug" label="URL slug" hint="Filled in from the name until you edit it.">
                 <Input
                   id="slug"
@@ -179,52 +181,8 @@ export function SellerProductForm({
                   className={field}
                 />
               </Field>
-              <Field id="description" label="Description" hint={`${values.description.length} characters`}>
-                <textarea
-                  id="description"
-                  placeholder="Size, ingredients, or anything a shopper should know"
-                  value={values.description}
-                  onChange={(event) => update("description", event.target.value)}
-                  className={`${field} h-auto min-h-32 py-3`}
-                />
-              </Field>
-            </Section>
-
-            <Section title="Pricing">
-              <div className="grid gap-4 sm:grid-cols-3">
-                {priceInput("mrp", "Retail price (Rs) *", "Price before discount")}
-                {priceInput("salePrice", "Sale price (Rs) *", "What the shopper pays")}
-                {priceInput("purchasePrice", "Purchase price (Rs) *", "What you paid")}
-              </div>
-              {hasPrice && (
-                <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                  <span className="rounded-l-full rounded-r-[10px] border border-[#F0E9DE] bg-[#FAF6F0] py-2 pl-5 pr-4 font-serif text-lg">
-                    {rs(salePrice)}
-                    {mrp > salePrice && <s className="ml-2 text-sm text-[#7A6F63]">{rs(mrp)}</s>}
-                  </span>
-                  {mrp > salePrice && (
-                    <span className="text-[#C9483A]">{Math.round((1 - salePrice / mrp) * 100)}% off</span>
-                  )}
-                  {profit !== null && (
-                    <span className={profit < 0 ? "text-[#C9483A]" : "text-[#2D4A3E]"}>
-                      {profit < 0 ? `Loss of ${rs(-profit)}` : `Profit ${rs(profit)}`} per unit (
-                      {Math.round((profit / salePrice) * 100)}% margin)
-                    </span>
-                  )}
-                </div>
-              )}
-            </Section>
-          </div>
-
-          <div className="space-y-5">
-            <Section title="Product image">
-              <ProductImageField
-                value={values.imageUrl}
-                onChange={(value) => update("imageUrl", value)}
-                disabled={isPending}
-              />
-            </Section>
-            <Section title="Organisation">
+            </div>
+            <div>
               {(
                 [
                   ["categoryId", "Category", "No category", categories],
@@ -238,26 +196,76 @@ export function SellerProductForm({
                   </select>
                 </Field>
               ))}
+            </div>
+            <div className="sm:col-span-2">
+              <Field id="description" label="Description" hint={`${values.description.length} characters`}>
+                <textarea
+                  id="description"
+                  placeholder="Size, ingredients, or anything a shopper should know"
+                  value={values.description}
+                  onChange={(event) => update("description", event.target.value)}
+                  className={`${field} h-auto min-h-32 py-3`}
+                />
+              </Field>
+            </div>
+            <div>
+              {priceInput("mrp", "Retail price (Rs) *", "Price before discount")}
+            </div>
+            <div>
+              {priceInput("salePrice", "Sale price (Rs) *", "What the shopper pays")}
+            </div>
+            <div>
+              {priceInput("purchasePrice", "Purchase price (Rs) *", "What you paid")}
+            </div>
+            {hasPrice && (
+              <div className="sm:col-span-2 xl:col-span-3">
+                <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                  <span className="rounded-l-full rounded-r-[10px] border border-border bg-background py-2 pl-5 pr-4 font-serif text-lg">
+                    {rs(salePrice)}
+                    {mrp > salePrice && <s className="ml-2 text-sm text-text-secondary">{rs(mrp)}</s>}
+                  </span>
+                  {mrp > salePrice && (
+                    <span className="text-destructive">{Math.round((1 - salePrice / mrp) * 100)}% off</span>
+                  )}
+                  {profit !== null && (
+                    <span className={profit < 0 ? "text-destructive" : "text-secondary"}>
+                      {profit < 0 ? `Loss of ${rs(-profit)}` : `Profit ${rs(profit)}`} per unit (
+                      {Math.round((profit / salePrice) * 100)}% margin)
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+            <div className="sm:col-span-2 xl:col-span-2">
+              <Field id="imageUrl" label="Product image">
+              <ProductImageField
+                value={values.imageUrl}
+                onChange={(value) => update("imageUrl", value)}
+                disabled={isPending}
+              />
+              </Field>
+            </div>
+            <div className="sm:col-span-2 xl:col-span-1">
               <label className="flex items-center gap-3 text-sm">
                 <input
                   type="checkbox"
                   checked={values.enabled}
                   onChange={(event) => update("enabled", event.target.checked)}
-                  className="size-4 accent-[#2D4A3E]"
+                  className="size-4 accent-secondary"
                 />
                 Active product
               </label>
-            </Section>
+            </div>
           </div>
-        </div>
+        </section>
 
         {submissionError && (
-          <p role="alert" className="rounded-[10px] border border-[#C9483A]/30 bg-[#C9483A]/10 p-4 text-sm text-[#C9483A]">
+          <p role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
             {submissionError}
           </p>
         )}
 
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F0E9DE] bg-white/95 p-3 shadow-[0_8px_24px_rgba(43,36,32,0.10)] backdrop-blur">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur">
           {confirmDiscard ? (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span>Discard unsaved changes?</span>
@@ -277,7 +285,7 @@ export function SellerProductForm({
             </Button>
           )}
           <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-sm text-[#7A6F63] sm:inline">An admin reviews it before approval.</span>
+            <span className="hidden text-sm text-text-secondary sm:inline">An admin reviews it before approval.</span>
             <Button type="submit" className={primary} disabled={isPending || Boolean(productId && !isDirty)}>
               {isPending ? "Submitting..." : "Submit for approval"}
             </Button>
@@ -285,15 +293,6 @@ export function SellerProductForm({
         </div>
       </fieldset>
     </form>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4 rounded-xl border border-[#F0E9DE] bg-white p-5">
-      <h2 className="font-serif text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -309,9 +308,9 @@ function Field({ id, label, hint, error, children }: {
       <label htmlFor={id} className="font-medium">{label}</label>
       {children}
       {error ? (
-        <p role="alert" className="text-[#C9483A]">{error}</p>
+        <p role="alert" className="text-destructive">{error}</p>
       ) : (
-        hint && <p className="text-xs text-[#7A6F63]">{hint}</p>
+        hint && <p className="text-xs text-text-secondary">{hint}</p>
       )}
     </div>
   );
