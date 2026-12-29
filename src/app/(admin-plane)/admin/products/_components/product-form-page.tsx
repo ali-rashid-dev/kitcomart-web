@@ -215,7 +215,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              <div className="sm:col-span-2 xl:col-span-3">
+              <div className="sm:col-span-2 xl:col-span-2">
                 <Field id="name" label="Product name *" error={errors.name?.message}>
                   <Input
                     id="name"
@@ -231,15 +231,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   />
                 </Field>
               </div>
-              <div>
-                <Field id="categoryId" label="Category">
-                  <select id="categoryId" className={field} {...register("categoryId")}>
-                    <option value="">No category</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </Field>
-              </div>
-              <div className="sm:col-span-2 xl:col-span-3">
+              <div className="sm:col-span-2 xl:col-span-1">
                 <Field
                   id="slug"
                   label="URL slug"
@@ -253,6 +245,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     className={field}
                     {...register("slug", { onChange: () => setSlugEdited(true) })}
                   />
+                </Field>
+              </div>
+              <div>
+                <Field id="categoryId" label="Category">
+                  <select id="categoryId" className={field} {...register("categoryId")}>
+                    <option value="">No category</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
                 </Field>
               </div>
               <div>
@@ -350,7 +350,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   </div>
                 </div>
               )}
-              <div className="sm:col-span-2 xl:col-span-2">
+              <div className="sm:col-span-2 xl:col-span-3">
                 <Field id="imageUrl" label="Product image">
                   <ProductImageField
                     value={imageUrl}
@@ -360,8 +360,8 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   />
                 </Field>
               </div>
-              <div className="sm:col-span-2 xl:col-span-1">
-                <label className="flex cursor-pointer items-center justify-between gap-4">
+              <div className="sm:col-span-2 xl:col-span-3">
+                <label className="flex cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-border bg-background px-4 py-3">
                   <span>
                     <span className="block font-medium">Active product</span>
                     <span className="text-sm text-text-secondary">Turn off to disable it.</span>

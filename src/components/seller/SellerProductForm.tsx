@@ -155,7 +155,7 @@ export function SellerProductForm({
       <fieldset disabled={isPending} className="space-y-5">
         <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            <div className="sm:col-span-2 xl:col-span-3">
+            <div className="sm:col-span-2 xl:col-span-2">
               <Field id="name" label="Product name *" error={errors.name}>
                 <Input
                   id="name"
@@ -169,15 +169,7 @@ export function SellerProductForm({
                 />
               </Field>
             </div>
-            <div>
-              <Field id="categoryId" label="Category">
-                <select id="categoryId" value={values.categoryId} onChange={(event) => update("categoryId", event.target.value)} className={field}>
-                  <option value="">No category</option>
-                  {categories.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-                </select>
-              </Field>
-            </div>
-            <div className="sm:col-span-2 xl:col-span-3">
+            <div className="sm:col-span-2 xl:col-span-1">
               <Field id="slug" label="URL slug" hint="Filled in from the name until you edit it.">
                 <Input
                   id="slug"
@@ -188,6 +180,14 @@ export function SellerProductForm({
                   }}
                   className={field}
                 />
+              </Field>
+            </div>
+            <div>
+              <Field id="categoryId" label="Category">
+                <select id="categoryId" value={values.categoryId} onChange={(event) => update("categoryId", event.target.value)} className={field}>
+                  <option value="">No category</option>
+                  {categories.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
               </Field>
             </div>
             <div>
@@ -237,7 +237,7 @@ export function SellerProductForm({
                 </div>
               </div>
             )}
-            <div className="sm:col-span-2 xl:col-span-2">
+            <div className="sm:col-span-2 xl:col-span-3">
               <Field id="imageUrl" label="Product image">
                 <ProductImageField
                   value={values.imageUrl}
@@ -247,15 +247,20 @@ export function SellerProductForm({
                 />
               </Field>
             </div>
-            <div className="sm:col-span-2 xl:col-span-1">
-              <label className="flex items-center gap-3 text-sm">
+            <div className="sm:col-span-2 xl:col-span-3">
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-border bg-background px-4 py-3">
+                <span>
+                  <span className="block text-sm font-medium">Active product</span>
+                  <span className="text-xs text-text-secondary">Turn off to disable it.</span>
+                </span>
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={values.enabled}
                   onChange={(event) => update("enabled", event.target.checked)}
-                  className="size-4 accent-secondary"
+                  className="peer sr-only"
                 />
-                Active product
+                <span className="relative h-6 w-11 shrink-0 rounded-full bg-text-secondary/40 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-on-brand after:transition-transform peer-checked:bg-secondary peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2" />
               </label>
             </div>
           </div>
