@@ -12,16 +12,18 @@ export function ProductImageField({
   value,
   onChange,
   disabled = false,
+  variant = "default",
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  variant?: "default" | "dashed";
 }) {
   const imageSrc = getSupportedImageSrc(value);
 
   return (
     <div className="space-y-3">
-      <div className="relative flex aspect-video max-w-sm items-center justify-center overflow-hidden rounded-lg border bg-muted">
+      <div className={`relative flex aspect-video items-center justify-center overflow-hidden rounded-[10px] border bg-muted ${variant === "dashed" ? "max-w-none border-2 border-dashed border-border bg-background" : "max-w-sm"}`}>
         {imageSrc ? (
           <Image src={imageSrc} alt="Product image preview" fill className="object-cover" unoptimized />
         ) : (

@@ -38,7 +38,7 @@ type ProductFormValues = {
 const DESCRIPTION_MAX = 1000;
 const field =
   "h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-text-primary placeholder:text-text-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[invalid=true]:border-destructive";
-const primary = "rounded-[10px] bg-primary text-on-brand hover:bg-primary/90";
+const primary = "rounded-[10px] bg-secondary text-secondary-foreground hover:bg-secondary/90";
 const secondary = "rounded-[10px] border-border bg-surface text-text-primary hover:bg-background";
 const toNumber = (value: unknown) => (value === "" || value === null ? null : Number(value));
 const rs = (value: number) => `Rs ${value.toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
@@ -215,7 +215,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2 xl:col-span-3">
                 <Field id="name" label="Product name *" error={errors.name?.message}>
                   <Input
                     id="name"
@@ -232,6 +232,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                 </Field>
               </div>
               <div>
+                <Field id="categoryId" label="Category">
+                  <select id="categoryId" className={field} {...register("categoryId")}>
+                    <option value="">No category</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-3">
                 <Field
                   id="slug"
                   label="URL slug"
@@ -248,14 +256,6 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                 </Field>
               </div>
               <div>
-                <Field id="categoryId" label="Category">
-                  <select id="categoryId" className={field} {...register("categoryId")}>
-                    <option value="">No category</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </Field>
-              </div>
-              <div>
                 <Field id="brandId" label="Brand">
                   <select id="brandId" className={field} {...register("brandId")}>
                     <option value="">No brand</option>
@@ -263,7 +263,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                   </select>
                 </Field>
               </div>
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2 xl:col-span-3">
                 <Field
                   id="description"
                   label="Description"
@@ -314,7 +314,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     />
                 </Field>
               </div>
-              <div>
+              <div className="sm:col-span-2 xl:col-span-1">
                 <Field id="purchasePrice" label="Purchase price (Rs)" error={errors.purchasePrice?.message}>
                     <Input
                       id="purchasePrice"
@@ -356,6 +356,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     value={imageUrl}
                     onChange={(value) => setValue("imageUrl", value, { shouldDirty: true })}
                     disabled={isSubmitting}
+                    variant="dashed"
                   />
                 </Field>
               </div>
@@ -378,9 +379,9 @@ export function ProductFormPage({ productId }: { productId?: string }) {
             </div>
           )}
 
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur">
+          <div className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             {confirmDiscard ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <span className="text-sm">Discard unsaved changes?</span>
                 <Button type="button" variant="outline" className={secondary} onClick={leave}>Discard</Button>
                 <Button type="button" variant="outline" className={secondary} onClick={() => setConfirmDiscard(false)}>
@@ -391,15 +392,15 @@ export function ProductFormPage({ productId }: { productId?: string }) {
               <Button
                 type="button"
                 variant="outline"
-                className={secondary}
+                className={`${secondary} w-full sm:w-auto`}
                 onClick={() => (isDirty ? setConfirmDiscard(true) : leave())}
               >
                 <ArrowLeft className="mr-2 size-4" /> Cancel
               </Button>
             )}
-            <div className="ml-auto flex items-center gap-3">
+            <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
               {isDirty && <span className="text-sm text-text-secondary">Unsaved changes</span>}
-              <Button type="submit" className={primary} disabled={isSubmitting || Boolean(productId && !isDirty)}>
+              <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isSubmitting || Boolean(productId && !isDirty)}>
                 {isSubmitting ? "Saving..." : productId ? "Save changes" : "Create product"}
               </Button>
             </div>

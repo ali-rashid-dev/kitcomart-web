@@ -30,7 +30,7 @@ type ErrorKey = "name" | "mrp" | "salePrice" | "purchasePrice";
 
 const field =
   "h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-text-primary placeholder:text-text-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[invalid=true]:border-destructive sm:text-sm";
-const primary = "rounded-[10px] bg-primary text-on-brand hover:bg-primary/90";
+const primary = "rounded-[10px] bg-secondary text-secondary-foreground hover:bg-secondary/90";
 const secondary = "rounded-[10px] border-border bg-surface text-text-primary hover:bg-background";
 const rs = (value: number) => `Rs ${value.toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
 
@@ -155,7 +155,7 @@ export function SellerProductForm({
       <fieldset disabled={isPending} className="space-y-5">
         <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 xl:col-span-3">
               <Field id="name" label="Product name *" error={errors.name}>
                 <Input
                   id="name"
@@ -170,6 +170,14 @@ export function SellerProductForm({
               </Field>
             </div>
             <div>
+              <Field id="categoryId" label="Category">
+                <select id="categoryId" value={values.categoryId} onChange={(event) => update("categoryId", event.target.value)} className={field}>
+                  <option value="">No category</option>
+                  {categories.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
+              </Field>
+            </div>
+            <div className="sm:col-span-2 xl:col-span-3">
               <Field id="slug" label="URL slug" hint="Filled in from the name until you edit it.">
                 <Input
                   id="slug"
@@ -183,21 +191,14 @@ export function SellerProductForm({
               </Field>
             </div>
             <div>
-              {(
-                [
-                  ["categoryId", "Category", "No category", categories],
-                  ["brandId", "Brand", "No brand", brands],
-                ] as const
-              ).map(([key, label, empty, options]) => (
-                <Field key={key} id={key} label={label}>
-                  <select id={key} value={values[key]} onChange={(event) => update(key, event.target.value)} className={field}>
-                    <option value="">{empty}</option>
-                    {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-                  </select>
-                </Field>
-              ))}
+              <Field id="brandId" label="Brand">
+                <select id="brandId" value={values.brandId} onChange={(event) => update("brandId", event.target.value)} className={field}>
+                  <option value="">No brand</option>
+                  {brands.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
+              </Field>
             </div>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 xl:col-span-3">
               <Field id="description" label="Description" hint={`${values.description.length} characters`}>
                 <textarea
                   id="description"
@@ -214,7 +215,7 @@ export function SellerProductForm({
             <div>
               {priceInput("salePrice", "Sale price (Rs) *", "What the shopper pays")}
             </div>
-            <div>
+            <div className="sm:col-span-2 xl:col-span-1">
               {priceInput("purchasePrice", "Purchase price (Rs) *", "What you paid")}
             </div>
             {hasPrice && (
@@ -238,11 +239,12 @@ export function SellerProductForm({
             )}
             <div className="sm:col-span-2 xl:col-span-2">
               <Field id="imageUrl" label="Product image">
-              <ProductImageField
-                value={values.imageUrl}
-                onChange={(value) => update("imageUrl", value)}
-                disabled={isPending}
-              />
+                <ProductImageField
+                  value={values.imageUrl}
+                  onChange={(value) => update("imageUrl", value)}
+                  disabled={isPending}
+                  variant="dashed"
+                />
               </Field>
             </div>
             <div className="sm:col-span-2 xl:col-span-1">
@@ -265,9 +267,9 @@ export function SellerProductForm({
           </p>
         )}
 
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur">
+        <div className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {confirmDiscard ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="flex w-full flex-wrap items-center gap-2 text-sm sm:w-auto">
               <span>Discard unsaved changes?</span>
               <Button type="button" variant="outline" className={secondary} onClick={leave}>Discard</Button>
               <Button type="button" variant="outline" className={secondary} onClick={() => setConfirmDiscard(false)}>
@@ -278,15 +280,15 @@ export function SellerProductForm({
             <Button
               type="button"
               variant="outline"
-              className={secondary}
+              className={`${secondary} w-full sm:w-auto`}
               onClick={() => (isDirty ? setConfirmDiscard(true) : leave())}
             >
               Cancel
             </Button>
           )}
-          <div className="ml-auto flex items-center gap-3">
+          <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
             <span className="hidden text-sm text-text-secondary sm:inline">An admin reviews it before approval.</span>
-            <Button type="submit" className={primary} disabled={isPending || Boolean(productId && !isDirty)}>
+            <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isPending || Boolean(productId && !isDirty)}>
               {isPending ? "Submitting..." : "Submit for approval"}
             </Button>
           </div>
