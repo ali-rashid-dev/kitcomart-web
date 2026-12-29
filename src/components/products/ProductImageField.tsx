@@ -23,11 +23,36 @@ export function ProductImageField({
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const editGeneration = useRef(0);
   const uploadStartGeneration = useRef(0);
+  const blobPreview = useRef<string | null>(null);
   const imageSrc = localPreview ?? getSupportedImageSrc(value);
 
   useEffect(() => () => {
-    if (localPreview?.startsWith("blob:")) URL.revokeObjectURL(localPreview);
-  }, [localPreview]);
+    if (blobPreview.current?.startsWith("blob:")) URL.revokeObjectURL(blobPreview.current);
+  }, []);
+
+  function parseServerImageUrl(serverData: unknown): string | undefined {
+    let current = serverData;
+    for (let depth = 0; depth < 3; depth += 1) {
+      if (typeof current === "string") {
+        try {
+          current = JSON.parse(current) as unknown;
+        } catch {
+          return undefined;
+        }
+        continue;
+      }
+      if (
+        current &&
+        typeof current === "object" &&
+        "imageUrl" in current &&
+        typeof current.imageUrl === "string"
+      ) {
+        return current.imageUrl;
+      }
+      return undefined;
+    }
+    return undefined;
+  }
 
   return (
     <div className="space-y-3">
@@ -35,7 +60,20 @@ export function ProductImageField({
         <div className={`relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border bg-muted ${variant === "dashed" ? "border-2 border-dashed border-border bg-background" : ""}`}>
           {imageSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageSrc} alt="Product image preview" className="size-full object-cover" />
+            <img
+              src={imageSrc}
+              alt="Product image preview"
+              className="size-full object-cover"
+              onLoad={() => setUploadStatus("Preview loaded.")}
+              onError={() => {
+                if (blobPreview.current) {
+                  setLocalPreview(blobPreview.current);
+                  setUploadStatus("Uploaded URL failed; selected-file preview is shown.");
+                } else {
+                  setUploadStatus("Preview URL could not be loaded.");
+                }
+              }}
+            />
           ) : (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <ImageIcon className="size-5" />
@@ -77,8 +115,9 @@ export function ProductImageField({
             console.log("[ProductImage] Upload began", files[0]?.name);
             uploadStartGeneration.current = editGeneration.current;
             setUploadStatus("Uploading selected image...");
-            if (localPreview?.startsWith("blob:")) URL.revokeObjectURL(localPreview);
-            setLocalPreview(URL.createObjectURL(files[0]));
+            if (blobPreview.current?.startsWith("blob:")) URL.revokeObjectURL(blobPreview.current);
+            blobPreview.current = URL.createObjectURL(files[0]);
+            setLocalPreview(blobPreview.current);
             return files;
           }}
           onClientUploadComplete={(res) => {
@@ -88,22 +127,7 @@ export function ProductImageField({
               return;
             }
             const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
-            let serverImageUrl: string | undefined;
-            if (typeof rawServerData === "string") {
-              try {
-                const parsed = JSON.parse(rawServerData) as { imageUrl?: unknown };
-                if (typeof parsed.imageUrl === "string") serverImageUrl = parsed.imageUrl;
-              } catch {
-                serverImageUrl = undefined;
-              }
-            } else if (
-              rawServerData &&
-              typeof rawServerData === "object" &&
-              "imageUrl" in rawServerData &&
-              typeof rawServerData.imageUrl === "string"
-            ) {
-              serverImageUrl = rawServerData.imageUrl;
-            }
+            const serverImageUrl = parseServerImageUrl(rawServerData);
             const uploadedUrl =
               serverImageUrl ??
               res?.[0]?.ufsUrl ??

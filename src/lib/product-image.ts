@@ -26,6 +26,7 @@ export async function buildProductImage(source: Uint8Array) {
 
 export async function uploadProductImage(
   sourceUrl: string,
+  keepSource = false,
 ): Promise<string> {
   const url = new URL(sourceUrl);
   if (
@@ -61,8 +62,10 @@ export async function uploadProductImage(
     throw new Error("UploadThing could not store the optimized product images.");
   }
 
-  if (!(await deleteUploadThingFile(sourceUrl))) {
-    console.error("[ProductImages] Optimized image uploaded, but the original file could not be deleted.");
+  if (!keepSource) {
+    if (!(await deleteUploadThingFile(sourceUrl))) {
+      console.error("[ProductImages] Optimized image uploaded, but the original file could not be deleted.");
+    }
   }
 
   return result.data.ufsUrl;

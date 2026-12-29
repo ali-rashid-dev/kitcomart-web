@@ -82,7 +82,7 @@ export const ourFileRouter = {
     })
     .onUploadComplete(async ({ metadata, file }) => {
       try {
-        const imageUrl = await uploadProductImage(file.ufsUrl);
+        const imageUrl = await uploadProductImage(file.ufsUrl, true);
         return { uploadedBy: metadata.userId, imageUrl };
       } catch (error) {
         console.error("[ProductImages] Failed to optimize product image.", error);
