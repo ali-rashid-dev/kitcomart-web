@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUploadThing } from "@/lib/uploadthing";
 import { getSupportedImageSrc } from "@/lib/image";
+import { processProductImageAction } from "@/app/api/uploadthing/process-image-action";
 
 export function ProductImageField({
   value,
@@ -25,6 +26,7 @@ export function ProductImageField({
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [previewStatus, setPreviewStatus] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [processing, setProcessing] = useState(false);
   const editGeneration = useRef(0);
   const uploadStartGeneration = useRef(0);
   const blobPreview = useRef<string | null>(null);
@@ -72,13 +74,14 @@ export function ProductImageField({
       console.error("[ProductImage] Upload error", error);
       setLocalPreview(null);
       setUploadStatus(`Upload failed: ${error.message}`);
+      setProcessing(false);
       toast.error(`Upload failed: ${error.message}`);
     },
   });
 
   useEffect(() => {
-    onUploadingChange?.(isUploading);
-  }, [isUploading, onUploadingChange]);
+    onUploadingChange?.(isUploading || processing);
+  }, [isUploading, processing, onUploadingChange]);
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -89,6 +92,7 @@ export function ProductImageField({
     uploadedUrlFailed.current = false;
     setUploadProgress(0);
     setUploadStatus("Uploading selected image...");
+    setProcessing(false);
     clearBlobPreview();
     blobPreview.current = URL.createObjectURL(file);
     setLocalPreview(blobPreview.current);
@@ -100,17 +104,24 @@ export function ProductImageField({
       setUploadStatus("Upload finished, but your edited URL was kept.");
       return;
     }
-    const rawServerData = (res?.[0] as unknown as { serverData?: unknown })?.serverData;
-    const serverImageUrl = parseServerImageUrl(rawServerData);
     const uploadedUrl =
-      serverImageUrl ??
+      parseServerImageUrl((res?.[0] as unknown as { serverData?: unknown })?.serverData) ??
       res?.[0]?.ufsUrl ??
       res?.[0]?.url;
     console.log("[ProductImage] Extracted URL", uploadedUrl);
     if (uploadedUrl) {
-      setLocalPreview(uploadedUrl);
-      setUploadStatus(`Uploaded URL: ${uploadedUrl}`);
-      onChange(uploadedUrl);
+      setProcessing(true);
+      setUploadStatus("Processing product image...");
+      const processed = await processProductImageAction(uploadedUrl);
+      setProcessing(false);
+      if (!processed.success) {
+        setUploadStatus(processed.error);
+        toast.error(processed.error);
+        return;
+      }
+      setLocalPreview(processed.imageUrl);
+      setUploadStatus(`Uploaded URL: ${processed.imageUrl}`);
+      onChange(processed.imageUrl);
       toast.success("Product image uploaded.");
     } else {
       setUploadStatus("Upload completed, but no image URL was returned.");
