@@ -21,9 +21,11 @@ export function ProductImageField({
 }) {
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [previewStatus, setPreviewStatus] = useState<string | null>(null);
   const editGeneration = useRef(0);
   const uploadStartGeneration = useRef(0);
   const blobPreview = useRef<string | null>(null);
+  const uploadedUrlFailed = useRef(false);
   const imageSrc = localPreview ?? getSupportedImageSrc(value);
 
   useEffect(() => () => {
@@ -51,7 +53,13 @@ export function ProductImageField({
       }
       return undefined;
     }
+
     return undefined;
+  }
+
+  function clearBlobPreview() {
+    if (blobPreview.current?.startsWith("blob:")) URL.revokeObjectURL(blobPreview.current);
+    blobPreview.current = null;
   }
 
   return (
@@ -64,13 +72,17 @@ export function ProductImageField({
               src={imageSrc}
               alt="Product image preview"
               className="size-full object-cover"
-              onLoad={() => setUploadStatus("Preview loaded.")}
+              onLoad={() => {
+                if (!uploadedUrlFailed.current) setPreviewStatus("Preview loaded.");
+              }}
               onError={() => {
                 if (blobPreview.current) {
+                  uploadedUrlFailed.current = true;
                   setLocalPreview(blobPreview.current);
-                  setUploadStatus("Uploaded URL failed; selected-file preview is shown.");
+                  setPreviewStatus("Uploaded URL failed; selected-file preview is shown.");
                 } else {
-                  setUploadStatus("Preview URL could not be loaded.");
+                  uploadedUrlFailed.current = false;
+                  setPreviewStatus("Preview URL could not be loaded.");
                 }
               }}
             />
@@ -88,6 +100,8 @@ export function ProductImageField({
               className="absolute right-2 top-2 size-8"
               onClick={() => {
                 editGeneration.current += 1;
+                clearBlobPreview();
+                uploadedUrlFailed.current = false;
                 setLocalPreview(null);
                 onChange("");
               }}
@@ -114,8 +128,9 @@ export function ProductImageField({
           onBeforeUploadBegin={(files) => {
             console.log("[ProductImage] Upload began", files[0]?.name);
             uploadStartGeneration.current = editGeneration.current;
+            uploadedUrlFailed.current = false;
             setUploadStatus("Uploading selected image...");
-            if (blobPreview.current?.startsWith("blob:")) URL.revokeObjectURL(blobPreview.current);
+            clearBlobPreview();
             blobPreview.current = URL.createObjectURL(files[0]);
             setLocalPreview(blobPreview.current);
             return files;
@@ -156,6 +171,8 @@ export function ProductImageField({
         value={value}
         onChange={(event) => {
           editGeneration.current += 1;
+          clearBlobPreview();
+          uploadedUrlFailed.current = false;
           setLocalPreview(null);
           onChange(event.target.value);
         }}
@@ -164,6 +181,9 @@ export function ProductImageField({
       />
       {uploadStatus && (
         <p role="status" className="break-all text-xs text-text-secondary">{uploadStatus}</p>
+      )}
+      {previewStatus && (
+        <p role="status" className="break-all text-xs text-text-secondary">{previewStatus}</p>
       )}
     </div>
   );
