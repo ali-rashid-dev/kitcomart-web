@@ -64,6 +64,8 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
+  const [useGeneratedSeo, setUseGeneratedSeo] = useState(true);
+  const [initialUseGeneratedSeo, setInitialUseGeneratedSeo] = useState(true);
   const latestProductId = useRef(productId);
   latestProductId.current = productId;
 
@@ -137,6 +139,17 @@ export function ProductFormPage({ productId }: { productId?: string }) {
         if (!result.success) return fail(result.error.message);
         setSlugEdited(true);
         reset(toFormValues(result.data));
+        const hasCustomSeo = [
+          result.data.seoTitle,
+          result.data.metaDescription,
+          result.data.focusKeyword,
+          result.data.canonicalUrl,
+          result.data.ogTitle,
+          result.data.ogDescription,
+          result.data.ogImage,
+        ].some(Boolean);
+        setUseGeneratedSeo(!hasCustomSeo);
+        setInitialUseGeneratedSeo(!hasCustomSeo);
         setProductReady(true);
       })
       .catch((error: unknown) => {
@@ -146,12 +159,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
   }, [productId, productRequestVersion, reset]);
 
   // Warn before closing or refreshing the tab with unsaved edits.
+  const seoIsDirty = useGeneratedSeo !== initialUseGeneratedSeo;
+
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isDirty && !seoIsDirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty]);
+  }, [isDirty, seoIsDirty]);
 
   async function onSubmit(values: ProductFormValues) {
     clearErrors();
@@ -162,13 +177,13 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       categoryId: values.categoryId || null,
       imageUrl: values.imageUrl || null,
       description: values.description || null,
-      seoTitle: values.seoTitle || null,
-      metaDescription: values.metaDescription || null,
-      focusKeyword: values.focusKeyword || null,
-      canonicalUrl: values.canonicalUrl || null,
-      ogTitle: values.ogTitle || null,
-      ogDescription: values.ogDescription || null,
-      ogImage: values.ogImage || null,
+      seoTitle: useGeneratedSeo ? null : values.seoTitle || null,
+      metaDescription: useGeneratedSeo ? null : values.metaDescription || null,
+      focusKeyword: useGeneratedSeo ? null : values.focusKeyword || null,
+      canonicalUrl: useGeneratedSeo ? null : values.canonicalUrl || null,
+      ogTitle: useGeneratedSeo ? null : values.ogTitle || null,
+      ogDescription: useGeneratedSeo ? null : values.ogDescription || null,
+      ogImage: useGeneratedSeo ? null : values.ogImage || null,
     };
     try {
       const result = productId
@@ -303,43 +318,58 @@ export function ProductFormPage({ productId }: { productId?: string }) {
               </div>
               <div className="sm:col-span-2 xl:col-span-3">
                 <h2 className="font-semibold">Search engine optimization</h2>
-                <p className="text-sm text-text-secondary">Leave fields blank to use generated defaults.</p>
+                <label className="mt-3 flex cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={useGeneratedSeo}
+                    onChange={(event) => setUseGeneratedSeo(event.target.checked)}
+                    className="size-4 rounded border-border text-primary focus-visible:ring-2 focus-visible:ring-primary"
+                  />
+                  Use generated SEO defaults
+                </label>
+                <p className="mt-1 text-sm text-text-secondary">
+                  Hide custom SEO fields and generate title, description, keyword, canonical URL, and social fields automatically.
+                </p>
               </div>
-              <div className="sm:col-span-2 xl:col-span-3">
-                <Field id="seoTitle" label="SEO title" hint="Recommended: 50–60 characters." error={errors.seoTitle?.message}>
-                  <Input id="seoTitle" maxLength={70} className={field} {...register("seoTitle")} />
-                </Field>
-              </div>
-              <div className="sm:col-span-2 xl:col-span-3">
-                <Field id="metaDescription" label="Meta description" hint="Recommended: 150–160 characters." error={errors.metaDescription?.message}>
-                  <textarea id="metaDescription" maxLength={160} className={`${field} h-auto min-h-24 py-3`} {...register("metaDescription")} />
-                </Field>
-              </div>
-              <div>
-                <Field id="focusKeyword" label="Focus keyword" error={errors.focusKeyword?.message}>
-                  <Input id="focusKeyword" maxLength={100} className={field} {...register("focusKeyword")} />
-                </Field>
-              </div>
-              <div className="sm:col-span-2 xl:col-span-2">
-                <Field id="canonicalUrl" label="Canonical URL" error={errors.canonicalUrl?.message}>
-                  <Input id="canonicalUrl" maxLength={2048} placeholder="https://kitcomart.com/products/product-slug" className={field} {...register("canonicalUrl")} />
-                </Field>
-              </div>
-              <div className="sm:col-span-2 xl:col-span-3">
-                <Field id="ogTitle" label="Social title" error={errors.ogTitle?.message}>
-                  <Input id="ogTitle" maxLength={70} className={field} {...register("ogTitle")} />
-                </Field>
-              </div>
-              <div className="sm:col-span-2 xl:col-span-3">
-                <Field id="ogDescription" label="Social description" error={errors.ogDescription?.message}>
-                  <textarea id="ogDescription" maxLength={160} className={`${field} h-auto min-h-24 py-3`} {...register("ogDescription")} />
-                </Field>
-              </div>
-              <div className="sm:col-span-2 xl:col-span-3">
-                <Field id="ogImage" label="Social image URL" hint="Defaults to the primary product image." error={errors.ogImage?.message}>
-                  <Input id="ogImage" maxLength={2048} className={field} {...register("ogImage")} />
-                </Field>
-              </div>
+              {!useGeneratedSeo && (
+                <>
+                  <div className="sm:col-span-2 xl:col-span-3">
+                    <Field id="seoTitle" label="SEO title" hint="Recommended: 50–60 characters." error={errors.seoTitle?.message}>
+                      <Input id="seoTitle" maxLength={70} className={field} {...register("seoTitle")} />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 xl:col-span-3">
+                    <Field id="metaDescription" label="Meta description" hint="Recommended: 150–160 characters." error={errors.metaDescription?.message}>
+                      <textarea id="metaDescription" maxLength={160} className={`${field} h-auto min-h-24 py-3`} {...register("metaDescription")} />
+                    </Field>
+                  </div>
+                  <div>
+                    <Field id="focusKeyword" label="Focus keyword" error={errors.focusKeyword?.message}>
+                      <Input id="focusKeyword" maxLength={100} className={field} {...register("focusKeyword")} />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 xl:col-span-2">
+                    <Field id="canonicalUrl" label="Canonical URL" error={errors.canonicalUrl?.message}>
+                      <Input id="canonicalUrl" maxLength={2048} placeholder="https://kitcomart.com/products/product-slug" className={field} {...register("canonicalUrl")} />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 xl:col-span-3">
+                    <Field id="ogTitle" label="Social title" error={errors.ogTitle?.message}>
+                      <Input id="ogTitle" maxLength={70} className={field} {...register("ogTitle")} />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 xl:col-span-3">
+                    <Field id="ogDescription" label="Social description" error={errors.ogDescription?.message}>
+                      <textarea id="ogDescription" maxLength={160} className={`${field} h-auto min-h-24 py-3`} {...register("ogDescription")} />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 xl:col-span-3">
+                    <Field id="ogImage" label="Social image URL" hint="Defaults to the primary product image." error={errors.ogImage?.message}>
+                      <Input id="ogImage" maxLength={2048} className={field} {...register("ogImage")} />
+                    </Field>
+                  </div>
+                </>
+              )}
               <div>
                 <Field id="price" label="Retail price (Rs) *" error={errors.price?.message}>
                     <Input
@@ -455,14 +485,14 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                 type="button"
                 variant="outline"
                 className={`${secondary} w-full sm:w-auto`}
-                onClick={() => (isDirty ? setConfirmDiscard(true) : leave())}
+                onClick={() => (isDirty || seoIsDirty ? setConfirmDiscard(true) : leave())}
               >
                 <ArrowLeft className="mr-2 size-4" /> Cancel
               </Button>
             )}
             <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
-              {isDirty && <span className="text-sm text-text-secondary">Unsaved changes</span>}
-              <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isSubmitting || imageUploading || Boolean(productId && !isDirty)}>
+              {(isDirty || seoIsDirty) && <span className="text-sm text-text-secondary">Unsaved changes</span>}
+              <Button type="submit" className={`${primary} w-full sm:w-auto`} disabled={isSubmitting || imageUploading || Boolean(productId && !isDirty && !seoIsDirty)}>
                 {isSubmitting ? "Saving..." : productId ? "Save changes" : "Create product"}
               </Button>
             </div>
