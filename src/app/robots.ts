@@ -4,7 +4,12 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
-        userAgent: "*",
+        userAgent: [
+          "*",
+          "OAI-SearchBot",
+          "Claude-SearchBot",
+          "PerplexityBot",
+        ],
         allow: "/",
         disallow: [
           "/api/",
@@ -21,18 +26,6 @@ export default function robots(): MetadataRoute.Robots {
           "/forgot-password",
           "/reset-password",
         ],
-      },
-      {
-        userAgent: "OAI-SearchBot",
-        allow: "/",
-      },
-      {
-        userAgent: "Claude-SearchBot",
-        allow: "/",
-      },
-      {
-        userAgent: "PerplexityBot",
-        allow: "/",
       },
     ],
     sitemap: "https://kitcomart.com/sitemap.xml",

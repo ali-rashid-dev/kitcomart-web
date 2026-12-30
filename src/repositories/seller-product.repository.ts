@@ -356,14 +356,18 @@ export async function approveProductSubmission(data: {
     });
     if (claimed.count !== 1) return null;
 
+    const generatedSeo = submission.productId
+      ? null
+      : generateProductSeo({
+          name: data.payload.name,
+          slug: data.slug,
+          description: data.payload.description,
+          imageUrl: data.payload.imageUrl,
+        });
+
     const productData = {
       ...sellerProductData(data.payload),
-      ...generateProductSeo({
-        name: data.payload.name,
-        slug: data.slug,
-        description: data.payload.description,
-        imageUrl: data.payload.imageUrl,
-      }),
+      ...(generatedSeo ?? {}),
       slug: data.slug,
       isPublished: true,
       deletedAt: null,

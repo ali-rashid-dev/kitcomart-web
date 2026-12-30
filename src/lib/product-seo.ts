@@ -25,6 +25,8 @@ export function generateProductSeo(input: {
   const slug = input.slug?.trim() || slugify(name);
   const context = input.brandName || input.categoryName;
   const description = input.description?.trim();
+  const seoTitle = `${name} Price in Pakistan | Kitcomart`;
+  const ogTitle = `${name} | Kitcomart`;
   const metaDescription = description
     ? `Buy ${name} online from Kitcomart. ${description.slice(0, 85).replace(/\s+\S*$/, "")} Shop quality groceries with convenient delivery.`
     : context
@@ -33,11 +35,11 @@ export function generateProductSeo(input: {
 
   return {
     slug,
-    seoTitle: `${name} Price in Pakistan | Kitcomart`,
+    seoTitle: seoTitle.length <= 70 ? seoTitle : seoTitle.slice(0, 70),
     metaDescription: metaDescription.slice(0, 160),
     focusKeyword: name,
     canonicalUrl: `${BASE_URL}/products/${slug}`,
-    ogTitle: `${name} | Kitcomart`,
+    ogTitle: ogTitle.length <= 70 ? ogTitle : ogTitle.slice(0, 70),
     ogDescription: metaDescription.slice(0, 160),
     ogImage: input.imageUrl || null,
   };
