@@ -322,7 +322,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
               </div>
               <div className="sm:col-span-2 xl:col-span-2">
                 <Field id="canonicalUrl" label="Canonical URL" error={errors.canonicalUrl?.message}>
-                  <Input id="canonicalUrl" maxLength={500} placeholder="https://kitcomart.com/products/product-slug" className={field} {...register("canonicalUrl")} />
+                  <Input id="canonicalUrl" maxLength={2048} placeholder="https://kitcomart.com/products/product-slug" className={field} {...register("canonicalUrl")} />
                 </Field>
               </div>
               <div className="sm:col-span-2 xl:col-span-3">
@@ -337,7 +337,7 @@ export function ProductFormPage({ productId }: { productId?: string }) {
               </div>
               <div className="sm:col-span-2 xl:col-span-3">
                 <Field id="ogImage" label="Social image URL" hint="Defaults to the primary product image." error={errors.ogImage?.message}>
-                  <Input id="ogImage" maxLength={500} className={field} {...register("ogImage")} />
+                  <Input id="ogImage" maxLength={2048} className={field} {...register("ogImage")} />
                 </Field>
               </div>
               <div>

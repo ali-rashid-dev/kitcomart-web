@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { slugify } from "@/validations/product";
+import { MAX_URL_LENGTH, slugify } from "@/validations/product";
 
 const amountSchema = z.coerce
   .number()
@@ -16,7 +16,7 @@ export const sellerProductSubmissionSchema = z.object({
   name: z.string().trim().min(1).max(100),
   slug: z.string().trim().optional().transform((value) => value ? slugify(value) : undefined),
   description: z.string().max(1000).nullable().optional(),
-  imageUrl: z.string().trim().nullable().optional(),
+  imageUrl: z.string().trim().max(MAX_URL_LENGTH).nullable().optional(),
   categoryId: z.string().trim().nullable().optional(),
   brandId: z.string().trim().nullable().optional(),
   enabled: z.boolean().default(true),
@@ -47,7 +47,7 @@ export const sellerProductPayloadSchema = z.object({
   name: z.string().trim().min(1).max(100),
   slug: z.string().trim().min(1).max(150),
   description: z.string().nullable(),
-  imageUrl: z.string().nullable(),
+  imageUrl: z.string().max(MAX_URL_LENGTH).nullable(),
   categoryId: z.string().nullable(),
   brandId: z.string().nullable(),
   enabled: z.boolean(),

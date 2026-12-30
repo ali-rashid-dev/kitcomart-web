@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const MAX_URL_LENGTH = 2048;
+
 export function slugify(text: string): string {
   return text
     .toString()
@@ -33,7 +35,11 @@ export const createProductSchema = z.object({
     .string()
     .trim()
     .optional()
-    .transform((val) => (val && val.length > 0 ? slugify(val) : undefined)),
+    .transform((val) => (val && val.length > 0 ? slugify(val) : undefined))
+    .refine(
+      (val) => val === undefined || `https://kitcomart.com/products/${val}`.length <= MAX_URL_LENGTH,
+      "Generated canonical URL cannot exceed 2048 characters",
+    ),
   description: z
     .string()
     .max(1000, "Description cannot exceed 1000 characters")
@@ -65,14 +71,14 @@ export const createProductSchema = z.object({
       (val) => val === null || (typeof val === "number" && val >= 0 && val <= 10000000),
       { message: "Sale price must be between Rs 0 and Rs 10,000,000" }
     ),
-  imageUrl: z.string().nullable().optional(),
+  imageUrl: z.string().max(MAX_URL_LENGTH).nullable().optional(),
   seoTitle: z.string().max(70).nullable().optional(),
   metaDescription: z.string().max(160).nullable().optional(),
   focusKeyword: z.string().max(100).nullable().optional(),
-  canonicalUrl: z.string().max(500).nullable().optional(),
+  canonicalUrl: z.string().max(MAX_URL_LENGTH).nullable().optional(),
   ogTitle: z.string().max(70).nullable().optional(),
   ogDescription: z.string().max(160).nullable().optional(),
-  ogImage: z.string().max(500).nullable().optional(),
+  ogImage: z.string().max(MAX_URL_LENGTH).nullable().optional(),
   enabled: z.boolean().optional().default(true),
   brandId: z.string().nullable().optional(),
   categoryId: z.string().nullable().optional(),
@@ -90,7 +96,11 @@ export const updateProductSchema = z.object({
     .string()
     .trim()
     .optional()
-    .transform((val) => (val && val.length > 0 ? slugify(val) : undefined)),
+    .transform((val) => (val && val.length > 0 ? slugify(val) : undefined))
+    .refine(
+      (val) => val === undefined || `https://kitcomart.com/products/${val}`.length <= MAX_URL_LENGTH,
+      "Generated canonical URL cannot exceed 2048 characters",
+    ),
   description: z
     .string()
     .max(1000, "Description cannot exceed 1000 characters")
@@ -124,14 +134,14 @@ export const updateProductSchema = z.object({
       { message: "Sale price must be between Rs 0 and Rs 10,000,000" }
     )
     .optional(),
-  imageUrl: z.string().nullable().optional(),
+  imageUrl: z.string().max(MAX_URL_LENGTH).nullable().optional(),
   seoTitle: z.string().max(70).nullable().optional(),
   metaDescription: z.string().max(160).nullable().optional(),
   focusKeyword: z.string().max(100).nullable().optional(),
-  canonicalUrl: z.string().max(500).nullable().optional(),
+  canonicalUrl: z.string().max(MAX_URL_LENGTH).nullable().optional(),
   ogTitle: z.string().max(70).nullable().optional(),
   ogDescription: z.string().max(160).nullable().optional(),
-  ogImage: z.string().max(500).nullable().optional(),
+  ogImage: z.string().max(MAX_URL_LENGTH).nullable().optional(),
   enabled: z.boolean().optional(),
   brandId: z.string().nullable().optional(),
   categoryId: z.string().nullable().optional(),
