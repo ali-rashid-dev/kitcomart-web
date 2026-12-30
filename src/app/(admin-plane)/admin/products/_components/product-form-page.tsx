@@ -30,6 +30,13 @@ type ProductFormValues = {
   purchasePrice: number | null;
   salePrice: number | null;
   imageUrl: string;
+  seoTitle: string;
+  metaDescription: string;
+  focusKeyword: string;
+  canonicalUrl: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
   enabled: boolean;
   brandId: string;
   categoryId: string;
@@ -78,6 +85,13 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       purchasePrice: null,
       salePrice: null,
       imageUrl: "",
+      seoTitle: "",
+      metaDescription: "",
+      focusKeyword: "",
+      canonicalUrl: "",
+      ogTitle: "",
+      ogDescription: "",
+      ogImage: "",
       enabled: true,
       brandId: "",
       categoryId: "",
@@ -148,6 +162,13 @@ export function ProductFormPage({ productId }: { productId?: string }) {
       categoryId: values.categoryId || null,
       imageUrl: values.imageUrl || null,
       description: values.description || null,
+      seoTitle: values.seoTitle || null,
+      metaDescription: values.metaDescription || null,
+      focusKeyword: values.focusKeyword || null,
+      canonicalUrl: values.canonicalUrl || null,
+      ogTitle: values.ogTitle || null,
+      ogDescription: values.ogDescription || null,
+      ogImage: values.ogImage || null,
     };
     try {
       const result = productId
@@ -278,6 +299,45 @@ export function ProductFormPage({ productId }: { productId?: string }) {
                     className={`${field} h-auto min-h-32 py-3`}
                     {...register("description")}
                   />
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-3">
+                <h2 className="font-semibold">Search engine optimization</h2>
+                <p className="text-sm text-text-secondary">Leave fields blank to use generated defaults.</p>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-3">
+                <Field id="seoTitle" label="SEO title" hint="Recommended: 50–60 characters." error={errors.seoTitle?.message}>
+                  <Input id="seoTitle" maxLength={70} className={field} {...register("seoTitle")} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-3">
+                <Field id="metaDescription" label="Meta description" hint="Recommended: 150–160 characters." error={errors.metaDescription?.message}>
+                  <textarea id="metaDescription" maxLength={160} className={`${field} h-auto min-h-24 py-3`} {...register("metaDescription")} />
+                </Field>
+              </div>
+              <div>
+                <Field id="focusKeyword" label="Focus keyword" error={errors.focusKeyword?.message}>
+                  <Input id="focusKeyword" maxLength={100} className={field} {...register("focusKeyword")} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-2">
+                <Field id="canonicalUrl" label="Canonical URL" error={errors.canonicalUrl?.message}>
+                  <Input id="canonicalUrl" maxLength={500} placeholder="https://kitcomart.com/products/product-slug" className={field} {...register("canonicalUrl")} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-3">
+                <Field id="ogTitle" label="Social title" error={errors.ogTitle?.message}>
+                  <Input id="ogTitle" maxLength={70} className={field} {...register("ogTitle")} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-3">
+                <Field id="ogDescription" label="Social description" error={errors.ogDescription?.message}>
+                  <textarea id="ogDescription" maxLength={160} className={`${field} h-auto min-h-24 py-3`} {...register("ogDescription")} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-3">
+                <Field id="ogImage" label="Social image URL" hint="Defaults to the primary product image." error={errors.ogImage?.message}>
+                  <Input id="ogImage" maxLength={500} className={field} {...register("ogImage")} />
                 </Field>
               </div>
               <div>
@@ -442,6 +502,13 @@ function toFormValues(product: SerializedProduct): ProductFormValues {
     purchasePrice: product.purchasePrice,
     salePrice: product.salePrice,
     imageUrl: product.imageUrl ?? "",
+    seoTitle: product.seoTitle ?? "",
+    metaDescription: product.metaDescription ?? "",
+    focusKeyword: product.focusKeyword ?? "",
+    canonicalUrl: product.canonicalUrl ?? "",
+    ogTitle: product.ogTitle ?? "",
+    ogDescription: product.ogDescription ?? "",
+    ogImage: product.ogImage ?? "",
     enabled: product.enabled,
     brandId: product.brandId ?? "",
     categoryId: product.categoryId ?? "",

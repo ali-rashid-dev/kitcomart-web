@@ -36,6 +36,13 @@ const customerProductSelect = {
   price: true,
   salePrice: true,
   imageUrl: true,
+  seoTitle: true,
+  metaDescription: true,
+  focusKeyword: true,
+  canonicalUrl: true,
+  ogTitle: true,
+  ogDescription: true,
+  ogImage: true,
   enabled: true,
   brandId: true,
   brand: true,
@@ -263,6 +270,13 @@ export async function createProduct(data: {
   purchasePrice?: number | Prisma.Decimal | null;
   salePrice?: number | Prisma.Decimal | null;
   imageUrl?: string | null;
+  seoTitle?: string | null;
+  metaDescription?: string | null;
+  focusKeyword?: string | null;
+  canonicalUrl?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  ogImage?: string | null;
   enabled?: boolean;
   brandId?: string | null;
   categoryId?: string | null;
@@ -276,6 +290,13 @@ export async function createProduct(data: {
       purchasePrice: data.purchasePrice ?? null,
       salePrice: data.salePrice ?? null,
       imageUrl: data.imageUrl ?? null,
+      seoTitle: data.seoTitle ?? null,
+      metaDescription: data.metaDescription ?? null,
+      focusKeyword: data.focusKeyword ?? null,
+      canonicalUrl: data.canonicalUrl ?? null,
+      ogTitle: data.ogTitle ?? null,
+      ogDescription: data.ogDescription ?? null,
+      ogImage: data.ogImage ?? null,
       enabled: data.enabled ?? true,
       brandId: data.brandId ?? null,
       categoryId: data.categoryId ?? null,
@@ -294,6 +315,13 @@ export async function updateProduct(
     purchasePrice?: number | Prisma.Decimal | null;
     salePrice?: number | Prisma.Decimal | null;
     imageUrl?: string | null;
+    seoTitle?: string | null;
+    metaDescription?: string | null;
+    focusKeyword?: string | null;
+    canonicalUrl?: string | null;
+    ogTitle?: string | null;
+    ogDescription?: string | null;
+    ogImage?: string | null;
     enabled?: boolean;
     brandId?: string | null;
     categoryId?: string | null;
@@ -309,6 +337,13 @@ export async function updateProduct(
         ...(data.purchasePrice !== undefined && { purchasePrice: data.purchasePrice }),
         ...(data.salePrice !== undefined && { salePrice: data.salePrice }),
         ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+        ...(data.seoTitle !== undefined && { seoTitle: data.seoTitle }),
+        ...(data.metaDescription !== undefined && { metaDescription: data.metaDescription }),
+        ...(data.focusKeyword !== undefined && { focusKeyword: data.focusKeyword }),
+        ...(data.canonicalUrl !== undefined && { canonicalUrl: data.canonicalUrl }),
+        ...(data.ogTitle !== undefined && { ogTitle: data.ogTitle }),
+        ...(data.ogDescription !== undefined && { ogDescription: data.ogDescription }),
+        ...(data.ogImage !== undefined && { ogImage: data.ogImage }),
         ...(data.enabled !== undefined && { enabled: data.enabled }),
         ...(data.brandId !== undefined && { brandId: data.brandId }),
         ...(data.categoryId !== undefined && { categoryId: data.categoryId }),

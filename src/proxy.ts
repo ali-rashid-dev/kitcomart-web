@@ -34,6 +34,8 @@ const PUBLIC_PREFIXES = [
   "/delivery-information",
   "/return-and-refund-policy",
   "/support",
+  "/robots.txt",
+  "/sitemap.xml",
 ];
 
 function isPublicPath(pathname: string): boolean {

@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { ProductPurchaseExperience } from "@/components/products/ProductPurchaseExperience";
 import { toCustomerProduct } from "@/components/products/data";
 import type { Metadata } from "next";
+import { generateProductSeo } from "@/lib/product-seo";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -13,18 +14,37 @@ interface ProductPageProps {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = await findCustomerProductBySlug(slug);
-  if (!product) return {};
+  if (!product) {
+    return {
+      title: "Product Not Found | Kitcomart",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
 
-  const description = `${product.name} — high-quality daily essential or monthly grocery at a low price. Fast 20-minute doorstep delivery with KitcoMart quick e-commerce.`;
+  const generated = generateProductSeo({
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    imageUrl: product.imageUrl,
+  });
+  const description = product.metaDescription ?? generated.metaDescription;
+  const ogImage = product.ogImage ?? generated.ogImage;
   return {
-    title: `${product.name} — Daily Essential & Monthly Grocery | KitcoMart`,
+    title: product.seoTitle ?? generated.seoTitle,
     description,
-    alternates: { canonical: `/products/${slug}` },
+    keywords: product.focusKeyword ?? generated.focusKeyword,
+    alternates: { canonical: product.canonicalUrl ?? `/products/${slug}` },
     openGraph: {
-      title: `${product.name} — KitcoMart`,
-      description,
-      url: `/products/${slug}`,
+      title: product.ogTitle ?? product.seoTitle ?? generated.ogTitle,
+      description: product.ogDescription ?? description,
+      url: product.canonicalUrl ?? `/products/${slug}`,
       type: "website",
+      images: ogImage
+        ? [{ url: ogImage, alt: `${product.name} product image` }]
+        : undefined,
     },
   };
 }

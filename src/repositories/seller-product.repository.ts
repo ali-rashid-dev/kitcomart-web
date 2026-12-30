@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type { SellerProductPayload } from "@/validations/seller-product";
+import { generateProductSeo } from "@/lib/product-seo";
 
 const productRelations = {
   brand: true,
@@ -185,11 +186,24 @@ export async function createSellerProduct(data: {
   sellerId: string;
   payload: SellerProductPayload;
 }) {
+  const seo = generateProductSeo({
+    name: data.payload.name,
+    slug: data.payload.slug,
+    description: data.payload.description,
+    imageUrl: data.payload.imageUrl,
+  });
   return prisma.product.create({
     data: {
       sellerId: data.sellerId,
       ...sellerProductData(data.payload),
       isPublished: true,
+      seoTitle: seo.seoTitle,
+      metaDescription: seo.metaDescription,
+      focusKeyword: seo.focusKeyword,
+      canonicalUrl: seo.canonicalUrl,
+      ogTitle: seo.ogTitle,
+      ogDescription: seo.ogDescription,
+      ogImage: seo.ogImage,
     },
   });
 }
@@ -344,6 +358,12 @@ export async function approveProductSubmission(data: {
 
     const productData = {
       ...sellerProductData(data.payload),
+      ...generateProductSeo({
+        name: data.payload.name,
+        slug: data.slug,
+        description: data.payload.description,
+        imageUrl: data.payload.imageUrl,
+      }),
       slug: data.slug,
       isPublished: true,
       deletedAt: null,

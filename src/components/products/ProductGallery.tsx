@@ -36,7 +36,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
           <Image
             key={active}
             src={getSupportedImageSrc(currentImage)!}
-            alt={product.name}
+            alt={`${product.name} product image`}
             fill
             className={cn(
               "object-cover object-center transition-all duration-300",

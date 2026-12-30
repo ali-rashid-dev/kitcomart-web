@@ -21,6 +21,7 @@ import {
   type CustomerProductWithBrandAndCategory,
   type CustomerProductQuery,
 } from "@/repositories/product.repository";
+import { generateProductSeo } from "@/lib/product-seo";
 import {
   slugify,
   type CreateProductInput,
@@ -144,6 +145,12 @@ export async function createProductService(
   input: CreateProductInput
 ): Promise<ProductWithBrandAndCategory> {
   const slug = input.slug && input.slug.trim() !== "" ? input.slug : slugify(input.name);
+  const seo = generateProductSeo({
+    name: input.name,
+    slug,
+    description: input.description,
+    imageUrl: input.imageUrl,
+  });
 
   if (await checkDuplicateProductSlug(slug)) {
     throw new ProductSlugConflictError(slug);
@@ -158,6 +165,13 @@ export async function createProductService(
       purchasePrice: input.purchasePrice ?? null,
       salePrice: input.salePrice ?? null,
       imageUrl: input.imageUrl ?? null,
+      seoTitle: input.seoTitle ?? seo.seoTitle,
+      metaDescription: input.metaDescription ?? seo.metaDescription,
+      focusKeyword: input.focusKeyword ?? seo.focusKeyword,
+      canonicalUrl: input.canonicalUrl ?? seo.canonicalUrl,
+      ogTitle: input.ogTitle ?? seo.ogTitle,
+      ogDescription: input.ogDescription ?? seo.ogDescription,
+      ogImage: input.ogImage ?? seo.ogImage,
       enabled: input.enabled ?? true,
       brandId: input.brandId ?? null,
       categoryId: input.categoryId ?? null,
@@ -207,6 +221,13 @@ export async function updateProductService(
       ...(input.purchasePrice !== undefined && { purchasePrice: input.purchasePrice }),
       ...(input.salePrice !== undefined && { salePrice: input.salePrice }),
       ...(input.imageUrl !== undefined && { imageUrl: input.imageUrl }),
+      ...(input.seoTitle !== undefined && { seoTitle: input.seoTitle }),
+      ...(input.metaDescription !== undefined && { metaDescription: input.metaDescription }),
+      ...(input.focusKeyword !== undefined && { focusKeyword: input.focusKeyword }),
+      ...(input.canonicalUrl !== undefined && { canonicalUrl: input.canonicalUrl }),
+      ...(input.ogTitle !== undefined && { ogTitle: input.ogTitle }),
+      ...(input.ogDescription !== undefined && { ogDescription: input.ogDescription }),
+      ...(input.ogImage !== undefined && { ogImage: input.ogImage }),
       ...(input.enabled !== undefined && { enabled: input.enabled }),
       ...(input.brandId !== undefined && { brandId: input.brandId }),
       ...(input.categoryId !== undefined && { categoryId: input.categoryId }),

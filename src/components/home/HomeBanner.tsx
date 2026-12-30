@@ -64,7 +64,9 @@ export function HomeBanner() {
               id="home-banner-title"
               className="max-w-full font-display text-[clamp(2.75rem,4.2vw,3.8rem)] font-black leading-[0.96] tracking-[-0.055em] text-on-brand"
             >
-              Fast daily essentials,
+              Ghar ka har zaroori samaan,
+              <br />
+              instant delivery,
               <br />
               <span style={{ color: "#A8D5B8" }}>high quality,</span> low prices.
             </h1>

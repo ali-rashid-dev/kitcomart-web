@@ -152,28 +152,35 @@ model Brand {
 }
 
 model Product {
-  id            String              @id @default(cuid())
-  sellerId      String?
-  seller        User?               @relation("ProductSeller", fields: [sellerId], references: [id], onDelete: SetNull)
-  name          String
-  slug          String              @unique @db.Citext
-  description   String?
-  price         Decimal             @db.Decimal(10, 2)
-  salePrice     Decimal?            @db.Decimal(10, 2)
-  purchasePrice Decimal?            @db.Decimal(10, 2)
-  imageUrl      String?
-  enabled       Boolean             @default(true)
-  isPublished   Boolean             @default(true)
-  deletedAt     DateTime?
-  brandId       String?
-  brand         Brand?              @relation(fields: [brandId], references: [id], onDelete: SetNull)
-  categoryId    String?
-  category      Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  cartItems     CartItem[]
-  orderItems    OrderItem[]
-  submissions   ProductSubmission[]
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  id              String              @id @default(cuid())
+  sellerId        String?
+  seller          User?               @relation("ProductSeller", fields: [sellerId], references: [id], onDelete: SetNull)
+  name            String
+  slug            String              @unique @db.Citext
+  description     String?
+  price           Decimal             @db.Decimal(10, 2)
+  salePrice       Decimal?            @db.Decimal(10, 2)
+  purchasePrice   Decimal?            @db.Decimal(10, 2)
+  imageUrl        String?
+  seoTitle        String?
+  metaDescription String?
+  focusKeyword    String?
+  canonicalUrl    String?
+  ogTitle         String?
+  ogDescription   String?
+  ogImage         String?
+  enabled         Boolean             @default(true)
+  isPublished     Boolean             @default(true)
+  deletedAt       DateTime?
+  brandId         String?
+  brand           Brand?              @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  categoryId      String?
+  category        Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+  submissions     ProductSubmission[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 
   @@index([isPublished, enabled, deletedAt])
   @@index([sellerId])

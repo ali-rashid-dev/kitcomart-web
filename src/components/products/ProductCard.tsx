@@ -51,7 +51,7 @@ export function ProductCard({
         {imageSrc && failedImageSrc !== imageSrc ? (
           <Image
             src={imageSrc}
-            alt={product.name}
+            alt={`${product.name} product image`}
             fill
             className={cn(
               "object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105",
