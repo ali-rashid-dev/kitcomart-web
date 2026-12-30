@@ -64,16 +64,9 @@ export function HomeBanner() {
               id="home-banner-title"
               className="max-w-full font-display text-[clamp(2.75rem,4.2vw,3.8rem)] font-black leading-[0.96] tracking-[-0.055em] text-on-brand"
             >
-              Ghar ka har zaroori samaan,
-              <br />
-              instant delivery,
-              <br />
-              <span style={{ color: "#A8D5B8" }}>high quality,</span> low prices.
+              Ghar ka har <br />
+              <span style={{ color: "#A8D5B8" }}>zaroori</span> <br /> samaan.
             </h1>
-
-            <p className="max-w-[360px] text-sm leading-relaxed text-on-brand/80 sm:text-base">
-              The best quick e-commerce for daily products and monthly grocery stock-ups, delivered fast to your doorstep.
-            </p>
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
