@@ -89,10 +89,10 @@ export function MobileHomeView({
               className="font-display font-black leading-[1.05] tracking-[-0.03em] text-on-brand"
               style={{ fontSize: "clamp(1.6rem, 7vw, 2.2rem)" }}
             >
-              Ghar Ka Har
+              Fast daily essentials,
               <br />
-              <span style={{ color: "#A8D5B8" }}>Zaroori</span>{" "}
-              <span style={{ color: "#FFFFFF" }}>Saaman.</span>
+              <span style={{ color: "#A8D5B8" }}>high quality,</span>{" "}
+              <span style={{ color: "#FFFFFF" }}>low prices.</span>
             </h2>
 
             <Link

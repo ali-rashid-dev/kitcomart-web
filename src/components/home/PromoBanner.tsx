@@ -17,13 +17,13 @@ export function PromoBanner() {
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-foreground/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-secondary-foreground">
               <ShoppingBasket className="size-3" />
-              Everyday essentials
+              Daily essentials & monthly groceries
             </span>
             <h2 className="mt-3 font-display text-2xl text-secondary-foreground sm:text-4xl">
               Stock up, made simple
             </h2>
             <p className="mt-2 text-sm text-secondary-foreground/80 sm:text-base">
-              Find pantry staples, cooking essentials, and household favorites in one place.
+              Fast, high-quality, low-price quick e-commerce for daily products and monthly pantry stock-ups.
             </p>
           </div>
           <div className="flex items-center gap-4">

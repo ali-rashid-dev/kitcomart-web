@@ -115,7 +115,7 @@ export default function ContactPage() {
           </div>
           <h3 className="font-bold text-sm text-foreground">Operating Hours</h3>
           <p className="text-xs font-medium text-foreground">8:00 AM – 11:00 PM Daily</p>
-          <p className="text-[11px] text-muted-foreground">New orders are due within 24 hours</p>
+          <p className="text-[11px] text-muted-foreground">New orders are due within 20 minutes</p>
         </div>
       </div>
 
@@ -259,7 +259,7 @@ export default function ContactPage() {
               Looking for Immediate Answers?
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Check out our FAQs for delivery timing in Faisalabad, refund rules, accepted payment options, and fee tiers.
+              Check out our FAQs for delivery timing, refund rules, accepted payment options, and fee tiers.
             </p>
 
             <Link

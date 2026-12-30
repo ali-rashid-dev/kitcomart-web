@@ -22,7 +22,7 @@ export function Footer() {
             <div className="flex items-center gap-3">
               <Clock className="size-5 shrink-0 text-primary" />
               <div>
-                <h4 className="text-xs font-bold text-foreground">New orders within 24 hours</h4>
+                <h4 className="text-xs font-bold text-foreground">New orders within 20 minutes</h4>
                 <p className="text-[11px] text-muted-foreground">Order anytime, day or night</p>
               </div>
             </div>
@@ -30,7 +30,7 @@ export function Footer() {
             <div className="flex items-center gap-3">
               <Truck className="size-5 shrink-0 text-primary" />
               <div>
-                <h4 className="text-xs font-bold text-foreground">Faisalabad Coverage</h4>
+                <h4 className="text-xs font-bold text-foreground">Service Coverage</h4>
                 <p className="text-[11px] text-muted-foreground">Delivering across main hubs</p>
               </div>
             </div>
@@ -46,8 +46,8 @@ export function Footer() {
             <div className="flex items-center gap-3">
               <Lock className="size-5 shrink-0 text-primary" />
               <div>
-                <h4 className="text-xs font-bold text-foreground">Free Delivery</h4>
-                <p className="text-[11px] text-muted-foreground">On orders Rs. 3,000+</p>
+                <h4 className="text-xs font-bold text-foreground">Delivery &amp; Service</h4>
+                <p className="text-[11px] text-muted-foreground">Rs. 40 delivery · Rs. 20 service</p>
               </div>
             </div>
           </div>
@@ -61,7 +61,7 @@ export function Footer() {
           <div className="flex flex-col gap-3">
             <Logo href="/" size="md" />
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Weekly and monthly grocery essentials, carefully packed and delivered across Faisalabad.
+              Fast, high-quality, low-price quick e-commerce for daily products and monthly grocery stock-ups, delivered to your doorstep.
             </p>
           </div>
 
@@ -151,7 +151,7 @@ export function Footer() {
         {/* ── Copyright Line ─────────────────────────────────────────────────── */}
         <div className="mt-6 border-t border-border/50 pt-6 text-center text-[11px] text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-2">
           <p>© {new Date().getFullYear()} KitcoMart. All rights reserved.</p>
-          <p>Targeting Grocery Delivery in Faisalabad, Punjab, Pakistan.</p>
+          <p>Fast quick e-commerce for daily essentials & monthly groceries.</p>
         </div>
       </div>
     </footer>

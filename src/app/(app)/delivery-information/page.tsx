@@ -14,9 +14,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Grocery Delivery Faisalabad — 24-Hour Delivery & Fees | kitcomart",
+  title: "Fast 20-Minute Grocery Delivery — KitcoMart",
   description:
-    "Complete grocery delivery information for Faisalabad. Learn about delivery within 24 hours, sector coverage, and delivery fee tiers.",
+    "Fast 20-minute doorstep delivery for daily products and monthly groceries. Learn about delivery and service charges, coverage, and quick e-commerce service details.",
 };
 
 export default function DeliveryInformationPage() {
@@ -27,15 +27,15 @@ export default function DeliveryInformationPage() {
         <div className="relative z-10 max-w-3xl flex flex-col gap-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 border border-primary/20 px-3.5 py-1 text-xs font-bold text-primary w-fit">
             <Truck className="size-3.5" />
-            <span>Targeting Grocery Delivery Faisalabad</span>
+            <span>Fast Quick E-commerce Delivery</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
-            Faisalabad Grocery Delivery Schedule &amp; Rates
+            Fast Grocery Delivery &amp; Transparent Rates
           </h1>
 
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            KitcoMart delivers quality packaged groceries, staples, and pantry stock-ups across Faisalabad. Newly placed orders are due within 24 hours. Place your order anytime; there is no daily cutoff or fixed delivery slot.
+            KitcoMart delivers high-quality daily products and monthly grocery stock-ups to your doorstep. New orders are due within 20 minutes, with low, transparent charges and no fixed delivery slot.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -50,7 +50,7 @@ export default function DeliveryInformationPage() {
         </div>
       </section>
 
-      {/* ── 2. Order Value, Delivery Fee & Platform Fee Table ──────────────── */}
+      {/* ── 2. Delivery & Service Charge Table ───────────────────────────── */}
       <section className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
@@ -58,10 +58,10 @@ export default function DeliveryInformationPage() {
             <span>Transparent Pricing</span>
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
-            Delivery Fee &amp; Platform Fee Tiers
+            Delivery &amp; Service Charges
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            We believe in honest, upfront pricing with no hidden surcharges for grocery delivery in Faisalabad.
+            We believe in honest, upfront pricing with no hidden surcharges for grocery delivery.
           </p>
         </div>
 
@@ -72,35 +72,17 @@ export default function DeliveryInformationPage() {
               <thead className="bg-muted/60 text-foreground font-bold border-b border-border">
                 <tr>
                   <th className="px-6 py-4">Order Value</th>
-                  <th className="px-6 py-4">Delivery Fee</th>
-                  <th className="px-6 py-4">Platform Fee</th>
+                  <th className="px-6 py-4">Delivery Charge</th>
+                  <th className="px-6 py-4">Service Charge</th>
                   <th className="px-6 py-4 text-right">Total Extra Charges</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60 text-muted-foreground">
-                <tr className="hover:bg-accent/30 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-foreground">Rs. 0 – 999</td>
-                  <td className="px-6 py-4 text-foreground font-medium">Rs. 100</td>
-                  <td className="px-6 py-4">Rs. 20</td>
-                  <td className="px-6 py-4 text-right font-bold text-foreground">Rs. 120</td>
-                </tr>
-                <tr className="hover:bg-accent/30 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-foreground">Rs. 1,000 – 1,999</td>
-                  <td className="px-6 py-4 text-foreground font-medium">Rs. 70</td>
-                  <td className="px-6 py-4">Rs. 20</td>
-                  <td className="px-6 py-4 text-right font-bold text-foreground">Rs. 90</td>
-                </tr>
-                <tr className="hover:bg-accent/30 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-foreground">Rs. 2,000 – 2,999</td>
-                  <td className="px-6 py-4 text-foreground font-medium">Rs. 40</td>
-                  <td className="px-6 py-4">Rs. 20</td>
-                  <td className="px-6 py-4 text-right font-bold text-foreground">Rs. 60</td>
-                </tr>
                 <tr className="bg-primary/5 hover:bg-primary/10 transition-colors">
-                  <td className="px-6 py-4 font-bold text-foreground">Rs. 3,000+</td>
-                  <td className="px-6 py-4 font-bold text-success-text">FREE</td>
-                  <td className="px-6 py-4">Rs. 20</td>
-                  <td className="px-6 py-4 text-right font-bold text-primary">Rs. 20 (Only Platform Fee)</td>
+                  <td className="px-6 py-4 font-bold text-foreground">All orders</td>
+                  <td className="px-6 py-4 font-bold text-foreground">Rs. 40</td>
+                  <td className="px-6 py-4 font-bold text-foreground">Rs. 20</td>
+                  <td className="px-6 py-4 text-right font-bold text-primary">Rs. 60</td>
                 </tr>
               </tbody>
             </table>
@@ -109,7 +91,7 @@ export default function DeliveryInformationPage() {
           <div className="bg-accent/40 p-4 px-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium text-foreground">
               <Sparkles className="size-4 text-amber-500 shrink-0" />
-              Pro Tip: Build a weekly or monthly stock-up order over Rs. 3,000 to enjoy FREE delivery!
+              Rs. 40 delivery charge and Rs. 20 service charge apply to all orders.
             </span>
             <Link href="/cart" className="font-semibold text-primary hover:underline shrink-0">
               Check Your Cart Total →
@@ -128,7 +110,7 @@ export default function DeliveryInformationPage() {
             Order Anytime
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Place your order whenever it suits you. New orders are due within <strong>24 hours of placement</strong>, with no fixed daily cutoff. Older orders may retain their scheduled delivery slot.
+            Place your order whenever it suits you. New orders are due within <strong>20 minutes of placement</strong>, with no fixed daily cutoff. Older orders may retain their scheduled delivery slot.
           </p>
           <ul className="space-y-2 text-xs text-muted-foreground">
             <li className="flex items-center gap-2">
@@ -137,7 +119,7 @@ export default function DeliveryInformationPage() {
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle className="size-4 text-emerald-500 shrink-0" />
-              <span>Allows drivers to optimize route clusters across Faisalabad</span>
+              <span>Allows drivers to optimize route clusters for faster dispatch</span>
             </li>
           </ul>
         </div>
@@ -147,10 +129,10 @@ export default function DeliveryInformationPage() {
             <Package className="size-6" />
           </div>
           <h3 className="font-display text-xl font-bold text-foreground">
-            New orders within 24 hours
+            New orders within 20 minutes
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Newly placed orders are due within <strong>24 hours of placement</strong>. Older orders may have a scheduled delivery slot. We will notify you when an order is dispatched and share driver contact details.
+            Newly placed orders are due within <strong>20 minutes of placement</strong>. Older orders may have a scheduled delivery slot. We will notify you when an order is dispatched and share driver contact details.
           </p>
           <ul className="space-y-2 text-xs text-muted-foreground">
             <li className="flex items-center gap-2">

@@ -5,13 +5,13 @@ import { ArrowRight, Clock, ShieldCheck, Truck } from "lucide-react";
 export function MarketHero() {
   const trustPoints = [
     { Icon: ShieldCheck, label: "100% Quality Inspected Essentials" },
-    { Icon: Clock, label: "New orders within 24 hours" },
-    { Icon: Truck, label: "Free delivery over Rs 3000" },
+    { Icon: Clock, label: "New orders within 20 minutes" },
+    { Icon: Truck, label: "Rs 40 delivery · Rs 20 service" },
   ];
 
   return (
     <section
-      aria-label="Quality groceries, with new orders due within 24 hours"
+      aria-label="Fast, high-quality, low-price quick e-commerce for daily products and monthly groceries"
       className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8"
     >
       <div className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-secondary text-secondary-foreground">
@@ -31,16 +31,16 @@ export function MarketHero() {
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-secondary-foreground/25 bg-secondary-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em]">
               <Clock aria-hidden="true" className="size-3.5 text-primary" />
-              New orders delivered within 24 hours
+              New orders delivered within 20 minutes
             </span>
 
             <h1 className="mt-4 font-display text-4xl leading-[1.08] sm:text-5xl lg:text-6xl">
-              Quality packaged groceries,{" "}
-              <span className="block text-primary">ready within 24 hours.</span>
+              Best for daily essentials,{" "}
+              <span className="block text-primary">monthly groceries, fast delivery.</span>
             </h1>
 
             <p className="mt-4 max-w-md text-base leading-relaxed text-secondary-foreground/80">
-              Flour, pulses, cooking oils, spices, tea, snacks, and daily household essentials. New orders are due within 24 hours.
+              The best quick e-commerce for daily products and monthly grocery stock-ups: high quality, low prices, and fast 20-minute doorstep delivery.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -72,7 +72,7 @@ export function MarketHero() {
           <div className="hidden items-end lg:flex">
             <dl className="ml-auto grid w-full max-w-xs gap-3">
               {[
-                { k: "24 Hours", v: "Delivery Promise" },
+                { k: "20 Minutes", v: "Delivery Promise" },
                 { k: "Anytime", v: "Order Day or Night" },
                 { k: "100%", v: "Guaranteed Quality Essentials" },
               ].map((s) => (

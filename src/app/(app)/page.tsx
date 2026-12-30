@@ -7,13 +7,13 @@ import { getActiveAdBanners } from "@/repositories/ad-banner.repository";
 import { Footer } from "@/components/layout/Footer";
 
 export const metadata: Metadata = {
-  title: "kitcomart — Grocery Essentials",
+  title: "KitcoMart — Quick E-commerce for Everyday Needs",
   description:
-    "Shop packaged groceries, pantry staples, beverages, snacks, personal care, and household essentials in one convenient place.",
+    "Fast delivery, affordable prices, quality products, easy online shopping, secure payments, wide product range, exclusive discounts, customer satisfaction, and easy returns for daily products and monthly groceries.",
   openGraph: {
-    title: "kitcomart — Grocery Essentials",
+    title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
     description:
-      "Shop packaged groceries, pantry staples, beverages, snacks, personal care, and household essentials in one convenient place.",
+      "Fast delivery, affordable prices, quality products, easy shopping, secure payments, wide range, discounts, satisfaction, and easy returns for daily products and monthly groceries.",
   },
 };
 

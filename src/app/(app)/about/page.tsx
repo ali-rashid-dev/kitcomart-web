@@ -15,9 +15,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "About Us — kitcomart Grocery Delivery Faisalabad",
+  title: "About KitcoMart — Fast, Quality, Low-Price Shopping",
   description:
-    "Learn about kitcomart, Faisalabad's grocery service for weekly essentials and monthly pantry stock-ups.",
+    "Learn how KitcoMart combines fast doorstep delivery, high quality, and low prices for daily products and monthly grocery stock-ups.",
 };
 
 export default function AboutPage() {
@@ -28,15 +28,15 @@ export default function AboutPage() {
         <div className="relative z-10 max-w-3xl flex flex-col gap-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 border border-primary/20 px-3.5 py-1 text-xs font-bold text-primary w-fit">
             <Sparkles className="size-3.5" />
-            <span>Faisalabad Grocery Delivery</span>
+            <span>Quick E-commerce for Everyday Needs</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
-            Reinventing How Faisalabad Shops for Daily Groceries
+            Fast, High-Quality Shopping for Daily Products & Monthly Groceries
           </h1>
 
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            KitcoMart was built for weekly and monthly grocery shopping, with quality packaged groceries and pantry staples delivered across Faisalabad. New orders are due within 24 hours.
+            KitcoMart brings quick e-commerce to everyday life with low prices, carefully selected quality products, and fast doorstep delivery for daily essentials and monthly grocery stock-ups.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -64,7 +64,7 @@ export default function AboutPage() {
       <section className="flex flex-col gap-6">
         <div className="text-center max-w-2xl mx-auto flex flex-col gap-2">
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
-            Why Faisalabad Families Rely on KitcoMart
+            Why KitcoMart Is the Smart Choice for Everyday Shopping
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
             We focus on four unyielding operational standards that set us apart from traditional supermarkets.
@@ -76,9 +76,9 @@ export default function AboutPage() {
             <div className="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
               <Clock className="size-6" />
             </div>
-            <h3 className="font-bold text-base text-foreground">New orders within 24 hours</h3>
+            <h3 className="font-bold text-base text-foreground">New orders within 20 minutes</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Place an order any time; newly placed orders are due within 24 hours.
+              Place an order any time; newly placed orders are due within 20 minutes.
             </p>
           </div>
 
@@ -106,9 +106,9 @@ export default function AboutPage() {
             <div className="size-12 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <HeartHandshake className="size-6" />
             </div>
-            <h3 className="font-bold text-base text-foreground">Transparent Fee Tiers</h3>
+            <h3 className="font-bold text-base text-foreground">Transparent Charges</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Low delivery fees starting at Rs. 40, and completely FREE delivery on all grocery orders totaling Rs. 3,000 and above.
+              Rs. 40 delivery charge and Rs. 20 service charge.
             </p>
           </div>
         </div>
@@ -147,10 +147,10 @@ export default function AboutPage() {
             From Trusted Manufacturers to Your Kitchen Table
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Founded with the goal of modernizing Faisalabad's grocery distribution, KitcoMart connects trusted consumer goods manufacturers and distributors directly with households.
+            Founded with the goal of modernizing grocery distribution, KitcoMart connects trusted consumer goods manufacturers and distributors directly with households.
           </p>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            By operating a centralized warehouse model, we eliminate supermarket markups, maintain strict inventory control, and deliver orders within 24 hours.
+            By operating a centralized warehouse model, we eliminate supermarket markups, maintain strict inventory control, and deliver orders within 20 minutes.
           </p>
 
           <ul className="space-y-2 pt-2 text-xs font-semibold text-foreground">
@@ -164,7 +164,7 @@ export default function AboutPage() {
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle className="size-4 text-emerald-500 shrink-0" />
-              <span>Dedicated WhatsApp helpline and responsive support team in Faisalabad</span>
+              <span>Dedicated WhatsApp helpline and responsive support team</span>
             </li>
           </ul>
         </div>

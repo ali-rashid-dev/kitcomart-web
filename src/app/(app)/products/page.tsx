@@ -8,13 +8,13 @@ import { toCustomerProduct } from "@/components/products/data";
 import { ProductGridSkeleton } from "@/components/products/States";
 
 export const metadata: Metadata = {
-  title: "Shop Groceries — kitcomart",
+  title: "Daily Essentials & Monthly Groceries — KitcoMart",
   description:
-    "Browse grains, pulses, cooking oils, spices, beverages and pantry staples. Filter by category, brand, price and rating.",
+    "Shop daily products and monthly groceries with fast delivery, affordable prices, quality products, secure payments, wide range, exclusive discounts, and easy returns.",
   openGraph: {
-    title: "Shop Groceries — kitcomart",
+    title: "Daily Essentials & Monthly Groceries — KitcoMart",
     description:
-      "Browse quality packaged groceries, beverages and pantry staples for weekly and monthly shopping.",
+      "Easy online shopping for daily products and monthly groceries with fast delivery, affordable prices, quality products, secure payments, wide range, discounts, and easy returns.",
   },
 };
 

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Lock, Shield, Eye, Database, Smartphone, UserCheck } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — kitcomart Grocery Delivery Faisalabad",
+  title: "Privacy Policy — KitcoMart",
   description:
-    "Learn how kitcomart collects, protects, and handles customer data and delivery address information in Faisalabad.",
+    "Learn how KitcoMart collects, protects, and handles customer data for fast, high-quality, low-price quick e-commerce and doorstep grocery delivery.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -73,7 +73,7 @@ export default function PrivacyPolicyPage() {
             Your information is used strictly to fulfill grocery orders in Faisalabad:
           </p>
           <ul className="list-disc list-inside space-y-1">
-            <li>Assigning delivery drivers and sharing the details needed to complete your order within 24 hours</li>
+            <li>Assigning delivery drivers and sharing the details needed to complete your order within 20 minutes</li>
             <li>Sending automated SMS and WhatsApp delivery status updates</li>
             <li>Processing cash-on-delivery and online payments (JazzCash/EasyPaisa/Cards)</li>
             <li>Improving route optimization across Faisalabad sectors</li>

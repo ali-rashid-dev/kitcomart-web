@@ -27,8 +27,8 @@ interface HomePageSettings {
 
 const DEFAULT_SETTINGS: HomePageSettings = {
   heroTitle: "Quality packaged groceries,",
-  heroHighlight: "delivered within 24 hours.",
-  heroSubtitle: "Flour, pulses, cooking oils, spices, tea, snacks, and daily household essentials — delivered within 24 hours.",
+  heroHighlight: "delivered within 20 minutes.",
+  heroSubtitle: "Flour, pulses, cooking oils, spices, tea, snacks, and daily household essentials — delivered within 20 minutes.",
   heroCtaText: "Explore Market",
   heroCtaLink: "/products",
   heroImageUrl: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=1600&auto=format&fit=crop&q=80",
@@ -144,7 +144,7 @@ export default async function AdminHomepageControlPage() {
           <div className="flex items-center gap-2 border-b border-border/60 pb-3">
             <Clock className="size-5 text-primary" />
             <h2 className="font-display text-lg font-bold text-foreground">
-              Delivery within 24 hours
+              Delivery within 20 minutes
             </h2>
           </div>
 
@@ -154,7 +154,7 @@ export default async function AdminHomepageControlPage() {
                 Delivery Promise
               </label>
               <p className="rounded-xl border border-input bg-background px-3.5 py-2 text-sm text-foreground">
-                Within 24 hours of order placement. Orders accepted anytime.
+                Within 20 minutes of order placement. Orders accepted anytime.
               </p>
             </div>
 

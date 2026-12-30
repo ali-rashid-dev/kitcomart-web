@@ -3,9 +3,9 @@ import Link from "next/link";
 import { FileText, Shield, Scale, Clock, Truck, Lock } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions — kitcomart Grocery Delivery Faisalabad",
+  title: "Terms & Conditions — KitcoMart",
   description:
-    "Read the terms and conditions for ordering groceries, delivery within 24 hours, delivery fee tiers, and refunds with kitcomart in Faisalabad.",
+    "Read the terms and conditions for fast, high-quality, low-price quick e-commerce, 20-minute grocery delivery, charges, and refunds with KitcoMart.",
 };
 
 export default function TermsAndConditionsPage() {
@@ -32,7 +32,7 @@ export default function TermsAndConditionsPage() {
           <li>Acceptance of Terms</li>
           <li>Service Scope &amp; Faisalabad Deliveries</li>
           <li>Delivery Timing</li>
-          <li>Delivery Fee Structure &amp; Platform Fees</li>
+          <li>Delivery &amp; Service Charges</li>
           <li>Product Pricing &amp; Fresh Weight Variances</li>
           <li>Cancellations, Quality Guarantee &amp; Refunds</li>
           <li>Governing Law &amp; Jurisdiction</li>
@@ -58,44 +58,29 @@ export default function TermsAndConditionsPage() {
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-bold text-foreground font-display">3. Delivery Timing</h2>
           <p>
-            New orders may be placed at any time and are due to be delivered within <strong>24 hours of placement</strong>. There is no daily cutoff or fixed delivery window. Previously placed orders may retain their scheduled delivery slot.
+            New orders may be placed at any time and are due to be delivered within <strong>20 minutes of placement</strong>. There is no daily cutoff or fixed delivery window. Previously placed orders may retain their scheduled delivery slot.
           </p>
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-bold text-foreground font-display">4. Delivery Fee Structure &amp; Platform Fees</h2>
+          <h2 className="text-lg font-bold text-foreground font-display">4. Delivery &amp; Service Charges</h2>
           <p>
-            Delivery charges are calculated based on your total order value prior to taxes and discounts:
+            Delivery and service charges:
           </p>
           <div className="overflow-hidden rounded-xl border border-border bg-card my-2">
             <table className="w-full text-left text-xs">
               <thead className="bg-muted text-foreground font-bold border-b border-border">
                 <tr>
                   <th className="p-3">Order Value</th>
-                  <th className="p-3">Delivery Fee</th>
-                  <th className="p-3">Platform Fee</th>
+                  <th className="p-3">Delivery Charge</th>
+                  <th className="p-3">Service Charge</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Rs. 0 – 999</td>
-                  <td className="p-3">Rs. 100</td>
-                  <td className="p-3">Rs. 20</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Rs. 1,000 – 1,999</td>
-                  <td className="p-3">Rs. 70</td>
-                  <td className="p-3">Rs. 20</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Rs. 2,000 – 2,999</td>
-                  <td className="p-3">Rs. 40</td>
-                  <td className="p-3">Rs. 20</td>
-                </tr>
                 <tr className="bg-primary/5">
-                  <td className="p-3 font-bold text-foreground">Rs. 3,000+</td>
-                  <td className="p-3 font-bold text-success-text">FREE</td>
-                  <td className="p-3">Rs. 20</td>
+                  <td className="p-3 font-bold text-foreground">All orders</td>
+                  <td className="p-3 font-bold text-foreground">Rs. 40</td>
+                  <td className="p-3 font-bold text-foreground">Rs. 20</td>
                 </tr>
               </tbody>
             </table>

@@ -4,9 +4,29 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { ProductPurchaseExperience } from "@/components/products/ProductPurchaseExperience";
 import { toCustomerProduct } from "@/components/products/data";
+import type { Metadata } from "next";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await findCustomerProductBySlug(slug);
+  if (!product) return {};
+
+  const description = `${product.name} — high-quality daily essential or monthly grocery at a low price. Fast 20-minute doorstep delivery with KitcoMart quick e-commerce.`;
+  return {
+    title: `${product.name} — Daily Essential & Monthly Grocery | KitcoMart`,
+    description,
+    alternates: { canonical: `/products/${slug}` },
+    openGraph: {
+      title: `${product.name} — KitcoMart`,
+      description,
+      url: `/products/${slug}`,
+      type: "website",
+    },
+  };
 }
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {

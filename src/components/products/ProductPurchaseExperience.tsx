@@ -79,7 +79,7 @@ export function ProductPurchaseExperience({ product }: { product: CustomerProduc
         <div className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-card/70 p-3">
           <Clock3 className="mt-0.5 size-4 shrink-0 text-secondary" />
           <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">New orders are delivered within 24 hours</span> of placement.
+            <span className="font-semibold text-foreground">New orders are delivered within 20 minutes</span> of placement.
           </p>
         </div>
       </div>

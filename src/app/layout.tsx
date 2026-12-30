@@ -10,8 +10,26 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "kitcomart — Your Everyday Grocery, Online",
-  description: "Grocery essentials, carefully packed and delivered across Faisalabad.",
+  metadataBase: new URL("https://kitcomart.com"),
+  title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
+  description:
+    "Fast delivery, affordable prices, quality products, easy shopping, secure payments, wide range, discounts, satisfaction, and easy returns for daily products and monthly groceries.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
+    description:
+      "Fast delivery, affordable prices, quality products, easy shopping, secure payments, wide range, discounts, satisfaction, and easy returns for daily products and monthly groceries.",
+    url: "/",
+    siteName: "KitcoMart",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
+    description:
+      "Fast delivery, affordable prices, quality products, easy shopping, secure payments, wide range, discounts, satisfaction, and easy returns.",
+  },
+  robots: { index: true, follow: true },
   icons: {
     icon: "/icon.png",
     shortcut: "/favicon.ico",

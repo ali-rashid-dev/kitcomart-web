@@ -10,12 +10,12 @@ export function FinalCta() {
           {/* Badge */}
           <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
             <Sparkles className="size-3.5" />
-            New orders within 24 hours
+            New orders within 20 minutes
           </span>
 
           {/* Heading */}
           <h2 className="font-display text-3xl font-bold leading-tight text-secondary-foreground sm:text-5xl">
-            Your groceries are just a{" "}
+            Daily essentials & monthly groceries are just a{" "}
             <span className="text-primary">
               few clicks away.
             </span>
@@ -23,8 +23,7 @@ export function FinalCta() {
 
           {/* Description */}
           <p className="mt-4 max-w-lg text-sm leading-relaxed text-secondary-foreground/70 sm:text-base">
-            Shop top-quality packaged groceries, weekly staples &amp; monthly pantry
-            stock-ups delivered straight to your door. Newly placed orders are due within 24 hours.
+            Fast delivery, affordable prices, quality products, easy online shopping, secure payments, wide product range, exclusive discounts, customer satisfaction, and easy returns for daily products and monthly groceries.
           </p>
 
           {/* CTA */}

@@ -23,7 +23,7 @@ const FAQ_DATA: FAQItem[] = [
   {
     category: "delivery",
     question: "How soon will my grocery order arrive?",
-    answer: "New orders are due within 24 hours of placement. You can order at any time; there is no daily cutoff or fixed delivery slot. Older orders may retain their scheduled delivery slot.",
+    answer: "New orders are due within 20 minutes of placement. You can order at any time; there is no daily cutoff or fixed delivery slot. Older orders may retain their scheduled delivery slot.",
   },
   {
     category: "delivery",
@@ -32,8 +32,8 @@ const FAQ_DATA: FAQItem[] = [
   },
   {
     category: "payment",
-    question: "What are your delivery fee tiers and platform fees?",
-    answer: "Our delivery fee structure is based on your total order value:\n• Rs. 0 – 999: Rs. 100 delivery fee\n• Rs. 1,000 – 1,999: Rs. 70 delivery fee\n• Rs. 2,000 – 2,999: Rs. 40 delivery fee\n• Rs. 3,000+: FREE delivery\n\nA nominal platform fee of Rs. 20 applies to all orders.",
+    question: "What are your delivery and service charges?",
+    answer: "Delivery charge: Rs. 40.\nService charge: Rs. 20.\nThese charges apply to all orders.",
   },
   {
     category: "payment",
@@ -87,7 +87,7 @@ export default function FAQsPage() {
           How Can We Help You Today?
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          Everything you need to know about grocery delivery in Faisalabad, delivery timing, pricing fee tiers, and freshness guarantees.
+          Everything you need to know about grocery delivery, 20-minute delivery timing, Rs 40 delivery charge, Rs 20 service charge, and freshness guarantees.
         </p>
       </div>
 
@@ -97,7 +97,7 @@ export default function FAQsPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Search FAQs (e.g. delivery time, fee, refund, Faisalabad)..."
+            placeholder="Search FAQs (e.g. delivery time, fee, refund, coverage)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full h-11 rounded-2xl border border-input bg-card pl-10 pr-4 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs"

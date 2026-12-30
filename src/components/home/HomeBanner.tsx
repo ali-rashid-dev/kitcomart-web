@@ -57,20 +57,20 @@ export function HomeBanner() {
                 className="size-2 rounded-full bg-primary"
                 style={{ boxShadow: "0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent)" }}
               />
-              faisalabad Pakistan
+              Quick e-commerce for everyday needs
             </span>
 
             <h1
               id="home-banner-title"
               className="max-w-full font-display text-[clamp(2.75rem,4.2vw,3.8rem)] font-black leading-[0.96] tracking-[-0.055em] text-on-brand"
             >
-              Ghar Ka Har
+              Fast daily essentials,
               <br />
-              <span style={{ color: "#A8D5B8" }}>Zaroori</span> Saaman.
+              <span style={{ color: "#A8D5B8" }}>high quality,</span> low prices.
             </h1>
 
             <p className="max-w-[360px] text-sm leading-relaxed text-on-brand/80 sm:text-base">
-              From pantry staples to household essentials — shop everything your home needs.
+              The best quick e-commerce for daily products and monthly grocery stock-ups, delivered fast to your doorstep.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
