@@ -11,10 +11,9 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://kitcomart.com"),
-  title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
+  title: "KitcoMart",
   description:
     "Fast delivery, affordable prices, quality products, easy shopping, secure payments, wide range, discounts, satisfaction, and easy returns for daily products and monthly groceries.",
-  alternates: { canonical: "/" },
   openGraph: {
     title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
     description:
@@ -25,9 +24,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
-    description:
-      "Fast delivery, affordable prices, quality products, easy shopping, secure payments, wide range, discounts, satisfaction, and easy returns.",
   },
   robots: { index: true, follow: true },
   icons: {

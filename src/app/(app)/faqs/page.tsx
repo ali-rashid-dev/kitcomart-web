@@ -97,7 +97,7 @@ export default function FAQsPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Search FAQs (e.g. delivery time, fee, refund, coverage)..."
+            placeholder="Search FAQs (e.g. delivery, charges, areas)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full h-11 rounded-2xl border border-input bg-card pl-10 pr-4 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs"

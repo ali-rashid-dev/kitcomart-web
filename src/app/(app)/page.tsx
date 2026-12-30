@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "KitcoMart — Quick E-commerce for Everyday Needs",
   description:
     "Fast delivery, affordable prices, quality products, easy online shopping, secure payments, wide product range, exclusive discounts, customer satisfaction, and easy returns for daily products and monthly groceries.",
+  alternates: { canonical: "/" },
   openGraph: {
     title: "KitcoMart — Fast Daily Essentials & Monthly Groceries",
     description:

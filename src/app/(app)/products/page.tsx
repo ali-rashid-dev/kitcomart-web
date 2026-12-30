@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Daily Essentials & Monthly Groceries — KitcoMart",
   description:
     "Shop daily products and monthly groceries with fast delivery, affordable prices, quality products, secure payments, wide range, exclusive discounts, and easy returns.",
+  alternates: { canonical: "/products" },
   openGraph: {
     title: "Daily Essentials & Monthly Groceries — KitcoMart",
     description:
